@@ -1,8 +1,19 @@
-"""Refuses oversized requests while they arrive, before anything is stored or read in full."""
+"""Works out who is asking, and refuses oversized requests while they arrive."""
 
 from fastapi.responses import JSONResponse
 
 from naanum.web.errors import ApiError
+
+
+def visitor_address(connected: str | None, forwarded: list[str], hops: int) -> str | None:
+    """The visitor's address, believing only what the host's own proxies added to X-Forwarded-For.
+
+    Each proxy adds one entry at the end. Anything before those was written by the visitor.
+    """
+    if hops == 0:
+        return connected
+    entries = [entry.strip() for header in forwarded for entry in header.split(",")]
+    return entries[-hops] if len(entries) >= hops else None
 
 
 class BodyLimit:
@@ -47,5 +58,5 @@ class BodyLimit:
 
     async def _refuse(self, scope, receive, send):
         error = ApiError("too_long")
-        reply = JSONResponse({"code": error.code, "message": error.message}, error.status, {"Connection": "close"})
+        reply = JSONResponse(error.body(), error.status, {"Connection": "close"})
         await reply(scope, receive, send)

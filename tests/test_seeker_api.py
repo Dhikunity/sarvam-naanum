@@ -247,3 +247,22 @@ def test_upload_without_a_declared_size_is_cut_off(api, fake):
             yield b"x" * 100_000
     reply = api.post("/api/hear", content=endless(), headers={"content-type": "multipart/form-data; boundary=x"})
     assert reply.status_code == 413 and reply.json()["code"] == "too_long" and fake.calls == []
+
+
+def test_refusals_after_sharing_carry_the_help_link(settings, fake, conn, api):
+    fake.fail_on = {"yes_probability"}
+    assert api.post("/api/share", json=SHARE).json()["show_help"] is True
+    broke = Settings(data_dir=settings.data_dir, safety_limit_paise=0)
+    with TestClient(create_app(broke, fake, conn), base_url="https://testserver") as other:
+        assert other.post("/api/share", json=SHARE).json()["show_help"] is True
+
+
+def test_made_up_addresses_do_not_give_more_money(settings, fake, conn, story):
+    tight = Settings(data_dir=settings.data_dir, network_limit_paise=6, proxy_hops=1)
+    fake.scores = {f"s{story.id}": 0.9, "none": 0.1}
+    with TestClient(create_app(tight, fake, conn), base_url="https://testserver") as api:
+        codes = []
+        for fake_ip in ("1.1.1.1", "2.2.2.2"):
+            api.cookies.clear()
+            codes.append(api.post("/api/share", json=SHARE, headers={"x-forwarded-for": f"{fake_ip}, 203.0.113.7"}).status_code)
+    assert codes == [200, 429]

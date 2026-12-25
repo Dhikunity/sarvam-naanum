@@ -15,3 +15,7 @@ class ApiError(Exception):
         super().__init__(code)
         self.code = code
         self.status, self.message = _REASONS[code]
+
+    def body(self) -> dict:
+        # After these two we may not have been able to check for danger, so help is always offered.
+        return {"code": self.code, "message": self.message, "show_help": self.code in ("daily_limit", "unavailable")}

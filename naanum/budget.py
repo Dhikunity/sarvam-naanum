@@ -36,12 +36,14 @@ def judge_paise(chars: int) -> float:
 
 
 def network_of(address: str | None) -> str:
-    """One visitor's connection. An IPv6 home or phone owns a whole /64, so it counts as one."""
+    """One visitor's connection. One IPv6 customer can own a whole /56, so that counts as one."""
     try:
         ip = ipaddress.ip_address(address or "")
     except ValueError:
         return "unknown"
-    return str(ipaddress.ip_network((ip, 64), strict=False)) if ip.version == 6 else str(ip)
+    if ip.version == 6 and ip.ipv4_mapped:
+        ip = ip.ipv4_mapped
+    return str(ipaddress.ip_network((ip, 56), strict=False)) if ip.version == 6 else str(ip)
 
 
 class Budget:
@@ -61,7 +63,7 @@ class Budget:
 
     def allow_safety(self, network: str, paise: float, now: datetime) -> bool:
         limit = self._settings.safety_limit_paise
-        return self._take(_SAFETY, network, paise, now, own=limit, network_limit=limit / 2, total=None)
+        return self._take(_SAFETY, network, paise, now, own=limit, network_limit=limit / 10, total=None)
 
     def _take(self, account: str, network: str, paise: float, now: datetime, *,
               own: float, network_limit: float, total: float | None) -> bool:

@@ -27,3 +27,7 @@ def test_blank_admin_password_means_no_admin_access():
     for env in ({}, {"ADMIN_PASSWORD": ""}, {"ADMIN_PASSWORD": "   "}):
         assert Settings.from_env(env).admin_password is None
     assert Settings.from_env({"ADMIN_PASSWORD": "pw"}).admin_password == "pw"
+
+
+def test_proxy_hops_must_be_chosen_not_assumed():
+    assert Settings.from_env({}).proxy_hops is None and Settings.from_env({"PROXY_HOPS": "0"}).proxy_hops == 0

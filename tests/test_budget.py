@@ -46,12 +46,13 @@ def test_dropping_the_cookie_does_not_reset_the_limit(budget):
 
 def test_safety_checks_have_their_own_allowance(budget):
     assert budget.allow("a", "n1", 40, NOON) and budget.allow("b", "n2", 40, NOON) and budget.allow("c", "n3", 20, NOON)
-    assert budget.allow_safety("n1", 5, NOON)  # public money is gone, safety still works
+    assert budget.allow_safety("n1", 1, NOON)  # public money is gone, safety still works
 
 
 def test_one_network_cannot_use_up_everyones_safety_checks(budget):
-    assert budget.allow_safety("n1", 5, NOON) and not budget.allow_safety("n1", 1, NOON)
-    assert budget.allow_safety("n2", 5, NOON) and not budget.allow_safety("n3", 1, NOON)
+    assert budget.allow_safety("n0", 1, NOON) and not budget.allow_safety("n0", 0.1, NOON)
+    assert all(budget.allow_safety(f"n{i}", 1, NOON) for i in range(1, 10))
+    assert not budget.allow_safety("n10", 0.1, NOON)
 
 
 def test_addresses_are_not_stored(tmp_path):
@@ -60,5 +61,9 @@ def test_addresses_are_not_stored(tmp_path):
 
 
 def test_ipv6_neighbours_are_one_network():
-    assert network_of("2001:db8:1:2::1") == network_of("2001:db8:1:2:ffff::9") != network_of("2001:db8:1:3::1")
+    assert network_of("2001:db8:1:201::1") == network_of("2001:db8:1:2ff:ffff::9") != network_of("2001:db8:1:301::1")
     assert network_of("203.0.113.7") == "203.0.113.7" and network_of(None) == "unknown"
+
+
+def test_ipv4_written_as_ipv6_is_still_one_visitor():
+    assert network_of("::ffff:203.0.113.7") == "203.0.113.7" != network_of("::ffff:203.0.113.8")

@@ -1,4 +1,8 @@
-"""Puts the app together. Run with: uvicorn --factory naanum.web.app:production"""
+"""Puts the app together.
+
+Run with: uvicorn --factory naanum.web.app:production --no-proxy-headers
+The app reads the proxy header itself, using PROXY_HOPS, so uvicorn must not change the address first.
+"""
 
 import re
 import secrets
@@ -16,7 +20,7 @@ from naanum.sarvam import Sarvam
 from naanum.stories import StoryStore
 from naanum.web import seeker
 from naanum.web.errors import ApiError
-from naanum.web.limits import BodyLimit
+from naanum.web.limits import BodyLimit, visitor_address
 
 BROWSER_COOKIE = "naanum_browser"
 MAX_BODY_BYTES = 5_000_000
@@ -32,7 +36,7 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
 
     @app.exception_handler(ApiError)
     async def plain_error(_: Request, error: ApiError):
-        return JSONResponse({"code": error.code, "message": error.message}, error.status)
+        return JSONResponse(error.body(), error.status)
 
     @app.exception_handler(RequestValidationError)
     async def bad_request(_: Request, error: RequestValidationError):
@@ -44,8 +48,9 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
         browser = request.cookies.get(BROWSER_COOKIE, "")
         known = re.fullmatch(r"[\w-]{22}", browser)
         request.state.browser_id = browser if known else secrets.token_urlsafe(16)
-        # Behind a host's proxy this is only right with uvicorn's --proxy-headers and --forwarded-allow-ips.
-        request.state.network = network_of(request.client.host if request.client else None)
+        connected = request.client.host if request.client else None
+        forwarded = request.headers.getlist("x-forwarded-for")
+        request.state.network = network_of(visitor_address(connected, forwarded, settings.proxy_hops or 0))
         reply = await call_next(request)
         if not known:
             reply.set_cookie(BROWSER_COOKIE, request.state.browser_id, max_age=60 * 60 * 24 * 90,
@@ -58,6 +63,8 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
 
 def production() -> FastAPI:
     settings = Settings.from_env()
+    if settings.proxy_hops is None:
+        raise SystemExit("Set PROXY_HOPS: 0 on your own computer, usually 1 on a host. See .env.example.")
     client = Sarvam(settings.sarvam_api_key)
     app = create_app(settings, client, connect(settings.data_dir))
 

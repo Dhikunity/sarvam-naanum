@@ -33,6 +33,8 @@ class Settings:
     network_limit_paise: int = 2500
     safety_limit_paise: int = 1000
     judge_in_english: bool = False
+    # How many proxies the host puts in front of the app. None means nobody has said, so it won't start.
+    proxy_hops: int | None = None
 
     @classmethod
     def from_env(cls, env: Mapping[str, str] = os.environ) -> "Settings":
@@ -47,4 +49,5 @@ class Settings:
             network_limit_paise=int(env.get("NETWORK_LIMIT_PAISE") or 2500),
             safety_limit_paise=int(env.get("SAFETY_LIMIT_PAISE") or 1000),
             judge_in_english=env.get("JUDGE_IN_ENGLISH", "").lower() == "true",
+            proxy_hops=int(env["PROXY_HOPS"]) if env.get("PROXY_HOPS") else None,
         )
