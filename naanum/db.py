@@ -1,0 +1,66 @@
+"""The database: one file inside the private data folder."""
+
+import sqlite3
+from pathlib import Path
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS story (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,  -- ids are never reused, so an old link cannot open a new story
+    nickname TEXT NOT NULL,
+    language TEXT NOT NULL,
+    theme TEXT NOT NULL,
+    title_en TEXT NOT NULL,
+    summary_en TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'review', 'published', 'declined')),
+    is_sample INTEGER NOT NULL,
+    computer_voice INTEGER NOT NULL,
+    show_help INTEGER NOT NULL DEFAULT 0,
+    flagged INTEGER NOT NULL DEFAULT 0,
+    video_ok INTEGER NOT NULL,
+    consent_at TEXT,
+    token TEXT NOT NULL UNIQUE
+);
+CREATE TABLE IF NOT EXISTS clip (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    story_id INTEGER NOT NULL REFERENCES story ON DELETE CASCADE,
+    prompt INTEGER NOT NULL,
+    audio TEXT NOT NULL,
+    transcript TEXT NOT NULL,
+    gist_en TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS caption (
+    clip_id INTEGER NOT NULL REFERENCES clip ON DELETE CASCADE,
+    language TEXT NOT NULL,
+    text TEXT NOT NULL,
+    softened INTEGER NOT NULL,
+    checked INTEGER NOT NULL,
+    PRIMARY KEY (clip_id, language)
+);
+CREATE TABLE IF NOT EXISTS reach (
+    story_id INTEGER NOT NULL REFERENCES story ON DELETE CASCADE,
+    browser_id TEXT NOT NULL,
+    PRIMARY KEY (story_id, browser_id)
+);
+CREATE TABLE IF NOT EXISTS feeling (
+    answer TEXT PRIMARY KEY CHECK (answer IN ('yes', 'little', 'no')),
+    total INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS spending (
+    day TEXT NOT NULL,
+    browser_id TEXT NOT NULL,
+    paise REAL NOT NULL,
+    PRIMARY KEY (day, browser_id)
+);
+"""
+
+
+def connect(data_dir: Path) -> sqlite3.Connection:
+    data_dir.mkdir(parents=True, exist_ok=True)
+    # The app is one worker on one event loop, so one shared connection is enough.
+    conn = sqlite3.connect(data_dir / "naanum.db", check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    # Removed words are overwritten in the file, not just hidden.
+    conn.execute("PRAGMA secure_delete = ON")
+    conn.executescript(SCHEMA)
+    return conn

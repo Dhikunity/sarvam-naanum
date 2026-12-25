@@ -1,0 +1,187 @@
+"""Stories and their clips: storing, approving, publishing and removing."""
+
+import secrets
+import sqlite3
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Literal
+
+Status = Literal["draft", "review", "published", "declined"]
+Feeling = Literal["yes", "little", "no"]
+
+
+class NotApproved(Exception):
+    """The story is missing an approval, consent or its first answer."""
+
+
+@dataclass(frozen=True)
+class Caption:
+    text: str
+    softened: bool
+    checked: bool
+
+
+@dataclass(frozen=True)
+class Clip:
+    id: int
+    story_id: int
+    prompt: int
+    audio: Path
+    transcript: str
+    gist_en: str
+    captions: dict[str, Caption]
+
+
+@dataclass(frozen=True)
+class Story:
+    id: int
+    nickname: str
+    language: str
+    theme: str
+    title_en: str
+    summary_en: str
+    status: Status
+    is_sample: bool
+    computer_voice: bool
+    show_help: bool
+    flagged: bool
+    video_ok: bool
+    consent_at: str | None
+    token: str = field(repr=False)
+
+
+_FLAGS = ("is_sample", "computer_voice", "show_help", "flagged", "video_ok")
+
+
+def _story(row: sqlite3.Row | None) -> Story | None:
+    if row is None:
+        return None
+    return Story(**(dict(row) | {name: bool(row[name]) for name in _FLAGS}))
+
+
+class StoryStore:
+    def __init__(self, conn: sqlite3.Connection, data_dir: Path):
+        self._conn = conn
+        self._audio = data_dir / "audio"
+        self._audio.mkdir(parents=True, exist_ok=True)
+
+    def add_story(self, *, nickname: str, language: str, theme: str, title_en: str, summary_en: str,
+                  is_sample: bool = False, computer_voice: bool = False, video_ok: bool = False,
+                  consent_at: str | None = None) -> Story:
+        with self._conn:
+            added = self._conn.execute(
+                "INSERT INTO story (nickname, language, theme, title_en, summary_en, is_sample, computer_voice,"
+                " video_ok, consent_at, token) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (nickname, language, theme, title_en, summary_en, is_sample, computer_voice, video_ok,
+                 consent_at, secrets.token_urlsafe(32)),
+            )
+        return self.get(added.lastrowid)
+
+    def add_clip(self, story_id: int, prompt: int, audio: bytes, transcript: str, gist_en: str,
+                 captions: dict[str, Caption]) -> Clip:
+        """Adds an answer, replacing any earlier answer to the same prompt."""
+        story = self.get(story_id)
+        if story is None or story.status in ("published", "declined"):
+            raise NotApproved("this story can no longer be changed")
+        old = [clip for clip in self.clips(story_id) if clip.prompt == prompt]
+        path = self._audio / f"{secrets.token_hex(16)}.mp3"
+        path.write_bytes(audio)
+        with self._conn:
+            self._conn.execute("DELETE FROM clip WHERE story_id = ? AND prompt = ?", (story_id, prompt))
+            added = self._conn.execute(
+                "INSERT INTO clip (story_id, prompt, audio, transcript, gist_en) VALUES (?, ?, ?, ?, ?)",
+                (story_id, prompt, path.name, transcript, gist_en),
+            )
+            for language, caption in captions.items():
+                self._write_caption(added.lastrowid, language, caption)
+            # Whatever was approved before has now changed.
+            self._conn.execute("UPDATE story SET status = 'draft' WHERE id = ?", (story_id,))
+        for clip in old:
+            clip.audio.unlink(missing_ok=True)
+        return self.clip(added.lastrowid)
+
+    def get(self, story_id: int) -> Story | None:
+        return _story(self._conn.execute("SELECT * FROM story WHERE id = ?", (story_id,)).fetchone())
+
+    def by_token(self, token: str) -> Story | None:
+        return _story(self._conn.execute("SELECT * FROM story WHERE token = ?", (token,)).fetchone())
+
+    def published(self) -> list[Story]:
+        return [_story(row) for row in self._conn.execute("SELECT * FROM story WHERE status = 'published' ORDER BY id")]
+
+    def clip(self, clip_id: int) -> Clip | None:
+        row = self._conn.execute("SELECT * FROM clip WHERE id = ?", (clip_id,)).fetchone()
+        return self._clip(row) if row else None
+
+    def clips(self, story_id: int) -> list[Clip]:
+        rows = self._conn.execute("SELECT * FROM clip WHERE story_id = ? ORDER BY prompt, id", (story_id,))
+        return [self._clip(row) for row in rows.fetchall()]
+
+    def set_caption(self, clip_id: int, language: str, caption: Caption) -> None:
+        with self._conn:
+            self._write_caption(clip_id, language, caption)
+
+    def flag(self, story_id: int) -> None:
+        """A danger check triggered on this story, so it must carry the help link."""
+        with self._conn:
+            self._conn.execute("UPDATE story SET flagged = 1 WHERE id = ?", (story_id,))
+
+    def teller_approves(self, story_id: int) -> None:
+        if not any(clip.prompt == 1 for clip in self.clips(story_id)):
+            raise NotApproved("the first answer is missing")
+        self._move(story_id, "draft", "review")
+
+    def publish(self, story_id: int, *, show_help: bool = False) -> None:
+        story = self.get(story_id)
+        if story is None or not (story.is_sample or story.consent_at):
+            raise NotApproved("consent is missing")
+        self._move(story_id, "review", "published")
+        with self._conn:
+            self._conn.execute("UPDATE story SET show_help = ? WHERE id = ?", (show_help or story.flagged, story_id))
+
+    def decline(self, story_id: int) -> None:
+        self._move(story_id, "review", "declined")
+
+    def remove(self, story_id: int) -> None:
+        for clip in self.clips(story_id):
+            clip.audio.unlink(missing_ok=True)
+        with self._conn:
+            self._conn.execute("DELETE FROM story WHERE id = ?", (story_id,))
+
+    def record_reach(self, story_id: int, browser_id: str) -> None:
+        if self.get(story_id) is None:
+            return
+        with self._conn:
+            self._conn.execute("INSERT OR IGNORE INTO reach VALUES (?, ?)", (story_id, browser_id))
+
+    def reach(self, story_id: int) -> int:
+        return self._conn.execute("SELECT COUNT(*) FROM reach WHERE story_id = ?", (story_id,)).fetchone()[0]
+
+    def record_feeling(self, answer: Feeling) -> None:
+        with self._conn:
+            self._conn.execute(
+                "INSERT INTO feeling VALUES (?, 1) ON CONFLICT (answer) DO UPDATE SET total = total + 1", (answer,))
+
+    def feelings(self) -> dict[Feeling, int]:
+        return {"yes": 0, "little": 0, "no": 0} | dict(self._conn.execute("SELECT answer, total FROM feeling").fetchall())
+
+    def _move(self, story_id: int, before: Status, after: Status) -> None:
+        with self._conn:
+            moved = self._conn.execute(
+                "UPDATE story SET status = ? WHERE id = ? AND status = ?", (after, story_id, before))
+        if moved.rowcount != 1:
+            raise NotApproved(f"the story is not ready to be {after}")
+
+    def _write_caption(self, clip_id: int, language: str, caption: Caption) -> None:
+        self._conn.execute(
+            "INSERT OR REPLACE INTO caption VALUES (?, ?, ?, ?, ?)",
+            (clip_id, language, caption.text, caption.softened, caption.checked),
+        )
+
+    def _clip(self, row: sqlite3.Row) -> Clip:
+        captions = {
+            c["language"]: Caption(c["text"], bool(c["softened"]), bool(c["checked"]))
+            for c in self._conn.execute("SELECT * FROM caption WHERE clip_id = ? ORDER BY language", (row["id"],))
+        }
+        return Clip(row["id"], row["story_id"], row["prompt"], self._audio / row["audio"],
+                    row["transcript"], row["gist_en"], captions)
