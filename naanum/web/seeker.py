@@ -11,7 +11,7 @@ from naanum.budget import judge_paise, speech_paise, text_paise
 from naanum.config import LANGUAGES, MAX_TYPED_CHARS
 from naanum.kindness import MASK, classify
 from naanum.matching import match_clip, match_story
-from naanum.questions import QuestionStore, TooMany
+from naanum.questions import PER_NETWORK, QuestionStore, TooMany
 from naanum.safety import SafetyUnavailable, has_danger_phrase, is_danger
 from naanum.sarvam import SarvamError
 from naanum.stories import Clip, Feeling, Story
@@ -103,14 +103,14 @@ async def send_question(request: Request, story_id: int, asked: NewQuestion):
     if not questions.can_ask(_published(request, story_id)):
         raise ApiError("gone")
     text = _text(asked)
-    if has_danger_phrase(text):
-        return {"result": "help"}
     try:
-        if questions.check_room(story_id, request.state.browser_id, text) is not None:
-            return {"result": "sent"}  # pressed twice
-        # Someone real will read this, so "I'm safe, continue" doesn't count here.
+        # Before anything else, so a full inbox never hides the help screen. Someone real will read this, so
+        # "I'm safe, continue" doesn't count here.
         if await _worrying(request, text, asked.language):
             return {"result": "help"}
+        if questions.check_room(story_id, request.state.browser_id, text) is not None:
+            return {"result": "sent"}  # pressed twice
+        _network_room(request, story_id)
         _spend(request, judge_paise(len(text)) + text_paise(len(text)) * 2)
         kind = await classify(state.client, text)
         if kind != "fine":
@@ -119,7 +119,9 @@ async def send_question(request: Request, story_id: int, asked: NewQuestion):
         heard = await state.client.translate(text, asked.language, teller.language)
         text_en = await state.client.translate(text, asked.language, "en-IN")
         _published(request, story_id)  # it may have been removed meanwhile
+        _network_room(request, story_id)  # or others may have asked. Nothing waits from here on, so the count holds.
         questions.ask(story_id, request.state.browser_id, text, asked.language, heard=heard, text_en=text_en)
+        state.budget.count_question(request.state.network, story_id, datetime.now(timezone.utc))
     except TooMany:
         return {"result": "full"}
     except (SafetyUnavailable, SarvamError):
@@ -224,6 +226,11 @@ def _spend(request: Request, paise: float) -> None:
     state = request.state
     if not request.app.state.budget.allow(state.browser_id, state.network, paise, datetime.now(timezone.utc)):
         raise ApiError("daily_limit")
+
+
+def _network_room(request: Request, story_id: int) -> None:
+    if request.app.state.budget.questions_today(request.state.network, story_id, datetime.now(timezone.utc)) >= PER_NETWORK:
+        raise TooMany
 
 
 def _published(request: Request, story_id: int) -> Story:

@@ -138,6 +138,8 @@ async def add_clip(request: Request, story_id: int, prompt: Annotated[int, Form(
 @router.get("/api/waiting/{waiting_id}/audio")
 async def waiting_audio(request: Request, waiting_id: int, beeped_words: Annotated[bool, Query(alias="beeped")] = False):
     held = _waiting(request, waiting_id)
+    if not held.wav:
+        raise ApiError("gone")  # only the words were kept
     wav = await asyncio.to_thread(beeped, held.wav, Prepared.from_json(held.prepared)) if beeped_words else held.wav
     return Response(wav, media_type="audio/wav")
 

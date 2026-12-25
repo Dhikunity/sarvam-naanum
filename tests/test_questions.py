@@ -8,7 +8,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from naanum.config import Settings
-from naanum.questions import KEEP_DAYS, PER_BROWSER, PER_STORY, QuestionStore, TooMany
+from naanum.questions import KEEP_DAYS, PER_BROWSER, PER_NETWORK, PER_STORY, QuestionStore, TooMany
 from naanum.sarvam import Word
 from naanum.stories import NotApproved
 from naanum.web.app import create_app
@@ -132,7 +132,7 @@ def test_nobody_can_fill_the_inbox(web, fake, story, questions):
     for i in range(PER_BROWSER):
         assert ask(web, story, f"Question {i}?").json() == {"result": "sent"}
     fake.calls.clear()
-    assert ask(web, story, "One more?").json() == {"result": "full"} and fake.calls == []
+    assert ask(web, story, "One more?").json() == {"result": "full"} and fake.called() == ["yes_probability"]
     for i in range(PER_STORY - PER_BROWSER):
         questions.ask(story.id, f"browser {i}", "Q", "en-IN", heard="Q", text_en="Q")
     with pytest.raises(TooMany):
@@ -416,9 +416,12 @@ def test_a_story_removed_while_a_question_was_checked(web, fake, store, story, m
     assert ask(web, story).json()["code"] == "gone"
 
 
-def test_help_comes_first_even_when_the_inbox_is_full(web, story):
+def test_help_comes_first_even_when_the_inbox_is_full(web, fake, story):
     for i in range(PER_BROWSER):
         ask(web, story, f"Question {i}?")
+    fake.yes = 0.9
+    assert ask(web, story, "There is no point in tomorrow").json() == {"result": "help"}
+    fake.yes = 0.0
     assert ask(web, story, "I want to end my life").json() == {"result": "help"}
 
 
@@ -428,3 +431,38 @@ def test_an_added_story_can_use_another_voice(web, store, fake):
     number = admin(web, "POST", "/stories", json=new).json()["id"]
     admin(web, "POST", f"/stories/{number}/clips", data={"prompt": 1}, files={"audio": ("a.wav", wav(), "audio/wav")})
     assert store.clips(number)[0].audio.read_bytes() == b"mp3:" + fake.transcript.encode()
+
+
+@pytest.mark.parametrize("query", ["", "?beeped=true"])
+def test_there_is_nothing_to_hear_while_an_added_story_waits(web, store, fake, query):
+    story = add(store, published=False, other_voice=True)
+    fake.scores = rough_if("चाय", "insult")
+    admin(web, "POST", f"/stories/{story.id}/clips", data={"prompt": 3}, files={"audio": ("a.wav", wav(), "audio/wav")})
+    [held] = store.all_waiting(story.id)
+    assert admin(web, "GET", f"/waiting/{held.id}/audio{query}").status_code == 404
+
+
+def test_dropping_the_cookie_does_not_open_more_room(web, fake, store, story, questions):
+    for i in range(PER_NETWORK):
+        assert ask(other_browser(web), story, f"Question {i}?").json() == {"result": "sent"}
+    fake.calls.clear()
+    assert ask(other_browser(web), story, "One more?").json() == {"result": "full"} and fake.called() == ["yes_probability"]
+    assert len(questions.waiting(story.id)) == PER_NETWORK < PER_STORY
+    assert ask(other_browser(web), add(store, source="invited"), "One more?").json() == {"result": "sent"}  # each storyteller has their own room
+
+
+def test_leaving_questions_does_not_let_the_same_network_send_more_today(web, story, questions):
+    for i in range(PER_NETWORK):
+        ask(other_browser(web), story, f"Question {i}?")
+    for question in questions.waiting(story.id):
+        questions.leave(question.id)
+    assert ask(other_browser(web), story, "One more?").json() == {"result": "full"}
+
+
+def test_room_for_a_network_comes_back_the_next_day(web, story):
+    budget, now = web.app.state.budget, datetime.now(timezone.utc)
+    for _ in range(PER_NETWORK):
+        budget.count_question("a network", story.id, now)
+    assert budget.questions_today("a network", story.id, now) == PER_NETWORK
+    assert budget.questions_today("another", story.id, now) == 0
+    assert budget.questions_today("a network", story.id, now + timedelta(days=1)) == 0

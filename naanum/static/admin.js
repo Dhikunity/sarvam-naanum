@@ -223,8 +223,9 @@ function drawWaiting(story, card, waiting, unsaved) {
     panel.querySelector('.kinder').textContent = `Kinder caption: ${waiting.kinder}`;
   }
   const [original, beeped] = panel.querySelectorAll('audio');
-  original.src = waiting.audio;
-  if (waiting.words.some((word) => word.flagged) && waiting.choices.length) {
+  panel.querySelector('.versions').hidden = waiting.typed; // another voice will read it, so the recording wasn't kept
+  if (!waiting.typed) original.src = waiting.audio;
+  if (!waiting.typed && waiting.words.some((word) => word.flagged) && waiting.choices.length) {
     panel.querySelector('.beeped').hidden = false;
     beeped.src = `${waiting.audio}?beeped=true`;
   }
@@ -233,7 +234,7 @@ function drawWaiting(story, card, waiting, unsaved) {
     : waiting.kind === 'unsure' ? 'Listen first. Keep it only if it wouldn’t hurt or identify anyone. Otherwise ask them to record it again.'
       : 'Ask the storyteller which they prefer. They can also record it again.';
   panel.querySelector('.steps').append(...waiting.choices.map((choice) => {
-    const [name, meaning] = CHOICES[choice];
+    const [name, meaning] = waiting.typed && choice === 'beep' ? ['Leave the word out', 'The voice skips the word, and the captions leave it out.'] : CHOICES[choice];
     const made = button(name, 'main', (control) => {
       if (unsaved()) return tell('Save your caption changes first.', true);
       act(control, 'Making the clip…', async () => {

@@ -66,6 +66,7 @@ class Budget:
         self._salt = secrets.token_bytes(16)
         self._network_day = ""
         self._networks: dict[tuple[str, str], float] = defaultdict(float)
+        self._questions: dict[tuple[int, str], int] = defaultdict(int)
 
     def allow(self, browser_id: str, network: str, paise: float, now: datetime) -> bool:
         """Records the cost and returns True, or returns False and records nothing."""
@@ -86,13 +87,31 @@ class Budget:
         limit = self._settings.live_limit_paise
         return self._take(_LIVE, talk, paise, now, own=limit, network_limit=limit * 0.4, total=None)
 
-    def _take(self, account: str, network: str, paise: float, now: datetime, *,
-              own: float, network_limit: float, total: float | None) -> bool:
+    def questions_today(self, network: str, story_id: int, now: datetime) -> int:
+        """How many questions one network has sent this storyteller today."""
+        self._new_day(now)
+        return self._questions.get((story_id, self._hashed(network)), 0)
+
+    def count_question(self, network: str, story_id: int, now: datetime) -> None:
+        self._new_day(now)
+        self._questions[story_id, self._hashed(network)] += 1
+
+    def _hashed(self, network: str) -> str:
+        return hashlib.sha256(self._salt + network.encode()).hexdigest()
+
+    def _new_day(self, now: datetime) -> str:
+        """Today in India. The first call of a day forgets every network from the day before."""
         day = now.astimezone(IST).date().isoformat()
         if day != self._network_day:
             self._network_day = day
             self._networks.clear()
-        purse = (account if account in _OWN else "public", hashlib.sha256(self._salt + network.encode()).hexdigest())
+            self._questions.clear()
+        return day
+
+    def _take(self, account: str, network: str, paise: float, now: datetime, *,
+              own: float, network_limit: float, total: float | None) -> bool:
+        day = self._new_day(now)
+        purse = (account if account in _OWN else "public", self._hashed(network))
         with self._conn:
             self._conn.execute("DELETE FROM spending WHERE day <> ?", (day,))
             spent, spent_by_all = self._conn.execute(

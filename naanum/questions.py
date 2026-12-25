@@ -17,6 +17,7 @@ from naanum.stories import Caption, NotApproved, Story, StoryStore
 KEEP_DAYS = 30  # after the last change
 PER_BROWSER = 3  # unanswered questions one person can have with one storyteller
 PER_STORY = 20
+PER_NETWORK = 6  # sent to one storyteller in a day, because a browser can drop its cookie and look new
 FIRST_PROMPT = 7  # the storyteller's own six answers come before any reply
 
 

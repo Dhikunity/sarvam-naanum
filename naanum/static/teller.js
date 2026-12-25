@@ -304,7 +304,7 @@ const drawReply = ({ id, reply }) => drawClip(reply, `/questions/${id}/audio?v=$
 /** The same screen as for the story's own answers, with the question they were asked. */
 function drawAsked(question) {
   const { reply } = question, done = reply && !now.redo;
-  $('count').textContent = say('asked_by');
+  $('count').textContent = [say('asked_by'), question.original.language !== now.story.language && say('automatic')].filter(Boolean).join('. ');
   $('prompt').textContent = question.text;
   $('prompt').lang = now.story.language;
   $('as-asked').hidden = question.original.language === now.story.language;
@@ -374,6 +374,7 @@ function drawChoose() {
 function drawQuestion(question) {
   const item = element('li', '', ''), { reply } = question, held = replyWaiting(question.id);
   item.append(element('p', 'words', question.text, now.story.language));
+  if (question.original.language !== now.story.language) item.append(element('p', 'note', say('automatic')));
   const note = held ? null : question.returned ? 'reply_returned' : reply && (reply.shared ? 'reply_shared' : 'reply_unshared');
   if (note) item.append(element('p', 'note', t(note, now.language)));
   const next = element('button', 'plain', held ? say('choose_now') : reply ? say('reply_hear') : say('reply_now'));
