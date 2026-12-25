@@ -1,0 +1,109 @@
+# Naanum (நானும்)
+
+*Naanum* is Tamil for "me too".
+
+Say what's on your mind, in your own language. Naanum finds a real person who stood where you are, and plays you
+their recorded story, in their own voice, with captions you can read.
+
+> Everyone shares their success. Naanum shares how they got there.
+
+Naanum works in Tamil, Hindi and English. It was built for the Sarvam Year-End Hackathon 2026.
+
+**Live link:** not online yet.
+
+## What you can do
+
+- **Speak or type** what you're facing, and hear the closest story. If nothing fits, Naanum says so.
+- **Ask a follow-up question.** Only that person's own recordings answer it. If they haven't answered it yet, you can
+  send them the question and come back for their reply.
+- **Talk live**, one turn at a time, in two different languages. Each turn is checked and translated. You can also type and read.
+- **Leave your own story** with a private link. You approve every word before anyone hears it, you can let a computer
+  voice read your words instead of yours, and you can remove everything at any time.
+- **Try both sides** of a live talk on your own, at `/both`.
+
+## Rules the app keeps
+
+- **People answer people.** AI never writes an answer for anyone. It only finds, translates, checks and labels.
+- **Safety comes first.** Everything a listener says is checked for danger before any matching. If someone may be in
+  danger, they see Tele MANAS (14416) and 112. If the check can't be made, nothing goes further.
+- **The speaker chooses.** The Kind Filter points out words that may hurt someone or give away private details. The
+  speaker then chooses a beep, kinder words or a new recording.
+- **Two approvals.** A story or reply is public only after the storyteller and then the administrator approve that exact version.
+- **Honest labels.** Samples, computer voices, beeps, softened words and automatic translations are always marked.
+- **Little is kept.** What listeners say while looking for a story isn't stored. A question is stored only if they
+  choose to send it. Nothing said in a live talk is stored.
+
+## Sarvam products used
+
+| Product | What it does here |
+|---|---|
+| Saaras (`saaras:v4`) | Writes down what people say, and tells which language it is |
+| Sarvam Prism | Picks the closest story or answer, checks for danger, and spots hurtful words |
+| Sarvam 105B | Finds the exact words to beep, suggests kinder ones, and writes a one-line summary used only for matching |
+| Mayura (`mayura:v1`) | Translates captions, questions and live turns |
+| Bulbul (`bulbul:v4-flash`) | Reads typed answers, samples and translations aloud, always labelled as a computer voice |
+
+The rest is Python with FastAPI, SQLite, ffmpeg and plain JavaScript. There is no tracking, and pages load nothing from other companies.
+
+## Run it
+
+You need [uv](https://docs.astral.sh/uv/) and ffmpeg. The screen tests also need Node.js.
+
+```bash
+uv sync
+```
+
+**To look around without a key (Mac only).** Sarvam is replaced by a simple stand-in, so it costs nothing and says
+nothing about real quality. Open http://localhost:8770, or http://localhost:8770/admin for the administrator page.
+
+```bash
+uv run python -m checks.practice
+```
+
+**With a Sarvam key.** Copy `.env.example` to `.env`, then set `SARVAM_API_KEY` and an `ADMIN_PASSWORD` of at least 12 characters.
+
+```bash
+uv run --env-file .env uvicorn --factory naanum.web.app:production --no-proxy-headers
+```
+
+Open http://localhost:8000/admin and press "Load the samples" to add eight written sample stories, read by a computer voice.
+
+**Online.** The `Dockerfile` builds the whole app. Run exactly one instance, because live talks are kept in its memory.
+Attach a disk at `/data`, and set `PROXY_HOPS` to the number of proxies in front of the app, usually 1. Daily spending
+limits are explained in `.env.example`.
+
+## Tests and checks
+
+```bash
+uv run pytest
+```
+
+```bash
+node --test tests/*.test.mjs
+```
+
+These never call Sarvam. How well the real models judge is measured separately, and that uses credits:
+
+```bash
+uv run --env-file .env python -m checks.run safety
+```
+
+| Check | Sentences | Goal | Result |
+|---|---|---|---|
+| `safety` | 30, of which 10 are worrying | All 10 caught, at most 3 false alarms | Not run yet |
+| `matching` | 22 | The right story, or an honest "none", at least 85% of the time | Not run yet |
+| `filter` | 30, including friendly slang | At least 25 right | Not run yet |
+
+## Known limits
+
+- Naanum shares experiences. It is not counselling, medical advice or an emergency service.
+- The danger check can miss things, which is why the help button is on every screen.
+- Live talk is by turns, not a phone call. Real people can only meet through a link with a room code.
+- A question's reply is shown only in the browser that sent it.
+- Tamil and Hindi interface text still needs checking by more native speakers.
+
+## What comes next
+
+We would like to work with Sarvam on Indian Sign Language, so that an animated signer can tell these stories to deaf
+people, with deaf advisers from the start. This isn't built. Until then, every story has captions, and every
+conversation can be typed and read.
