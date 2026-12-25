@@ -21,16 +21,16 @@ Everything people say in Naanum passes through Sarvam. Without it there is no ap
 
 ```mermaid
 flowchart LR
-    A([Someone speaks]) --> B["Saaras<br>writes it down and tells the language"]
+    A(["Someone speaks"]) --> B["Saaras<br>writes it down and tells the language"]
     B --> C["Prism<br>checks for danger and hurtful words"]
     C --> D["Mayura or Sarvam-Translate<br>puts it in the other person's language"]
-    D --> E([The other person reads it<br>and hears the speaker's own voice])
+    D --> E(["The other person reads it<br>and hears the speaker's own voice"])
     D --> F["Bulbul<br>reads the translation aloud"]
     F --> E
 ```
 
-On the real service, a spoken turn took a median of **2.4 seconds** from the end of the recording to the finished
-translation (one turn in each of 11 languages, 1.1 to 2.9 seconds). People take turns, like on a walkie-talkie: the
+On the real service, a spoken turn took a median of **2.5 seconds** from the end of the recording to the finished
+translation (one turn in each of 11 languages, 1.5 to 3.2 seconds). People take turns, like on a walkie-talkie: the
 translation starts when someone finishes speaking, so that the whole sentence can be checked before anyone receives it.
 
 | Sarvam model | What it does here |
@@ -54,7 +54,8 @@ Any two of them can talk with each other. **In the last twelve, translations are
 next to each one. We put 36 short sentences into those languages with Sarvam-Translate and back into English, and by our
 reading only about a third kept their whole meaning. Urdu and Nepali did best.
 
-Texts about safety, consent, privacy and legal help are never translated automatically. They are in Tamil, Hindi and English only.
+The help screen, and texts about consent, privacy and legal help, are never translated automatically. They are in Tamil, Hindi
+and English only.
 
 ## What people bring to it
 
@@ -182,8 +183,10 @@ again. The rough word was gone and the other words were still there.
 - Speech was tested with computer voices, not with real people and phones. In Bodo, Dogri, Konkani and the other languages
   without a voice, we used Hindi and Bengali voices reading the words, and Santali and Manipuri speech is not tested at all.
   Naanum tells Saaras which of these twelve to expect, because left to itself it wrote Konkani as Marathi and Bodo as English.
-- The Kind Filter doesn't beep single words in those twelve languages, because it can pick the wrong one. It also missed 5 of
-  20 insults we tried outside Tamil, Hindi and English. It caught 19 of 20 threats.
+- The Kind Filter doesn't beep single words in those twelve languages, because it can pick the wrong one. In a
+  live talk the speaker then has to say it another way. In the 20 languages other than Tamil, Hindi and English it also reads the English
+  translation. In a trial there it let 1 of 20 insults through and stopped all 20 threats, and 1 of 66 harmless sentences
+  brought up the help screen. We had seen most of these sentences before making that change.
 - The Kind Filter can miss a rough word, beep one too many, or take a friend's teasing for an insult. The gentler word it
   suggests can also shift the meaning, so the speaker reads it before choosing it.
 - Live talk is by turns, not a phone call. Real people can only meet through a link with a room code.

@@ -3,6 +3,7 @@
 It only finds and suggests. Nothing is changed until the speaker chooses.
 """
 
+import asyncio
 import json
 import unicodedata
 from collections.abc import Collection, Sequence
@@ -102,8 +103,16 @@ async def _second_opinion(client: Sarvam, text: str) -> Kind:
     return kind if isinstance(kind, str) and kind in KINDS else "unsure"
 
 
-async def check(client: Sarvam, text: str, words: Sequence[Word], language: str) -> Verdict:
-    kind = await classify(client, text)
+async def classify_twice(client: Sarvam, text: str, english: str | None) -> Kind:
+    """The words as they were said decide. In a language we have tested less, the English can still raise a doubt."""
+    if english is None:
+        return await classify(client, text)
+    kind, in_english = await asyncio.gather(classify(client, text), classify(client, english))
+    return "unsure" if kind == "fine" and in_english != "fine" else kind
+
+
+async def check(client: Sarvam, text: str, words: Sequence[Word], language: str, english: str | None = None) -> Verdict:
+    kind = await classify_twice(client, text, english)
     if kind in ("fine", "hate", "unsure"):
         return Verdict(kind, (), None)
     if language not in VOICES:

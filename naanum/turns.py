@@ -2,14 +2,15 @@
 
 import asyncio
 from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Literal
 
 from naanum.audio import seconds, to_mp3
-from naanum.config import LANGUAGES, Settings
+from naanum.config import CAPTIONED, LANGUAGES, Settings
 from naanum.kindness import Choice, check, choices, classify, masked
 from naanum.publishing import Prepared, beeped, instead, still_fine
-from naanum.safety import SafetyUnavailable, is_danger, is_danger_either_way
+from naanum.safety import SafetyUnavailable, is_danger, read_twice
 from naanum.sarvam import Sarvam, SarvamError, Word
 
 
@@ -31,10 +32,11 @@ class Delivered:
 
 
 async def check_turn(client: Sarvam, *, wav: bytes, typed: str, source: str, settings: Settings,
-                     other_voice: bool = False) -> Prepared | Stopped:
+                     other_voice: bool = False, pay_more: Callable[[int], None] = lambda letters: None) -> Prepared | Stopped:
     """The danger check comes first. If any check can't be made, the turn stops.
 
-    With another voice, what was said goes on only as words, just as if it had been typed.
+    With another voice, what was said goes on only as words, just as if it had been typed. `pay_more` is told how many
+    letters need a translation nobody expected, because someone spoke another language than their usual one.
     """
     try:
         if typed:
@@ -47,9 +49,12 @@ async def check_turn(client: Sarvam, *, wav: bytes, typed: str, source: str, set
             text, words, language, length = heard.text, heard.words, heard.language or source, None if other_voice else seconds(wav)
             if language not in LANGUAGES:
                 return Stopped("language")
-        if await is_danger_either_way(client, text, language, settings):
+        if source in CAPTIONED and language not in CAPTIONED:
+            pay_more(len(text))
+        danger, english = await read_twice(client, text, language, settings)
+        if danger:
             return Stopped("danger")
-        verdict = await check(client, text, words, language)
+        verdict = await check(client, text, words, language, english)
         # Nobody listens before a live turn goes out, so one the filter isn't sure of has to be said another way.
         offered = () if verdict.kind == "unsure" else choices(verdict, words, length)
         if verdict.kind not in ("fine", "unsure"):

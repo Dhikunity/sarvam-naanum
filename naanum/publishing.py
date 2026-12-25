@@ -9,7 +9,7 @@ from pathlib import Path
 from naanum.audio import beep, seconds, to_mp3
 from naanum.config import CAPTIONED, LANGUAGES, Settings
 from naanum.kindness import MASK, Choice, Verdict, beep_spans, check, choices, classify, masked, without
-from naanum.safety import is_danger_either_way
+from naanum.safety import read_twice
 from naanum.sarvam import Sarvam, Word
 from naanum.stories import Caption, Clip, StoryStore
 
@@ -105,8 +105,8 @@ async def prepare_typed(client: Sarvam, text: str, language: str, settings: Sett
 
 async def _checked(client: Sarvam, text: str, words: tuple[Word, ...], language: str, settings: Settings,
                    length: float | None) -> Prepared:
-    danger = await is_danger_either_way(client, text, language, settings)
-    verdict = await check(client, text, words, language)
+    danger, english = await read_twice(client, text, language, settings)
+    verdict = await check(client, text, words, language, english)
     offered, kinds = choices(verdict, words, length), {}
     if verdict.word_indexes:
         # An administrator listens to every story, so one that is only a close call may still go to them.

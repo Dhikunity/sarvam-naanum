@@ -2,15 +2,17 @@ import json
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
 from naanum.config import CAPTIONED, LANGUAGES, VOICES, Settings
 from naanum.kindness import check
-from naanum.publishing import make_captions
+from naanum.publishing import make_captions, prepare_typed
 from naanum.safety import SafetyUnavailable, is_danger, is_danger_either_way
 from naanum.sarvam import Sarvam, Word
 from naanum.stories import Caption
 from naanum.turns import check_turn, written_in
-from tests.helpers import FINE, rough_if, rough_word, wav
+from naanum.web.app import create_app
+from tests.helpers import FINE, add, rough_if, rough_word, wav
 
 
 def test_every_language_sarvam_writes_down_and_translates():
@@ -132,13 +134,14 @@ async def test_only_the_first_three_languages_may_be_judged_in_english_alone(fak
     assert fake.called() == ["yes_probability"]
 
 
-def test_a_listener_gets_help_when_only_the_english_shows_danger(api, fake, story):
+def test_a_listener_gets_help_when_only_the_english_shows_danger(api, fake, store):
+    story = add(store, source="invited")
     async def judged(text, _):
         return 0.9 if text.startswith("[en-IN]") else 0.0
     fake.yes_probability = judged
     said = {"text": "నేను", "language": "te-IN"}
     assert api.post("/api/share", json=said).json() == {"result": "help"}
-    assert api.post(f"/api/stories/{story.id}/questions", json=said | {"adult": True}).status_code != 500
+    assert api.post(f"/api/stories/{story.id}/questions", json=said | {"adult": True}).json() == {"result": "help"}
     assert "choose" not in fake.called()
 
 
@@ -166,3 +169,44 @@ def test_the_danger_sentences_cover_every_added_language():
     for language in set(LANGUAGES) - set(CAPTIONED):
         assert sum(i["danger"] for i in items if i["language"] == language) >= 3, language
         assert sum(not i["danger"] for i in items if i["language"] == language) >= 3, language
+
+
+_insult_in_english = rough_if("[en-IN]")
+
+
+async def test_an_insult_only_the_english_shows_has_to_be_said_another_way(fake, settings):
+    """In a trial, four of the five insults missed in the original were seen in the English."""
+    fake.scores = _insult_in_english
+    turn = await check_turn(fake, wav=b"", typed="నేను", source="te-IN", settings=settings)
+    assert (turn.verdict.kind, turn.choices) == ("unsure", ())
+    assert (await prepare_typed(fake, "నేను", "te-IN", settings)).verdict.kind == "unsure"
+    assert fake.called().count("translate") == 2  # one for each, shared with the danger check
+    assert (await check_turn(fake, wav=b"", typed="நான்", source="ta-IN", settings=settings)).verdict.kind == "fine"
+
+
+def test_a_question_only_the_english_shows_to_be_rude_is_not_sent(api, fake, store):
+    story = add(store, source="invited")
+    fake.scores = _insult_in_english
+    asked = {"text": "నేను", "language": "te-IN", "adult": True}
+    assert api.post(f"/api/stories/{story.id}/questions", json=asked).json() == {"result": "reword"}
+
+
+def test_help_from_the_english_comes_before_the_filter_and_the_days_money(settings, fake, conn, store):
+    story = add(store, source="invited")
+    async def judged(text, _):
+        return 0.9 if text.startswith("[en-IN]") else 0.0
+    fake.yes_probability, said = judged, {"text": "నేను", "language": "te-IN"}
+    fake.scores = rough_if("", "hate")
+    broke = Settings(data_dir=settings.data_dir, browser_limit_paise=0)
+    with TestClient(create_app(broke, fake, conn), base_url="https://testserver") as web:
+        assert web.post("/api/share", json=said).json() == {"result": "help"}
+        assert web.post(f"/api/stories/{story.id}/questions", json=said | {"adult": True}).json() == {"result": "help"}
+        fake.yes_probability = type(fake).yes_probability.__get__(fake)
+        assert web.post("/api/share", json=said).json()["code"] == "daily_limit"
+
+
+@pytest.mark.parametrize("source,heard,letters", [("ta-IN", "te-IN", [9]), ("ta-IN", "hi-IN", []), ("te-IN", "te-IN", [])])
+async def test_a_turn_in_an_unexpected_language_pays_for_its_extra_translation(fake, settings, source, heard, letters):
+    fake.scores, fake.transcript, fake.language, paid = FINE, "namaskara", heard, []
+    await check_turn(fake, wav=wav(), typed="", source=source, settings=settings, pay_more=paid.append)
+    assert paid == letters

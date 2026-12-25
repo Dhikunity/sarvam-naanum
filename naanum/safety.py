@@ -49,11 +49,18 @@ async def is_danger(client: Sarvam, text: str, language: str, settings: Settings
 
 
 async def is_danger_either_way(client: Sarvam, text: str, language: str, settings: Settings) -> bool:
-    """In the languages we have tested least, the English translation is judged as well, and either one is enough."""
+    return (await read_twice(client, text, language, settings))[0]
+
+
+async def read_twice(client: Sarvam, text: str, language: str, settings: Settings) -> tuple[bool, str | None]:
+    """In the languages we have tested least, the English translation is judged as well, and either one is enough.
+    That English is returned too, so that the Kind Filter can read it without paying for it again."""
     if language in CAPTIONED:
-        return await is_danger(client, text, language, settings)
+        return await is_danger(client, text, language, settings), None
+    english = None
 
     async def in_english() -> bool:
+        nonlocal english
         try:
             english = await client.translate(text, language, "en-IN")
         except SarvamError as error:
@@ -62,8 +69,8 @@ async def is_danger_either_way(client: Sarvam, text: str, language: str, setting
 
     found = await asyncio.gather(is_danger(client, text, language, settings), in_english(), return_exceptions=True)
     if True in found:
-        return True
+        return True, english
     for answer in found:
         if isinstance(answer, BaseException):
             raise answer
-    return False
+    return False, english

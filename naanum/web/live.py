@@ -92,7 +92,8 @@ async def turn(request: Request, seat: Seat = "", audio: UploadFile | None = Non
         wav, length = await read_recording(audio)
         cost = speech_paise(length) + turn_paise(round(length * 15), speaks)  # people say about 15 letters a second
     with _plainly():
-        return await lobby.speak(seat, wav=wav, typed=text, pay=lambda: _spend_on(request, seat, cost))
+        return await lobby.speak(seat, wav=wav, typed=text, pay=lambda: _spend_on(request, seat, cost),
+                                 pay_more=lambda letters: _spend_on(request, seat, text_paise(letters)))
 
 
 @router.post("/choice")

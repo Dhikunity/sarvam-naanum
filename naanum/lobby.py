@@ -249,8 +249,9 @@ class Lobby:
         talk, _ = self._seat(seat)
         return None if talk.both else talk.id
 
-    async def speak(self, seat: str, *, wav: bytes = b"", typed: str = "", pay: Callable[[], None] = lambda: None) -> dict:
-        """`pay` is called once the turn is really theirs, and may raise to refuse it."""
+    async def speak(self, seat: str, *, wav: bytes = b"", typed: str = "", pay: Callable[[], None] = lambda: None,
+                    pay_more: Callable[[int], None] = lambda letters: None) -> dict:
+        """`pay` is called once the turn is really theirs, `pay_more` if it needs another translation. Both may raise to refuse it."""
         talk, role = self._seat(seat)
         if not talk.room.take_turn(role, self.clock()):
             return {"result": "busy" if talk.room.turn == role else "their_turn"}
@@ -260,7 +261,8 @@ class Lobby:
             talk.returned.pop(role, None)
             self._update(talk)
             person = talk.people[role]
-            checked = await check_turn(self._client, wav=wav, typed=typed, source=person.language, settings=self._settings, other_voice=person.other_voice)
+            checked = await check_turn(self._client, wav=wav, typed=typed, source=person.language, settings=self._settings,
+                                       other_voice=person.other_voice, pay_more=pay_more)
             if person.other_voice:
                 wav = b""
             if talk.room.ended:

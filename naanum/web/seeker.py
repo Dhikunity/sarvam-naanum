@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from naanum.budget import judge_paise, speech_paise, text_paise, weigh_paise
 from naanum.config import CAPTIONED, LANGUAGES, MAX_TYPED_CHARS
-from naanum.kindness import MASK, classify
+from naanum.kindness import MASK, classify_twice
 from naanum.matching import match_clip, match_story
 from naanum.questions import PER_NETWORK, QuestionStore, TooMany
 from naanum.safety import SafetyUnavailable, has_danger_phrase, is_danger
@@ -119,18 +119,20 @@ async def send_question(request: Request, story_id: int, asked: NewQuestion):
         # "I'm safe, continue" doesn't count here.
         if await _worrying(request, text, asked.language):
             return {"result": "help"}
+        text_en = None
+        if asked.language not in CAPTIONED and (text_en := await _second_look(request, text, asked.language)) is None:
+            return {"result": "help"}
         if questions.check_room(story_id, request.state.browser_id, text) is not None:
             return {"result": "sent"}  # pressed twice
         _network_room(request, story_id)
-        _spend(request, judge_paise(len(text)) + weigh_paise(len(text)) + text_paise(len(text)) * 2)
-        kind = await classify(state.client, text)
+        times = 2 if text_en else 1  # both wordings are checked, but the English is already paid for
+        _spend(request, (judge_paise(len(text)) + weigh_paise(len(text))) * times + text_paise(len(text)) * (3 - times))
+        kind = await classify_twice(state.client, text, text_en)
         if kind != "fine":
             return {"result": "refused" if kind == "hate" else "reword"}
         teller = _published(request, story_id)
         heard = await state.client.translate(text, asked.language, teller.language)
-        text_en = await state.client.translate(text, asked.language, "en-IN")
-        if await _worrying_in_english(request, text_en, asked.language):
-            return {"result": "help"}
+        text_en = text_en or await state.client.translate(text, asked.language, "en-IN")
         _published(request, story_id)  # it may have been removed meanwhile
         _network_room(request, story_id)  # or others may have asked. Nothing waits from here on, so the count holds.
         questions.ask(story_id, request.state.browser_id, text, asked.language, heard=heard, text_en=text_en)
@@ -208,11 +210,13 @@ async def _checked_english(request: Request, message: Message) -> str | None:
     try:
         if not message.safe_once and await _worrying(request, text, message.language):
             return None
+        if message.language not in CAPTIONED and not message.safe_once:
+            text_en = await _second_look(request, text, message.language)
+            if text_en is not None:
+                _spend(request, MATCHING_PAISE)
+            return text_en
         _spend(request, text_paise(len(text)) + MATCHING_PAISE)
-        text_en = await request.app.state.client.translate(text, message.language, "en-IN")
-        if not message.safe_once and await _worrying_in_english(request, text_en, message.language):
-            return None
-        return text_en
+        return await request.app.state.client.translate(text, message.language, "en-IN")
     except (SafetyUnavailable, SarvamError):
         raise ApiError("unavailable") from None
 
@@ -240,9 +244,25 @@ async def _worrying(request: Request, text: str, language: str) -> bool:
     return await is_danger(state.client, text, language, state.settings)
 
 
-async def _worrying_in_english(request: Request, text_en: str, language: str) -> bool:
-    """A second look, in the languages we have tested least. It needs a translation, which is only made once the first look found nothing."""
-    return language not in CAPTIONED and await _worrying(request, text_en, "en-IN")
+async def _second_look(request: Request, text: str, language: str) -> str | None:
+    """For the languages we have tested least: the message in English, or None when that shows danger.
+
+    The person's ordinary allowance pays for the translation. When that is used up, the allowance for safety does,
+    so that reaching a limit never hides the help screen. Only then is the message refused.
+    """
+    state, refused = request.app.state, None
+    try:
+        _spend(request, text_paise(len(text)))
+    except ApiError as error:
+        refused = error
+        if not state.budget.allow_safety(request.state.network, text_paise(len(text)), datetime.now(timezone.utc)):
+            raise
+    text_en = await state.client.translate(text, language, "en-IN")
+    if await _worrying(request, text_en, "en-IN"):
+        return None
+    if refused:
+        raise refused
+    return text_en
 
 
 def _spend(request: Request, paise: float) -> None:
