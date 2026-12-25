@@ -246,12 +246,23 @@ def test_a_failure_while_finishing_keeps_the_recording_waiting(admin, fake, stor
     assert len(only(admin)["waiting"]) == 1 and store.clips(rough) == []
 
 
-def test_danger_is_remembered_until_the_choice_is_made(admin, fake, store, rough):
+def test_danger_is_shown_at_once_even_if_nobody_ever_chooses(admin, fake, store, rough):
     fake.yes = 0.9
-    upload(admin, rough)
-    [waiting] = only(admin)["waiting"]
-    choose(admin, waiting, "beep")
+    assert upload(admin, rough).json() == {"result": "choose"}
     assert store.get(rough).flagged
+    store.clear_waiting(datetime.now(timezone.utc) + timedelta(hours=25))
+    assert store.get(rough).flagged
+
+
+def test_a_story_published_while_we_listened_is_not_changed(admin, fake, store, rough, monkeypatch):
+    listen = fake.transcribe
+
+    async def slow(*args, **more):
+        store._conn.execute("UPDATE story SET status = 'published' WHERE id = ?", (rough,))
+        return await listen(*args, **more)
+
+    monkeypatch.setattr(fake, "transcribe", slow)
+    assert upload(admin, rough).status_code == 409 and only(admin)["waiting"] == []
 
 
 def test_removing_a_story_removes_what_is_waiting(admin, conn, rough):

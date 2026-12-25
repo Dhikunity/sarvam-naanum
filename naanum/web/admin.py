@@ -96,9 +96,7 @@ async def add_story(request: Request, new: NewStory):
 
 @router.post("/api/stories/{story_id}/clips")
 async def add_clip(request: Request, story_id: int, prompt: Annotated[int, Form(ge=1, le=6)], audio: UploadFile):
-    state, store, story = request.app.state, _store(request), _story(request, story_id)
-    if story.status in ("published", "declined"):
-        raise HTTPException(409, "This story can no longer be changed.")
+    state, store, story = request.app.state, _store(request), _changeable(request, story_id)
     wav, _ = await read_recording(audio)
     try:
         prepared = await prepare_clip(state.client, wav, story.language, state.settings)
@@ -106,14 +104,14 @@ async def add_clip(request: Request, story_id: int, prompt: Annotated[int, Form(
         raise ApiError("unavailable") from None
     if prepared is None:
         raise ApiError("silent")
+    _changeable(request, story_id)  # it may have been removed or published while we were listening
+    if prepared.danger:
+        store.flag(story_id)  # at once, because a choice may never be made
     if prepared.verdict.kind == "fine":
         await _finish(request, story_id, prompt, wav, prepared, "keep")
         return {"result": "added"}
-    _story(request, story_id)  # it may have been removed while we were listening
     if prepared.verdict.kind == "hate":
         store.drop(story_id, prompt)
-        if prepared.danger:
-            store.flag(story_id)
         return {"result": "refused"}
     store.hold(story_id, prompt, wav, prepared.to_json())
     return {"result": "choose"}
@@ -195,8 +193,13 @@ async def _finish(request: Request, story_id: int, prompt: int, wav: bytes, prep
         store.add_clip(story_id, prompt, ready.audio, ready.transcript, with_prompt(prompt, ready.gist_en), ready.captions)
     except NotApproved as error:
         raise HTTPException(409, str(error)) from None
-    if prepared.danger:
-        store.flag(story_id)
+
+
+def _changeable(request: Request, story_id: int) -> Story:
+    story = _story(request, story_id)
+    if story.status in ("published", "declined"):
+        raise HTTPException(409, "This story can no longer be changed.")
+    return story
 
 
 def _waiting(request: Request, waiting_id: int) -> Waiting:
