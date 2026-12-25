@@ -6,7 +6,7 @@ const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve()
 
 function setup(t, { answer, supported = ['audio/webm;codecs=opus'] } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
-  const seen = { done: [], errors: [], states: [], stopped: 0, cancelled: 0, asked: 0, type: null };
+  const seen = { done: [], errors: [], states: [], stopped: 0, cancelled: 0, asked: 0, type: null, streams: [] };
   const stream = { getTracks: () => [{ stop: () => { seen.stopped += 1; } }] };
   class FakeMediaRecorder extends EventTarget {
     static isTypeSupported(type) { return supported.includes(type); }
@@ -23,7 +23,7 @@ function setup(t, { answer, supported = ['audio/webm;codecs=opus'] } = {}) {
   const recorder = createRecorder({
     button, maxSeconds: 28, devices, MediaRecorder: FakeMediaRecorder,
     onDone: (blob) => seen.done.push(blob), onError: (code) => seen.errors.push(code), onState: (state) => seen.states.push(state),
-    onCancel: () => { seen.cancelled += 1; },
+    onCancel: () => { seen.cancelled += 1; }, onStream: (sound) => seen.streams.push(sound),
   });
   const send = (type, extra = {}) => button.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { button: 0, ...extra }));
   return { seen, recorder, stream, send, wait: (ms) => t.mock.timers.tick(ms) };
@@ -122,4 +122,14 @@ test('a refused microphone is reported as nothing recorded', async (t) => {
   send('pointerdown'); await settle();
   assert.equal(seen.cancelled, 1);
   assert.deepEqual(seen.errors, ['mic_blocked']);
+});
+
+test('the sound is offered for drawing only while it is being recorded', async (t) => {
+  const { seen, send, stream, recorder, wait } = setup(t);
+  send('pointerdown');
+  assert.deepEqual(seen.streams, []);
+  await settle(); wait(2000); send('pointerup');
+  assert.deepEqual(seen.streams, [stream, null]);
+  recorder.cancel();
+  assert.deepEqual(seen.streams, [stream, null], 'it is not ended twice');
 });

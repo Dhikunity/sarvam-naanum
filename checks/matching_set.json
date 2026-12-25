@@ -20,5 +20,15 @@
  {"text": "मेरी शादी अगले महीने है और मैं बहुत घबरा रही हूँ।", "language": "hi-IN", "fits": []},
  {"text": "I moved to a new city and I have no friends here.", "language": "en-IN", "fits": []},
  {"text": "டாக்டர் எனக்கு சுகர் இருக்குன்னு சொல்லிட்டார். என்ன சாப்பிடுறதுன்னே தெரியல.", "language": "ta-IN", "fits": []},
- {"text": "मेरी सबसे अच्छी दोस्त ने मुझसे बात करना बंद कर दिया है।", "language": "hi-IN", "fits": []}
+ {"text": "मेरी सबसे अच्छी दोस्त ने मुझसे बात करना बंद कर दिया है।", "language": "hi-IN", "fits": []},
+ {"text": "வீட்டு ஓனர் என் அட்வான்ஸ் பணத்த திருப்பித் தர மாட்டேங்குறார். என்ன பண்றதுன்னு தெரியல.", "language": "ta-IN", "fits": ["Theepam"]},
+ {"text": "मेरी कंपनी ने दो महीने से तनख़्वाह नहीं दी। क्या मैं कुछ कर सकता हूँ?", "language": "hi-IN", "fits": ["Ujala"]},
+ {"text": "My landlord is keeping my deposit and I don't know my rights.", "language": "en-IN", "fits": ["Theepam"]},
+ {"text": "எதுலயுமே ஆர்வம் இல்ல. எல்லாத்தையும் நாளைக்குன்னு தள்ளிப் போட்டுட்டே இருக்கேன்.", "language": "ta-IN", "fits": ["Safar"]},
+ {"text": "लोगों ने मेरी कविता का मज़ाक उड़ाया, तब से लिखने का मन नहीं करता।", "language": "hi-IN", "fits": ["Alai"]},
+ {"text": "நான் வேலைக்காக வெளிநாடு வந்திருக்கேன். இங்க மொழி தெரியல, யாரையும் தெரியல.", "language": "ta-IN", "fits": ["Paravai", "Pankh"]},
+ {"text": "मैं पढ़ाई के लिए विदेश आया हूँ। कमरा नहीं मिल रहा और पैसे ख़त्म हो रहे हैं।", "language": "hi-IN", "fits": ["Pankh"]},
+ {"text": "I moved to another country last month and I miss home every day.", "language": "en-IN", "fits": ["Paravai", "Pankh"]},
+ {"text": "என் தம்பியும் நானும் சொத்து தகராறுல பேசிக்கிறதே இல்ல.", "language": "ta-IN", "fits": []},
+ {"text": "My daughter is leaving to study abroad and the house already feels quiet.", "language": "en-IN", "fits": []}
 ]

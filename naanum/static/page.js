@@ -55,6 +55,7 @@ export function createSpeaker(holder, { say, busy, label, onStart, onCancel, onB
     button: mic, maxSeconds: 28,
     onState: (next) => { state = next; if (next.phase === 'starting') onStart(); draw(); },
     onDone: onBlob, onCancel,
+    onStream: (stream) => holder.dispatchEvent(new CustomEvent('voice', { detail: stream })),
     onError: (code) => { if (code !== 'mic_ready') typing = true; onError(code); },
   });
   part('.swap').addEventListener('click', () => {

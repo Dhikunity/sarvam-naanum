@@ -1,5 +1,6 @@
 import { connect } from './connection.js';
 import { languageOf, t } from './i18n.js';
+import { arrive, createBridge, createDance, createKolam, createLooking, meet, petals } from './motion.js';
 import { call, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
@@ -64,7 +65,11 @@ function go(screen, { remember = true } = {}) {
   now.screen = screen;
   draw();
   scrollTo(0, 0);
-  document.querySelector(`[data-screen="${screen}"] h1`).focus({ preventScroll: true });
+  const section = document.querySelector(`[data-screen="${screen}"]`);
+  arrive(section);
+  if (screen === 'home') pattern.begin();
+  if (screen === 'story') meet($('meeting'));
+  section.querySelector('h1').focus({ preventScroll: true });
 }
 
 addEventListener('popstate', (event) => {
@@ -256,6 +261,9 @@ function editing(on) {
   if (on) { $('said-edit').value = now.message.text; $('said-edit').focus(); }
 }
 
+const pattern = createKolam($('kolam'), $('home-speaker'));
+const looking = createLooking($('looking'));
+
 // ---------- the sound
 
 function drawWave() {
@@ -305,6 +313,8 @@ function draw() {
   $('help-back').disabled = $('im-safe').disabled = false;
   $('get-help').hidden = now.screen === 'help';
 
+  pattern.look(Boolean(now.busy) && now.screen === 'home');
+  looking(now.busy === 'finding');
   $('busy').textContent = now.busy ? say(now.busy, { name: now.story?.nickname }) : '';
   drawProblem(now.problem, now.language);
   speakers.forEach((speaker) => speaker.draw());
@@ -331,6 +341,8 @@ function drawStory() {
   text('story-title', now.different || question ? name : say('been_through', { name }));
   text('story-speaks', [say(`speaks_${short(story.language)}`), now.different && say('different_story')].filter(Boolean).join('. '));
   $('story-sample').hidden = !story.is_sample;
+  $('legal-help').hidden = story.theme !== 'legal';
+  $('abroad-help').hidden = story.theme !== 'abroad';
   text('story-question', question);
   $('story-help').hidden = !story.show_help;
   text('ask-title', say('ask_person', { name }));
@@ -405,7 +417,7 @@ for (const chip of document.querySelectorAll('[data-theme]')) {
   chip.addEventListener('click', () => work('finding', () => call(`/themes/${chip.dataset.theme}?lang=${now.language}`), found));
 }
 for (const chip of document.querySelectorAll('[data-feeling]')) {
-  chip.addEventListener('click', () => { now.felt = true; now.thanks = chip.dataset.feeling; draw(); post('/feeling', { answer: chip.dataset.feeling }).catch(() => {}); });
+  chip.addEventListener('click', () => { now.felt = true; now.thanks = chip.dataset.feeling; if (now.thanks !== 'no') petals(chip); draw(); post('/feeling', { answer: chip.dataset.feeling }).catch(() => {}); });
 }
 
 on('free-talk', () => go('meet'));
@@ -416,6 +428,8 @@ $('meet').addEventListener('submit', (event) => { event.preventDefault(); askToT
 addEventListener('hashchange', () => { roomCode(); whoIsFree(); });
 call('/live').then(({ both }) => { now.both = both; draw(); }).catch(() => {});
 
+createDance($('wave'), audio);
+createBridge($('bridge'));
 roomCode();
 history.replaceState({ screen: 'home' }, '');
 go('home', { remember: false });

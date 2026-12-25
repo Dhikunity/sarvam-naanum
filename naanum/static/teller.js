@@ -1,3 +1,4 @@
+import { arrive, petals } from './motion.js';
 import { connect } from './connection.js';
 import { LANGUAGES, t } from './i18n.js';
 import { call, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage } from './page.js';
@@ -76,7 +77,9 @@ function go(screen, { prompt = now.prompt, asked = null, redo = false, remember 
   if (remember && !same) history.pushState({ screen, prompt, asked }, '');
   draw();
   scrollTo(0, 0);
-  document.querySelector(`[data-screen="${screen}"] h1`).focus({ preventScroll: true });
+  const section = document.querySelector(`[data-screen="${screen}"]`);
+  if (!same) arrive(section);
+  section.querySelector('h1').focus({ preventScroll: true });
 }
 
 function finish(end) {
@@ -184,7 +187,7 @@ function shareIt(path, revision) {
     try { await post(path, { revision }); } catch (error) { problem = error; }
     await look(); // if something had changed on another phone, show it before saying so
     if (problem) throw problem;
-  }, () => go('story'));
+  }, () => { go('story'); petals($('story-title')); });
 }
 
 function leaveQuestion() {

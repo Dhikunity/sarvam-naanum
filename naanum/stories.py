@@ -7,6 +7,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
+Theme = Literal["exam", "job", "money", "confidence", "motivation", "legal", "abroad", "other"]
 Status = Literal["draft", "review", "published", "declined"]
 Feeling = Literal["yes", "little", "no"]
 Source = Literal["admin", "invited", "visitor"]  # who made the story

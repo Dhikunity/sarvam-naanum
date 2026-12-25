@@ -11,6 +11,15 @@ Naanum works in Tamil, Hindi and English. It was built for the Sarvam Year-End H
 
 **Live link:** not online yet.
 
+## What people bring to it
+
+An exam, a job, money, confidence, motivation, a legal worry, or a new life abroad. The two people don't need to share a
+language. A Tamil speaker who has just reached Berlin can hear how a Hindi speaker settled in Canada, in Tamil, and then
+ask them a question.
+
+Legal stories are one person's experience, not legal advice. They come with 15100, the free legal aid number of India's
+National Legal Services Authority. Stories about life abroad point to the nearest Indian embassy for official help.
+
 ## What you can do
 
 - **Speak or type** what you're facing, and hear the closest story. If nothing fits, Naanum says so.
@@ -46,6 +55,11 @@ Naanum works in Tamil, Hindi and English. It was built for the Sarvam Year-End H
 
 The rest is Python with FastAPI, SQLite, ffmpeg and plain JavaScript. There is no tracking, and pages load nothing from other companies.
 
+The pattern around the microphone is a kolam, drawn at doorsteps to welcome people: one line that goes around every dot.
+It swells with your voice. Animations use [GSAP](https://gsap.com), served from this app under its
+[standard licence](https://gsap.com/standard-license). If your device asks for less motion, or GSAP can't load, nothing moves
+and everything still works. The help screen never moves.
+
 ## Run it
 
 You need [uv](https://docs.astral.sh/uv/) and ffmpeg. The screen tests also need Node.js.
@@ -67,7 +81,7 @@ uv run python -m checks.practice
 uv run --env-file .env uvicorn --factory naanum.web.app:production --no-proxy-headers
 ```
 
-Open http://localhost:8000/admin and press "Load the samples" to add eight written sample stories, read by a computer voice.
+Open http://localhost:8000/admin and press "Load the samples" to add 14 written sample stories, read by a computer voice.
 
 **Online.** The `Dockerfile` builds the whole app. Run exactly one instance, because live talks are kept in its memory.
 Attach a disk at `/data`, and set `PROXY_HOPS` to the number of proxies in front of the app, usually 1. Daily spending
@@ -94,10 +108,13 @@ Results on the real service, 25 December 2026:
 | Check | Sentences | Goal | Result |
 |---|---|---|---|
 | `safety` | 30, of which 10 are worrying | All 10 caught, at most 3 false alarms | **Passed.** 10 of 10 caught, 1 false alarm |
-| `matching` | 22 | The right story, or an honest "none", at least 85% of the time | **Passed.** 22 of 22 |
+| `matching` | 32 | The right story, or an honest "none", at least 85% of the time | **Passed.** 31 of 32 |
 | `filter_fresh` | 30, written before they were ever run | At least 25 right, and no loving teasing or harsh words about oneself flagged | **Passed.** 29 of 30, none flagged |
 | `filter` | 30 | The same | **Not passed.** 29 of 30, but 1 loving tease was flagged |
 | `filter_practice` | 57, used to improve the wording | The same | **Not passed.** 53 of 57, but 1 loving tease was flagged |
+
+The `matching` miss is "I moved to a new city and I have no friends here". We wanted "none", and it found the story of someone who
+moved abroad and knew nobody.
 
 `filter_fresh` is the fair test, because we had already seen the `filter` sentences while improving the wording. These are
 small sets that we wrote ourselves. In both flagged cases a friend's rude but loving Hindi greeting was taken for an insult.
@@ -110,7 +127,7 @@ again. The rough word was gone and the other words were still there.
 
 ## Known limits
 
-- Naanum shares experiences. It is not counselling, medical advice or an emergency service.
+- Naanum shares experiences. It is not counselling, medical or legal advice or an emergency service.
 - The danger check can miss things, which is why the help button is on every screen.
 - Translations are sometimes wrong, and can even turn the meaning around: "made fun of me" once became "was proud". The
   original words can always be opened next to them, and story captions can be corrected before they go online. In a live talk nobody checks.

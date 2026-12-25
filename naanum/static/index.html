@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Naanum</title>
-<meta name="description" content="Say what you are going through. Hear someone who has been through it too.">
-<meta name="theme-color" content="#ffd08a">
+<meta name="description" content="Say it out loud in your own language. Hear someone who has been there too.">
+<meta name="theme-color" content="#ffc93d">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/vendor/gsap.min.js"></script>
 <script type="module" src="/static/app.js"></script>
 </head>
 <body data-sky="sunrise">
@@ -29,12 +30,31 @@
     <div class="actions" id="replies" hidden></div>
     <h1 tabindex="-1" data-t="ask"></h1>
     <p class="lead" data-t="tagline"></p>
-    <div class="speaker" id="home-speaker"></div>
-    <div class="chips">
+    <div class="stage">
+      <svg class="kolam" id="kolam" viewBox="-200 -200 400 400" aria-hidden="true"></svg>
+      <div class="speaker" id="home-speaker"></div>
+    </div>
+    <h2 data-t="voices_title"></h2>
+    <div class="voices">
+      <button class="chip" data-theme="motivation" data-t="motivation"></button>
+      <button class="chip" data-theme="abroad" data-t="abroad"></button>
+      <button class="chip" data-theme="legal" data-t="legal"></button>
       <button class="chip" data-theme="confidence" data-t="confidence"></button>
       <button class="chip" data-theme="exam" data-t="exam"></button>
       <button class="chip" data-theme="job" data-t="job"></button>
       <button class="chip" data-theme="money" data-t="money"></button>
+    </div>
+    <div class="bridge" id="bridge">
+      <h2 data-t="bridge_title"></h2>
+      <p data-t="bridge_lead"></p>
+      <p class="tag" data-t="bridge_example"></p>
+      <div class="bubble asks"><span class="note" data-t="bridge_from"></span><p lang="ta">இங்க நான் புதுசு. யாரையும் தெரியாது.</p></div>
+      <div class="crossing"><svg class="knot" viewBox="-40 -40 80 80" aria-hidden="true"></svg><span class="note" data-t="bridge_sarvam"></span></div>
+      <div class="bubble hears"><p lang="hi">यहाँ सब नया है। किसी से जान-पहचान नहीं।</p><span class="note only-en" data-t="bridge_ask"></span></div>
+      <div class="bubble answers-back"><span class="note" data-t="bridge_to"></span><p lang="hi">मेरी शुरुआत भी ऐसी ही थी। पहले बस एक इंसान से बात कीजिए।</p></div>
+      <div class="crossing"><svg class="knot" viewBox="-40 -40 80 80" aria-hidden="true"></svg><span class="note" data-t="bridge_sarvam"></span></div>
+      <div class="bubble understands"><p lang="ta">எனக்கும் இப்படி தான் ஆரம்பிச்சுது. முதல்ல ஒரே ஒருத்தர்கிட்ட பேசுங்க.</p><span class="note only-en" data-t="bridge_reply"></span></div>
+      <button class="link" data-t="play_again" hidden></button>
     </div>
     <a class="link" id="home-both" href="/both" data-t="try_both" hidden></a>
   </section>
@@ -51,6 +71,7 @@
   </section>
 
   <section data-screen="story" data-sky="morning" hidden>
+    <svg class="meeting" id="meeting" viewBox="0 0 132 72" aria-hidden="true"><circle class="me" cx="46" cy="36" r="30"/><circle class="them" cx="86" cy="36" r="30"/><path d="M66 13.6a30 30 0 0 1 0 44.8a30 30 0 0 1 0-44.8z"/></svg>
     <h1 tabindex="-1" id="story-title"></h1>
     <p class="note" id="story-speaks"></p>
     <p class="tag" id="story-sample" data-t="sample" hidden></p>
@@ -90,6 +111,11 @@
     </div>
 
     <p class="note" data-t="not_advice"></p>
+    <div class="official" id="legal-help" hidden>
+      <p data-t="legal_note"></p>
+      <a class="plain" href="tel:15100" data-t="legal_help"></a>
+    </div>
+    <p class="official" id="abroad-help" data-t="abroad_note" hidden></p>
     <button class="link" id="story-help" data-t="help" hidden></button>
 
     <div class="free" id="free-now" hidden>
@@ -156,7 +182,7 @@
   </section>
 
   <div class="notices">
-    <p id="busy" class="busy" role="status"></p>
+    <div class="busy"><svg class="knot" id="looking" viewBox="-40 -40 80 80" aria-hidden="true" hidden></svg><p id="busy" role="status"></p></div>
     <div role="alert">
       <div id="problem" class="problem" hidden>
         <p id="problem-text"></p>

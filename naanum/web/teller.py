@@ -17,7 +17,7 @@ from naanum.config import MAX_TYPED_CHARS
 from naanum.kindness import MASK, Choice
 from naanum.publishing import Prepared, beeped, describe
 from naanum.questions import Question
-from naanum.stories import NotApproved, Story, Waiting
+from naanum.stories import NotApproved, Story, Theme, Waiting
 from naanum.web import answers
 from naanum.web.errors import ApiError
 from naanum.web.uploads import read_recording
@@ -41,7 +41,7 @@ Mine = Annotated[Story, Depends(_mine)]
 class Agreement(BaseModel):
     nickname: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
     language: Literal["ta-IN", "hi-IN", "en-IN"]
-    theme: Literal["exam", "job", "money", "confidence", "other"]
+    theme: Theme
     adult: bool = False
     consent: bool = False
     video_ok: bool = False

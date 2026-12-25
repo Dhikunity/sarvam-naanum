@@ -161,8 +161,8 @@ def test_declining_and_removing(admin, store, settings):
 
 
 def test_samples_load_once(admin, store):
-    assert admin.post("/admin/api/samples").json() == {"added": 8}
-    assert admin.post("/admin/api/samples").json() == {"added": 0} and len(store.published()) == 8
+    assert admin.post("/admin/api/samples").json() == {"added": 14}
+    assert admin.post("/admin/api/samples").json() == {"added": 0} and len(store.published()) == 14
 
 
 def test_private_links_are_not_shown(admin, store, story):

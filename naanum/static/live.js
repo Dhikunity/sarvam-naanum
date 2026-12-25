@@ -1,5 +1,6 @@
 import { t } from './i18n.js';
 import { connect } from './connection.js';
+import { arrive, speakUp } from './motion.js';
 import { call, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
@@ -76,7 +77,9 @@ function go(screen) {
   now.screen = screen;
   draw();
   scrollTo(0, screen === 'talk' ? document.body.scrollHeight : 0);
-  document.querySelector(`[data-screen="${screen}"] h1`).focus({ preventScroll: true });
+  const section = document.querySelector(`[data-screen="${screen}"]`);
+  if (screen !== 'talk') arrive(section);
+  section.querySelector('h1').focus({ preventScroll: true });
 }
 
 function needHelp(because = false) {
@@ -174,10 +177,14 @@ function drawTurn(turn) {
 let drawnIn = null;
 /** Adds only what is new, so a screen reader doesn't read everything again. */
 function drawTurns() {
-  if (drawnIn !== now.language) $('turns').replaceChildren();
+  const fresh = drawnIn === now.language; // changing the language only writes the same turns again
+  if (!fresh) $('turns').replaceChildren();
   drawnIn = now.language;
   for (const turn of now.state.turns) {
-    if (!$('turns').querySelector(`[data-turn="${turn.id}"]`)) $('turns').append(drawTurn(turn));
+    if ($('turns').querySelector(`[data-turn="${turn.id}"]`)) continue;
+    const item = drawTurn(turn);
+    $('turns').append(item);
+    if (fresh) speakUp(item, turn.mine);
   }
 }
 

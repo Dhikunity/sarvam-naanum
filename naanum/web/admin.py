@@ -17,7 +17,7 @@ from naanum.kindness import Choice
 from naanum.publishing import PROMPTS, Prepared, beeped, load_samples
 from naanum.questions import Question
 from naanum.sarvam import SarvamError
-from naanum.stories import Caption, Clip, NotApproved, Story, StoryStore, Waiting
+from naanum.stories import Caption, Clip, NotApproved, Story, StoryStore, Theme, Waiting
 from naanum.web import answers
 from naanum.web.errors import ApiError
 from naanum.web.uploads import read_recording
@@ -46,7 +46,6 @@ Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, ma
 
 
 Summary = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)]
-Theme = Literal["exam", "job", "money", "confidence", "other"]
 
 
 class Seen(BaseModel):

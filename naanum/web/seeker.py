@@ -14,7 +14,7 @@ from naanum.matching import match_clip, match_story
 from naanum.questions import PER_NETWORK, QuestionStore, TooMany
 from naanum.safety import SafetyUnavailable, has_danger_phrase, is_danger
 from naanum.sarvam import SarvamError
-from naanum.stories import Clip, Feeling, Story
+from naanum.stories import Clip, Feeling, Story, Theme
 from naanum.web.errors import ApiError
 from naanum.web.uploads import read_recording
 
@@ -150,9 +150,9 @@ async def open_reply(request: Request, question_id: int, lang: str):
 
 
 @router.get("/themes/{theme}")
-async def theme(request: Request, theme: Literal["exam", "job", "money", "confidence"], lang: str):
-    """The example prompts on the first screen. They cost nothing, and real people come before samples."""
-    found = sorted((s for s in request.app.state.stories.published() if s.theme == theme), key=lambda s: s.is_sample)
+async def theme(request: Request, theme: Theme, lang: str):
+    """The example prompts on the first screen. They cost nothing. Real people come before samples, and then someone who speaks another language."""
+    found = sorted((s for s in request.app.state.stories.published() if s.theme == theme), key=lambda s: (s.is_sample, s.language == lang))
     if not found:
         return {"result": "none"}
     return {"result": "story", "story": _story_view(request, found[0], lang), "others": [s.id for s in found[1:]]}
@@ -253,7 +253,7 @@ def _story_view(request: Request, story: Story, language: str) -> dict:
     if first is None:
         raise ApiError("gone")
     return {
-        "id": story.id, "nickname": story.nickname, "language": story.language, "is_sample": story.is_sample,
+        "id": story.id, "nickname": story.nickname, "language": story.language, "theme": story.theme, "is_sample": story.is_sample,
         "show_help": story.show_help, "takes_questions": QuestionStore.can_ask(story),
         "clip": _clip_view(story, first, language),
     }

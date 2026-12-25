@@ -6,10 +6,11 @@ const TYPES = ['audio/webm;codecs=opus', 'audio/mp4'];
 /**
  * onState gets {phase: 'idle' | 'starting' | 'recording', mode: 'hold' | 'tap', left: seconds}.
  * onError gets 'mic_blocked', 'mic_missing', or 'mic_ready' when the permission question ended the hold.
+ * onStream gets the sound while it is being recorded, and null when that ends.
  * onCancel is called when a recording that had started comes to nothing.
  */
 export function createRecorder({
-  button, maxSeconds, onDone, onError, onState = () => {}, onCancel = () => {},
+  button, maxSeconds, onDone, onError, onState = () => {}, onCancel = () => {}, onStream = () => {},
   devices = globalThis.navigator?.mediaDevices, MediaRecorder = globalThis.MediaRecorder,
 }) {
   let phase = 'idle', mode = 'hold', held = false, pressedAt = 0, attempt = 0;
@@ -67,6 +68,7 @@ export function createRecorder({
     phase = 'recording'; startedAt = Date.now();
     ticking = setInterval(() => (left() <= 0 ? finish() : show()), 250);
     show();
+    onStream(opened);
   }
 
   function finish() {
@@ -87,6 +89,7 @@ export function createRecorder({
   function reset() {
     attempt += 1;
     clearInterval(ticking);
+    if (stream) onStream(null);
     recorder = stream = null;
     phase = 'idle'; mode = 'hold';
     show();

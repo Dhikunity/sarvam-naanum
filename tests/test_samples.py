@@ -20,8 +20,8 @@ def store(tmp_path):
 async def test_samples_are_published_and_always_labelled(fake, store):
     count = await load_samples(fake, store, SAMPLES)
     stories = store.published()
-    assert count == len(stories) == 8
-    assert sorted((s.theme, s.language) for s in stories) == [(t, l) for t in ("confidence", "exam", "job", "money") for l in ("hi-IN", "ta-IN")]
+    assert count == len(stories) == 14
+    assert sorted((s.theme, s.language) for s in stories) == [(t, l) for t in ("abroad", "confidence", "exam", "job", "legal", "money", "motivation") for l in ("hi-IN", "ta-IN")]
     assert all(s.is_sample and s.consent_at is None and all(c.computer_voice for c in store.clips(s.id)) for s in stories)
     for clip in (clip for s in stories for clip in store.clips(s.id)):
         assert set(clip.captions) == set(LANGUAGES)
@@ -40,7 +40,7 @@ async def test_a_half_loaded_sample_is_never_left_behind(fake, store):
     with pytest.raises(SarvamError):
         await load_samples(fake, store, SAMPLES)
     fake.fail_on = set()
-    assert await load_samples(fake, store, SAMPLES) == len(store.published()) == 8
+    assert await load_samples(fake, store, SAMPLES) == len(store.published()) == 14
 
 
 def test_samples_do_not_borrow_the_storyboard_people_and_stay_short():

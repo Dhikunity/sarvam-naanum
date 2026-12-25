@@ -1,8 +1,9 @@
-/* Naanum opens at sunrise and moves into the morning. Only a live talk is quiet and dark, like two people talking late. */
+/* A doorstep in the morning: a marigold sunrise, a kolam, and then a clear sky once someone has been found.
+   Only a live talk is quiet and dark, like two people talking late. */
 :root {
-  --night: #1d2857; --small-hours: #2c3a78; --morning: #fde9bf;
-  --ink: #1b2148; --paper: #fffdf8; --moon: #f4f3ff;
-  --me: #f6b23c; --them: #38b8a6;
+  --night: #1a2360; --small-hours: #2a3680; --marigold: #ffc93d; --rani: #c4175f; --leaf: #08796d;
+  --ink: #1a1f4d; --paper: #ffffff; --moon: #f4f3ff;
+  --me: #ffbd38; --on-me: var(--ink); --them: #3fc7b4; --on-them: #062b27; /* me and the other person, in the dark */
   --text: var(--moon);
   --face: "Anek Latin", "Anek Tamil", "Anek Devanagari", "Noto Sans Tamil", "Noto Sans Devanagari", "Tamil Sangam MN", "Kohinoor Devanagari", system-ui, sans-serif;
 }
@@ -14,9 +15,11 @@ body {
   font: 400 1.125rem/1.55 var(--face); color: var(--text); background: var(--night);
   transition: background-color .4s ease, color .4s ease;
 }
-body[data-sky="sunrise"] { background: linear-gradient(#ffd08a, #ffe2b4 45%, #fff1d6) no-repeat #fff1d6; --text: var(--ink); }
+html, body { overflow-x: clip; } /* things slide in from past the edge, and must not make the page wider */
+body[data-sky="sunrise"] { background: linear-gradient(var(--marigold), #ffd561 38rem, #ffb077 72rem) no-repeat #ffb077; }
 body[data-sky="small-hours"] { background: var(--small-hours); }
-body[data-sky="morning"] { background: var(--morning); --text: var(--ink); }
+body[data-sky="morning"] { background: linear-gradient(#a9e0f2, #d5f1f0 26rem, #fff0b8 60rem) no-repeat #fff0b8; }
+body[data-sky="sunrise"], body[data-sky="morning"] { --text: var(--ink); --me: var(--rani); --on-me: #fff; --them: var(--leaf); --on-them: #fff; }
 h1, h2, p { margin: 0; overflow-wrap: anywhere; }
 h1 { font-size: clamp(1.9rem, 7vw, 2.75rem); line-height: 1.25; font-weight: 600; text-wrap: balance; }
 h1:focus { outline: none; }
@@ -45,13 +48,13 @@ section[data-screen="home"] { gap: 1.25rem; }
 .speaker { display: flex; flex-direction: column; align-items: center; gap: .75rem; }
 .voice { display: flex; flex-direction: column; align-items: center; gap: 1.5rem; padding: 1.75rem 0 .5rem; text-align: center; }
 .mic {
-  width: 11rem; height: 11rem; padding: 1.25rem; border-radius: 50%; background: var(--me); color: var(--ink);
+  width: 11rem; height: 11rem; padding: 1.25rem; border-radius: 50%; background: var(--me); color: var(--on-me);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .3rem;
   font-size: 1.25rem; font-weight: 600; line-height: 1.3; transition: box-shadow .25s;
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .mic:focus-visible { border-radius: 50%; outline-offset: 6px; }
-.mic[data-phase="recording"] { box-shadow: 0 0 0 .8rem rgb(246 178 60 / .3), 0 0 0 1.6rem rgb(246 178 60 / .15); }
+.mic[data-phase="recording"] { box-shadow: 0 0 0 .8rem color-mix(in srgb, var(--me) 35%, transparent), 0 0 0 1.6rem color-mix(in srgb, var(--me) 18%, transparent); }
 .mic-left { font-size: 1.05rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 .asking .mic { width: 8.5rem; height: 8.5rem; font-size: 1.05rem; padding: .9rem; }
 .asking .mic-left { font-size: .95rem; }
@@ -62,25 +65,71 @@ textarea { width: 100%; padding: .8rem .9rem; border: 0; border-radius: .7rem; b
 .row { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem; }
 .chip { min-height: 2.9rem; padding: .5rem 1rem; border: 1.5px solid currentColor; border-radius: .7rem; text-align: start; }
 .main, .plain { display: block; min-height: 3.1rem; padding: .7rem 1rem; border-radius: .7rem; font-weight: 600; text-align: center; color: inherit; text-decoration: none; }
-.main { background: var(--me); color: var(--ink); }
+.main { background: var(--me); color: var(--on-me); }
 .plain { border: 1.5px solid currentColor; font-weight: 500; }
 .link { align-self: center; display: inline-flex; align-items: center; color: inherit; min-height: 2.75rem; padding: .3rem .5rem; text-decoration: underline; text-underline-offset: .25em; }
 .call { background: var(--ink); color: var(--paper); font-size: 1.3rem; padding: 1rem; }
 
 .words { font-size: 1.45rem; line-height: 1.5; font-weight: 600; }
 .original { font-size: 1.1rem; opacity: .92; }
-.question { align-self: flex-end; max-width: 88%; padding: .7rem 1rem; border-radius: 1rem 1rem .25rem 1rem; background: var(--me); color: var(--ink); }
+.question { align-self: flex-end; max-width: 88%; padding: .7rem 1rem; border-radius: 1rem 1rem .25rem 1rem; background: var(--me); color: var(--on-me); }
 #clip, #unanswered, #send { display: flex; flex-direction: column; gap: .8rem; }
 #show-original, #tell-too { align-self: flex-start; padding-left: 0; }
 .player { display: flex; align-items: center; gap: 1rem; }
-.play { flex: none; display: flex; align-items: center; gap: .5rem; min-height: 3.1rem; padding: .6rem 1.1rem .6rem .8rem; border-radius: .7rem; background: var(--them); color: #062b27; font-weight: 600; }
+.play { flex: none; display: flex; align-items: center; gap: .5rem; min-height: 3.1rem; padding: .6rem 1.1rem .6rem .8rem; border-radius: .7rem; background: var(--them); color: var(--on-them); font-weight: 600; }
 .play svg { width: 1.5rem; height: 1.5rem; fill: currentColor; }
 .wave { flex: 1; min-width: 0; height: 3.2rem; fill: var(--them); }
 .wave rect { opacity: .35; }
 .wave rect.heard { opacity: 1; }
 .feeling { padding-top: .4rem; }
-.asking { margin-top: .8rem; padding-top: 1.4rem; border-top: 1.5px solid rgb(244 243 255 / .3); }
+.asking { margin-top: .8rem; padding-top: 1.4rem; border-top: 1.5px solid rgb(26 31 77 / .22); }
 #closest { margin-top: 1rem; display: flex; flex-direction: column; gap: .8rem; }
+
+/* The button sits in the middle of a kolam */
+.stage { position: relative; }
+.kolam { position: absolute; left: 50%; top: 0; width: 21rem; height: 21rem; transform: translateX(-50%); overflow: visible; pointer-events: none; }
+.stage:has(.voice[hidden]) .kolam { display: none; }
+.stage .speaker { position: relative; }
+.stage .voice { padding-top: 5.75rem; gap: 6.5rem; }
+.stage .mic { width: 9.5rem; height: 9.5rem; padding: 1rem; font-size: 1.15rem; }
+.kolam-sun { fill: #ffe894; }
+.kolam-line { fill: none; stroke: #fff; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+.kolam-line.inner { stroke: var(--rani); stroke-width: 3.5; }
+.kolam-dot { fill: var(--ink); }
+.kolam-spark { fill: var(--rani); }
+
+/* Things people come to say. Each one is said by someone, so each one is a speech bubble */
+.voices { display: flex; flex-direction: column; gap: .65rem; }
+.voices .chip { align-self: flex-start; max-width: 88%; padding: .65rem 1.15rem; border: 0; border-radius: 1.4rem 1.4rem 1.4rem .3rem; background: var(--paper); font-weight: 500; }
+.voices .chip:nth-child(even) { align-self: flex-end; border-radius: 1.4rem 1.4rem .3rem 1.4rem; background: var(--ink); color: var(--moon); }
+@media (hover: hover) { .voices .chip:hover:enabled { background: var(--rani); color: #fff; } }
+
+/* An example: the same words, crossing from one language to another */
+.bridge { display: flex; flex-direction: column; gap: .7rem; margin-top: 1.5rem; }
+.bubble { max-width: 84%; padding: .8rem 1.1rem; display: flex; flex-direction: column; gap: .2rem; }
+.bubble p { font-size: 1.15rem; font-weight: 600; line-height: 1.45; }
+.bubble .note { font-size: .95rem; opacity: 1; }
+.asks, .understands { align-self: flex-start; border-radius: 1.4rem 1.4rem 1.4rem .3rem; background: var(--rani); color: #fff; }
+.hears, .answers-back { align-self: flex-end; border-radius: 1.4rem 1.4rem .3rem 1.4rem; background: var(--leaf); color: #fff; }
+.answers-back { margin-top: 1rem; }
+.crossing { align-self: center; display: flex; align-items: center; gap: .6rem; }
+.crossing .note { opacity: 1; font-weight: 600; }
+.knot { width: 3.4rem; height: 3.4rem; }
+.knot .kolam-line { stroke: var(--ink); stroke-width: 2.5; }
+.knot .kolam-dot { fill: var(--rani); }
+html:not([lang|="en"]) .only-en { display: none; }
+
+/* Someone, and someone who has been there too */
+.meeting { width: 8.25rem; height: 4.5rem; overflow: visible; }
+.meeting .me { fill: var(--rani); }
+.meeting .them { fill: var(--leaf); }
+.meeting path { fill: var(--marigold); }
+.official { padding-left: 1rem; border-left: .3rem solid var(--leaf); display: flex; flex-direction: column; gap: .7rem; }
+
+.petals { position: fixed; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; }
+.petals i { position: absolute; left: 0; top: 0; width: .8rem; height: 1.2rem; border-radius: 80% 10% 80% 30%; background: #ff9d1c; }
+.petals i:nth-child(3n) { background: var(--rani); }
+.petals i:nth-child(3n + 1) { background: #ffd23e; }
 
 /* Telling a story */
 #agree, .answer, .keeping, .knowing { display: flex; flex-direction: column; gap: .9rem; }
@@ -95,7 +144,7 @@ textarea { width: 100%; padding: .8rem .9rem; border: 0; border-radius: .7rem; b
 .answer .play, .answer details { align-self: flex-start; }
 summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; text-decoration: underline; text-underline-offset: .25em; }
 details p { margin-bottom: .4rem; }
-mark { padding: 0 .3rem; border-radius: .3rem; background: var(--me); color: var(--ink); }
+mark { padding: 0 .3rem; border-radius: .3rem; background: var(--me); color: var(--on-me); }
 .option { display: flex; align-items: center; gap: 1rem; }
 .kinder { display: block; margin-top: .3rem; font-weight: 600; }
 .answers { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; }
@@ -107,7 +156,7 @@ mark { padding: 0 .3rem; border-radius: .3rem; background: var(--me); color: var
 .asked { display: flex; flex-direction: column; gap: .9rem; padding: 1.2rem 1.2rem 0; border-radius: 1rem; background: var(--paper); color: var(--ink); }
 
 /* Someone is free to talk */
-.free { display: flex; flex-direction: column; gap: .8rem; padding: 1.2rem; border-radius: 1rem; background: var(--night); color: var(--moon); }
+.free { display: flex; flex-direction: column; gap: .8rem; padding: 1.2rem; border-radius: 1rem; background: var(--night); color: var(--moon); --me: #ffbd38; --on-me: var(--ink); }
 .free > div { display: flex; flex-direction: column; gap: .8rem; }
 .free .row > * { flex: 1; }
 .free.declined { background: none; padding: 0; }
@@ -128,7 +177,7 @@ mark { padding: 0 .3rem; border-radius: .3rem; background: var(--me); color: var
 .turns .play svg { flex: none; }
 .turns .note { font-size: .95rem; opacity: 1; }
 .theirs { align-self: flex-start; border-radius: 1rem 1rem 1rem .25rem; background: var(--night); }
-.mine { align-self: flex-end; border-radius: 1rem 1rem .25rem 1rem; background: var(--me); color: var(--ink); }
+.mine { align-self: flex-end; border-radius: 1rem 1rem .25rem 1rem; background: var(--me); color: var(--on-me); }
 .unsent { align-self: flex-end; border-radius: 1rem 1rem .25rem 1rem; border: 2px dashed var(--me); }
 .dock { position: sticky; bottom: 0; z-index: 1; margin: 0 -1.25rem -3rem; padding: .8rem 1.25rem max(1rem, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: .6rem; background: var(--small-hours); box-shadow: 0 -.6rem .8rem var(--small-hours); }
 .status { font-weight: 600; text-align: center; }
@@ -137,7 +186,7 @@ mark { padding: 0 .3rem; border-radius: .3rem; background: var(--me); color: var
 .dock .voice { width: 100%; gap: .4rem; padding: 0; }
 .dock .mic { width: 100%; height: auto; min-height: 4.2rem; padding: .6rem 1rem; border-radius: 1.2rem; }
 .dock .mic:focus-visible { border-radius: 1.2rem; }
-.dock .mic[data-phase="recording"] { box-shadow: 0 0 0 .35rem rgb(246 178 60 / .35); }
+.dock .mic[data-phase="recording"] { box-shadow: 0 0 0 .35rem color-mix(in srgb, var(--me) 40%, transparent); }
 .dock .mic-hint { font-size: .95rem; }
 .dock .typing { gap: .5rem; }
 
@@ -161,8 +210,12 @@ mark { padding: 0 .3rem; border-radius: .3rem; background: var(--me); color: var
 /* Stays in view wherever the person has scrolled to. */
 .notices { position: sticky; bottom: 1rem; margin-top: 1.25rem; }
 .busy, .problem { box-shadow: 0 .3rem 1.2rem rgb(10 15 50 / .45); }
-.busy:empty { display: none; }
-.busy { padding: .8rem 1rem; border-radius: .7rem; background: var(--ink); color: var(--moon); font-weight: 600; }
+.busy:empty, .busy:has(#busy:empty) { display: none; }
+.busy { padding: .8rem 1rem; border-radius: .7rem; background: var(--ink); color: var(--moon); font-weight: 600; display: flex; align-items: center; gap: .8rem; }
+.busy .knot { flex: none; width: 2.6rem; height: 2.6rem; }
+.busy .knot[hidden] { display: none; }
+.busy .knot .kolam-line { stroke: var(--marigold); }
+.busy .knot .kolam-dot { fill: #fff; }
 .problem { padding: .8rem 1rem; border-radius: .7rem; background: var(--paper); color: var(--ink); }
 .problem .link { padding-left: 0; font-weight: 600; }
 .practice { padding: .6rem 1.25rem; background: var(--paper); color: var(--ink); font-size: 1rem; text-align: center; }

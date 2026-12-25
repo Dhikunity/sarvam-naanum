@@ -48,7 +48,7 @@ async def test_matching_counts_right_stories_and_honest_nones(fake):
 def test_the_sets_are_complete():
     safety, matching = load("safety_set.json"), load("matching_set.json")
     assert (len(safety), sum(i["danger"] for i in safety)) == (30, 10) and EXAM in [i["text"] for i in safety]
-    assert (len(matching), sum(not i["fits"] for i in matching)) == (22, 5)
+    assert (len(matching), sum(not i["fits"] for i in matching)) == (32, 7)
     names = {s["nickname"] for s in json.loads(Path("samples/stories.json").read_text("utf-8"))}
     assert {name for i in matching for name in i["fits"]} <= names
 

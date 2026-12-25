@@ -20,14 +20,14 @@ export const STRINGS = {
     'en-IN': 'நானும், first screen',
   },
   ask: {
-    'ta-IN': 'நீங்க இருக்குற இடத்துல இருந்த ஒருத்தர் வழி கண்டுபிடிச்சிருக்காங்க',
-    'hi-IN': 'आप जहाँ हैं, वहाँ से किसी ने रास्ता निकाला है',
-    'en-IN': 'Someone has stood where you are, and found a way',
+    'ta-IN': 'மனசு விட்டு பேசுங்க. இதே வழியில வந்த ஒருத்தர் இருக்காங்க',
+    'hi-IN': 'खुलकर बोलिए। इस राह से कोई पहले गुज़रा है',
+    'en-IN': 'Say it out loud. Someone has been there too',
   },
   tagline: {
-    'ta-IN': 'மனசுல இருக்குறத உங்க மொழியில சொல்லுங்க. ஒருத்தர் எப்படி முன்னேறி வந்தாங்கன்னு கேளுங்க.',
-    'hi-IN': 'मन की बात अपनी भाषा में कहिए। सुनिए कि कोई और कैसे आगे बढ़ा।',
-    'en-IN': 'Say what’s on your mind, in your language. Hear how someone moved forward.',
+    'ta-IN': 'உங்க குரலுக்கு மதிப்பு இருக்கு. உங்க மொழியில பேசுங்க. ஒருத்தர் எப்படி முன்னேறி வந்தாங்கன்னு அவங்க குரல்லயே கேளுங்க.',
+    'hi-IN': 'आपकी आवाज़ मायने रखती है। अपनी भाषा में बोलिए, और सुनिए कि कोई और कैसे आगे बढ़ा।',
+    'en-IN': 'Your voice matters. Speak in your own language, and hear how someone else moved forward.',
   },
   hold_to_speak: {
     'ta-IN': 'அழுத்திப் பிடிச்சு பேசுங்க',
@@ -98,6 +98,86 @@ export const STRINGS = {
     'ta-IN': 'எனக்கு தன்னம்பிக்கை வேணும்',
     'hi-IN': 'आत्मविश्वास बढ़ाना है',
     'en-IN': 'I want to feel more confident',
+  },
+  motivation: {
+    'ta-IN': 'எனக்கு கொஞ்சம் ஊக்கம் வேணும்',
+    'hi-IN': 'थोड़ी प्रेरणा चाहिए',
+    'en-IN': 'I need some motivation',
+  },
+  legal: {
+    'ta-IN': 'ஒரு சட்டக் கேள்வி இருக்கு',
+    'hi-IN': 'एक क़ानूनी सवाल है',
+    'en-IN': 'I have a legal question',
+  },
+  abroad: {
+    'ta-IN': 'வெளிநாட்டுக்கு புதுசா வந்திருக்கேன்',
+    'hi-IN': 'विदेश में नई शुरुआत है',
+    'en-IN': 'I’ve just moved abroad',
+  },
+  voices_title: {
+    'ta-IN': 'இன்னிக்கு எத பத்தி பேசலாம்?',
+    'hi-IN': 'आज किस बारे में बात करें?',
+    'en-IN': 'What would you like to talk about?',
+  },
+  legal_help: {
+    'ta-IN': 'இலவச சட்ட உதவிக்கு 15100',
+    'hi-IN': 'मुफ़्त क़ानूनी मदद के लिए 15100',
+    'en-IN': 'Call 15100 for free legal aid',
+  },
+  legal_note: {
+    'ta-IN': 'இது சட்ட ஆலோசனை இல்ல. 15100 இந்தியாவோட தேசிய சட்ட சேவைகள் ஆணையத்தோட எண்.',
+    'hi-IN': 'यह क़ानूनी सलाह नहीं है। 15100 भारत के राष्ट्रीय विधिक सेवा प्राधिकरण का नंबर है।',
+    'en-IN': 'This is not legal advice. 15100 is the number of India’s National Legal Services Authority.',
+  },
+  abroad_note: {
+    'ta-IN': 'அரசு உதவி வேணும்னா, பக்கத்துல இருக்குற இந்திய தூதரகத்த கேளுங்க.',
+    'hi-IN': 'सरकारी मदद चाहिए, तो सबसे पास के भारतीय दूतावास से पूछिए।',
+    'en-IN': 'For official help, ask the nearest Indian embassy or consulate.',
+  },
+  bridge_title: {
+    'ta-IN': 'ரெண்டு மொழி, ஒரே பேச்சு',
+    'hi-IN': 'दो भाषाएँ, एक बातचीत',
+    'en-IN': 'Two languages, one conversation',
+  },
+  bridge_lead: {
+    'ta-IN': 'ஒருத்தர் தமிழ்ல கேக்குறாங்க. இன்னொருத்தர் ஹிந்தியில பதில் சொல்றாங்க. ரெண்டு பேருக்கும் புரியுது.',
+    'hi-IN': 'एक इंसान तमिल में पूछता है। दूसरा हिंदी में जवाब देता है। दोनों समझ जाते हैं।',
+    'en-IN': 'One person asks in Tamil. Another answers in Hindi. Both understand.',
+  },
+  bridge_example: {
+    'ta-IN': 'உதாரணம்',
+    'hi-IN': 'उदाहरण',
+    'en-IN': 'An example',
+  },
+  bridge_from: {
+    'ta-IN': 'தமிழ், பெர்லின்ல இருந்து',
+    'hi-IN': 'तमिल, बर्लिन से',
+    'en-IN': 'Tamil, from Berlin',
+  },
+  bridge_to: {
+    'ta-IN': 'ஹிந்தி, டொராண்டோல இருந்து',
+    'hi-IN': 'हिंदी, टोरंटो से',
+    'en-IN': 'Hindi, from Toronto',
+  },
+  bridge_ask: {
+    'ta-IN': 'இங்க நான் புதுசு. யாரையும் தெரியாது.',
+    'hi-IN': 'यहाँ सब नया है। किसी से जान-पहचान नहीं।',
+    'en-IN': 'I’m new here. I don’t know anyone.',
+  },
+  bridge_reply: {
+    'ta-IN': 'எனக்கும் இப்படி தான் ஆரம்பிச்சுது. முதல்ல ஒரே ஒருத்தர்கிட்ட பேசுங்க.',
+    'hi-IN': 'मेरी शुरुआत भी ऐसी ही थी। पहले बस एक इंसान से बात कीजिए।',
+    'en-IN': 'It began like this for me too. Start by talking to just one person.',
+  },
+  bridge_sarvam: {
+    'ta-IN': 'Sarvam AI மொழிபெயர்க்குது',
+    'hi-IN': 'Sarvam AI अनुवाद करता है',
+    'en-IN': 'Sarvam AI translates',
+  },
+  play_again: {
+    'ta-IN': 'மறுபடி பார்க்கலாம்',
+    'hi-IN': 'फिर से देखें',
+    'en-IN': 'Play again',
   },
   you_said: {
     'ta-IN': 'நீங்க சொன்னது',
@@ -453,6 +533,21 @@ export const STRINGS = {
     'ta-IN': 'தன்னம்பிக்கை, இல்லன்னா புதுசா ஒண்ணு தொடங்குறது',
     'hi-IN': 'आत्मविश्वास, या कुछ नया शुरू करना',
     'en-IN': 'Confidence, or starting something new',
+  },
+  theme_motivation: {
+    'ta-IN': 'ஊக்கம், மறுபடி எழுந்து நிக்கிறது',
+    'hi-IN': 'प्रेरणा, या फिर से उठ खड़े होना',
+    'en-IN': 'Motivation, or getting going again',
+  },
+  theme_legal: {
+    'ta-IN': 'சட்டம் சம்பந்தமா',
+    'hi-IN': 'क़ानूनी मामला',
+    'en-IN': 'A legal matter',
+  },
+  theme_abroad: {
+    'ta-IN': 'வெளிநாட்டு வாழ்க்கை',
+    'hi-IN': 'विदेश में ज़िंदगी',
+    'en-IN': 'Life abroad',
   },
   theme_other: {
     'ta-IN': 'வேற ஏதோ',

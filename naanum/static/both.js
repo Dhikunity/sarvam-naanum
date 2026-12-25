@@ -1,3 +1,4 @@
+import { arrive } from './motion.js';
 import { t } from './i18n.js';
 import { call, drawProblem, drawTexts, firstLanguage, keepLanguage } from './page.js';
 
@@ -10,7 +11,9 @@ function go(screen) {
   now.screen = screen;
   draw();
   scrollTo(0, 0);
-  document.querySelector(`[data-screen="${screen}"] h1`).focus({ preventScroll: true });
+  const section = document.querySelector(`[data-screen="${screen}"]`);
+  arrive(section);
+  section.querySelector('h1').focus({ preventScroll: true });
 }
 
 function draw() {
