@@ -68,7 +68,8 @@ CREATE TABLE IF NOT EXISTS talk (  -- live talks: when and why they ended, never
     started TEXT NOT NULL,
     ended TEXT NOT NULL,
     reason TEXT NOT NULL,
-    report TEXT
+    seeker_report TEXT,
+    teller_report TEXT
 );
 CREATE TABLE IF NOT EXISTS spending (
     day TEXT NOT NULL,

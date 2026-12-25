@@ -44,6 +44,10 @@ class Chosen(BaseModel):
     choice: Choice
 
 
+class Report(BaseModel):
+    reason: str
+
+
 async def keep_time(lobby: Lobby) -> None:
     while True:
         await asyncio.sleep(1)
@@ -74,7 +78,6 @@ async def turn(request: Request, seat: Seat = "", audio: UploadFile | None = Non
     lobby, text = _lobby(request), text.strip()
     with _plainly():
         lobby.may_speak(seat)
-        public = lobby.is_sample(seat)
     if len(text) > MAX_TYPED_CHARS:
         raise ApiError("too_long")
     if text:
@@ -84,8 +87,7 @@ async def turn(request: Request, seat: Seat = "", audio: UploadFile | None = Non
     else:
         wav, length = await read_recording(audio)
         cost = speech_paise(length) + turn_paise(round(length * 15))  # people say about 15 letters a second
-    if public:
-        _spend(request, cost)
+    _spend_on(request, seat, cost)
     with _plainly():
         return await lobby.speak(seat, wav=wav, typed=text)
 
@@ -94,6 +96,13 @@ async def turn(request: Request, seat: Seat = "", audio: UploadFile | None = Non
 async def choose(request: Request, chosen: Chosen, seat: Seat = ""):
     with _plainly():
         return await _lobby(request).choose(seat, chosen.choice)
+
+
+@router.post("/report", status_code=204)
+async def report(request: Request, about: Report, seat: Seat = ""):
+    with _plainly():
+        _lobby(request).report(seat, about.reason)
+    return Response(status_code=204)
 
 
 @router.get("/audio/{turn_id}")
@@ -107,8 +116,8 @@ async def voice(request: Request, turn_id: int, seat: Seat = ""):
     lobby = _lobby(request)
     with _plainly():
         letters = lobby.voice_length(seat, turn_id)
-        if letters and lobby.is_sample(seat):
-            _spend(request, text_paise(letters))
+        if letters:
+            _spend_on(request, seat, text_paise(letters))
         return Response(await lobby.voice(seat, turn_id), media_type="audio/mpeg")
 
 
@@ -182,6 +191,16 @@ class _plainly:
 
 def _lobby(request: Request) -> Lobby:
     return request.app.state.lobby
+
+
+def _spend_on(request: Request, seat: str, paise: float) -> None:
+    """Trying both sides is public. Talks with a room code have a daily limit of their own."""
+    with _plainly():
+        public = _lobby(request).is_sample(seat)
+    if public:
+        _spend(request, paise)
+    elif not request.app.state.budget.allow_live(paise, datetime.now(timezone.utc)):
+        raise ApiError("daily_limit")
 
 
 def _spend(request: Request, paise: float) -> None:

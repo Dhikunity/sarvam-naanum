@@ -336,19 +336,16 @@ class Lobby:
             raise Refused("changed")
         return found
 
-    def _seat(self, seat: str) -> tuple[Talk, Role]:
+    def _seat(self, seat: str, *, even_after: bool = False) -> tuple[Talk, Role]:
         found = self._seats.get(seat) if isinstance(seat, str) else None
-        if found is None or found[0].room.ended:
+        if found is None or (found[0].room.ended and not even_after):
             raise Refused("over")
         return found
 
     # ---------- being there, and leaving
 
     def _sit(self, session: Session, seat: str | None) -> None:
-        found = self._seats.get(seat) if isinstance(seat, str) else None  # also after the end, to say why it ended
-        if found is None:
-            raise Refused("over")
-        talk, role = found
+        talk, role = self._seat(seat, even_after=True)  # to say why it ended
         person = talk.people[role]
         earlier, person.session = person.session, session
         if earlier:
@@ -356,7 +353,7 @@ class Lobby:
 
         def heard(kind: str, message: dict) -> None:
             if not talk.room.ended:
-                self._heard(talk, role, kind, message)
+                self._heard(talk, role, kind)
 
         def closed() -> None:
             if person.session is session:
@@ -368,7 +365,7 @@ class Lobby:
         talk.room.reconnect(role)
         self._update(talk)
 
-    def _heard(self, talk: Talk, role: Role, kind: str, message: dict) -> None:
+    def _heard(self, talk: Talk, role: Role, kind: str) -> None:
         if kind == "hold":
             talk.room.take_turn(role, self.clock())
         elif kind == "release":
@@ -378,15 +375,20 @@ class Lobby:
             talk.people[role].typing_until = self.clock() + TYPING_FOR
         elif kind == "leave":
             talk.room.end("left")
-        elif kind == "report":
-            talk.room.end("report")
-            reason = message.get("reason")
-            self._close_if_ended(talk, report=reason if reason in REPORTS else "other")
         else:
             return
         self._close_if_ended(talk)
         if self._look(talk) != talk.shown:
             self._update(talk)
+
+    def report(self, seat: str, reason: str) -> None:
+        """Ends the talk if it is still going. It also works for a while afterwards, so nobody can avoid a report by leaving."""
+        talk, role = self._seat(seat, even_after=True)
+        talk.room.end("report")
+        self._close_if_ended(talk)
+        if not talk.both:
+            self._stories.report_talk(talk.id, role, reason if reason in REPORTS else "other")
+        self._update(talk)
 
     def tick(self) -> None:
         """Called about once a second."""
@@ -409,7 +411,7 @@ class Lobby:
             if talk.ended_at is not None and now - talk.ended_at >= FORGET_AFTER:
                 self._seats = {seat: found for seat, found in self._seats.items() if found[0] is not talk}
 
-    def _close_if_ended(self, talk: Talk, *, report: str | None = None) -> None:
+    def _close_if_ended(self, talk: Talk) -> None:
         """Drops everything that was said. Only times and reasons are kept, and only when two people really met."""
         if talk.room.ended is None or talk.ended_at is not None:
             return
@@ -417,7 +419,7 @@ class Lobby:
         talk.turns.clear()
         talk.returned.clear()
         if not talk.both:
-            self._stories.record_talk(talk.id, talk.started, _today(), talk.room.ended, report)
+            self._stories.record_talk(talk.id, talk.started, _today(), talk.room.ended)
 
     # ---------- telling the pages
 

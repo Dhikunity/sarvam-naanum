@@ -5,10 +5,9 @@ import pytest
 from naanum.config import Settings
 from naanum.lobby import MAX_BOTH, Lobby, Refused
 from naanum.sarvam import Word
-from tests.helpers import add, wav
+from tests.helpers import FINE, add, rough_if, wav
 
 CODE = "tea-and-letter"
-FINE = {"fine": 0.96, "swearing": 0.01, "insult": 0.01, "hate": 0.01, "details": 0.01}
 
 
 class Clock:
@@ -252,7 +251,7 @@ async def test_hate_is_returned_and_ends_the_talk_the_second_time(lobby, fake, t
 
 async def test_a_rough_turn_goes_back_only_to_its_sender(lobby, fake, talk):
     _, inboxes, seats = talk
-    fake.scores = FINE | {"fine": 0.05, "insult": 0.92}
+    fake.scores = rough_if("दोस्त")
     fake.json = {"word_indexes": [1], "kinder": "नमस्ते"}
     assert await say(lobby, seats, "teller") == {"result": "returned"}
     assert inboxes["teller"].last["returned"]["choices"] == ("beep", "kinder")
@@ -268,7 +267,7 @@ async def test_a_rough_turn_goes_back_only_to_its_sender(lobby, fake, talk):
 
 async def test_a_new_turn_replaces_the_returned_one(lobby, fake, talk):
     _, inboxes, seats = talk
-    fake.scores = FINE | {"fine": 0.05, "insult": 0.92}
+    fake.scores = rough_if("दोस्त")
     fake.json = {"word_indexes": [1], "kinder": "नमस्ते"}
     await say(lobby, seats, "teller")
     fake.scores = FINE
@@ -340,21 +339,37 @@ def test_a_second_window_takes_over_without_ending_anything(lobby, talk):
 async def test_after_the_end_nothing_that_was_said_remains(lobby, conn, fake, talk, message, reason):
     sessions, inboxes, seats = talk
     await say(lobby, seats, "teller")
-    sessions["seeker"].message(message)
+    if message["type"] == "leave":
+        sessions["seeker"].message(message)
+    else:
+        lobby.report(seats["seeker"], message["reason"])
     for inbox in inboxes.values():
         assert inbox.last["ended"] == reason and inbox.last["turns"] == []
     [talk_kept] = lobby.talks()
     assert talk_kept.turns == [] and talk_kept.returned == {}
     [row] = conn.execute("SELECT * FROM talk").fetchall()
-    assert set(row.keys()) == {"room", "started", "ended", "reason", "report"}
-    assert row["reason"] == reason and row["report"] == message.get("reason")
+    assert set(row.keys()) == {"room", "started", "ended", "reason", "seeker_report", "teller_report"}
+    assert (row["reason"], row["seeker_report"], row["teller_report"]) == (reason, message.get("reason"), None)
     with pytest.raises(Refused):
         await say(lobby, seats, "seeker")
 
 
 def test_an_unknown_report_reason_is_kept_as_other(lobby, conn, talk):
-    talk[0]["seeker"].message({"type": "report", "reason": "he said नमस्ते"})
-    assert conn.execute("SELECT report FROM talk").fetchone()[0] == "other"
+    lobby.report(talk[2]["seeker"], "he said नमस्ते")
+    assert conn.execute("SELECT seeker_report FROM talk").fetchone()[0] == "other"
+
+
+def test_leaving_first_does_not_prevent_a_report(lobby, clock, conn, talk):
+    sessions, inboxes, seats = talk
+    sessions["teller"].message({"type": "leave"})
+    lobby.report(seats["teller"], "other")  # nor does reporting first
+    lobby.report(seats["seeker"], "unkind")
+    [row] = conn.execute("SELECT reason, seeker_report, teller_report FROM talk").fetchall()
+    assert tuple(row) == ("left", "unkind", "other")
+    pass_time(lobby, clock, 301)
+    for seat in (seats["seeker"], "wrong", ""):
+        with pytest.raises(Refused):
+            lobby.report(seat, "unkind")
 
 
 async def test_a_turn_still_being_checked_at_the_end_is_dropped(lobby, fake, talk, monkeypatch):
@@ -413,7 +428,7 @@ def test_a_talk_nobody_opens_ends(lobby, clock):
 # ---------- two things at once
 
 def rough(fake):
-    fake.scores = FINE | {"fine": 0.05, "insult": 0.92}
+    fake.scores = rough_if("दोस्त")
     fake.json = {"word_indexes": [1], "kinder": "नमस्ते"}
 
 

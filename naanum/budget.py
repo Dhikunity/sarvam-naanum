@@ -5,7 +5,8 @@ drop its cookie, so the network limit is the one that holds. It is higher than t
 a college or a mobile company can put many people behind one address.
 
 Safety checks have a separate allowance, so running out of ordinary money never switches them off.
-Invited storytellers have one too, because a full story costs more than one visitor may spend in a day.
+Invited storytellers have one too, because a full story costs more than one visitor may spend in a day,
+and so do live talks between people who were given a room code.
 """
 
 import hashlib
@@ -19,7 +20,7 @@ from naanum.config import Settings
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
-_SAFETY, _INVITED = "safety", "invited"  # browser ids are 22 characters, so these can never be one
+_SAFETY, _INVITED, _LIVE = _OWN = ("safety", "invited", "live")  # browser ids are 22 characters, so these can never be one
 
 
 def speech_paise(seconds: float) -> float:
@@ -80,19 +81,23 @@ class Budget:
         limit = self._settings.invited_limit_paise
         return self._take(_INVITED, "", paise, now, own=limit, network_limit=limit, total=None)
 
+    def allow_live(self, paise: float, now: datetime) -> bool:
+        limit = self._settings.live_limit_paise
+        return self._take(_LIVE, "", paise, now, own=limit, network_limit=limit, total=None)
+
     def _take(self, account: str, network: str, paise: float, now: datetime, *,
               own: float, network_limit: float, total: float | None) -> bool:
         day = now.astimezone(IST).date().isoformat()
         if day != self._network_day:
             self._network_day = day
             self._networks.clear()
-        purse = (account if account in (_SAFETY, _INVITED) else "public", hashlib.sha256(self._salt + network.encode()).hexdigest())
+        purse = (account if account in _OWN else "public", hashlib.sha256(self._salt + network.encode()).hexdigest())
         with self._conn:
             self._conn.execute("DELETE FROM spending WHERE day <> ?", (day,))
             spent, spent_by_all = self._conn.execute(
                 "SELECT COALESCE(SUM(paise) FILTER (WHERE browser_id = ?), 0),"
-                " COALESCE(SUM(paise) FILTER (WHERE browser_id NOT IN (?, ?)), 0) FROM spending",
-                (account, _SAFETY, _INVITED),
+                " COALESCE(SUM(paise) FILTER (WHERE browser_id NOT IN (?, ?, ?)), 0) FROM spending",
+                (account, *_OWN),
             ).fetchone()
             if (spent + paise > own or self._networks[purse] + paise > network_limit
                     or (total is not None and spent_by_all + paise > total)):

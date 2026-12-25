@@ -4,11 +4,10 @@ from fastapi.testclient import TestClient
 from naanum.config import Settings
 from naanum.sarvam import Word
 from naanum.web.app import create_app, production
-from tests.helpers import add, wav
+from tests.helpers import FINE, add, rough_if, wav
 
 CODE = "tea-and-letter"
 PASSWORD = "a long test password"
-FINE = {"fine": 0.96, "swearing": 0.01, "insult": 0.01, "hate": 0.01, "details": 0.01}
 
 
 @pytest.fixture
@@ -49,11 +48,12 @@ def read(socket, kind):
     return message
 
 
-def spent(conn):
-    return conn.execute("SELECT COALESCE(SUM(paise), 0) FROM spending").fetchone()[0]
+def spent(conn, who="%"):
+    return conn.execute("SELECT COALESCE(SUM(paise), 0) FROM spending WHERE browser_id LIKE ?", (who,)).fetchone()[0]
 
 
-def test_two_people_meet_and_talk(web, conn, story):
+def meet(web, story):
+    """Seats for two people who have found each other."""
     with web.websocket_connect("/api/live/socket") as teller:
         teller.send_json({"as": "teller", "key": story.token})
         read(teller, "available")
@@ -62,7 +62,11 @@ def test_two_people_meet_and_talk(web, conn, story):
             seeker.send_json({"as": "seeker", "code": CODE, "story": story.id, "language": "ta-IN", "adult": True})
             read(teller, "request")
             teller.send_json({"type": "accept"})
-            seats = {"seeker": read(seeker, "seat")["seat"], "teller": read(teller, "seat")["seat"]}
+            return {"seeker": read(seeker, "seat")["seat"], "teller": read(teller, "seat")["seat"]}
+
+
+def test_two_people_meet_and_talk(web, conn, story):
+    seats = meet(web, story)
     with web.websocket_connect("/api/live/socket") as seeker:
         seeker.send_json({"as": "seat", "seat": seats["seeker"]})
         read(seeker, "state")
@@ -75,7 +79,28 @@ def test_two_people_meet_and_talk(web, conn, story):
         heard = web.get(f"/api/live/audio/{turn['id']}", headers=seat(seats["seeker"]))
         assert heard.headers["content-type"] == "audio/mpeg" and "no-store" in heard.headers["cache-control"]
         assert web.post(f"/api/live/voice/{turn['id']}", headers=seat(seats["seeker"])).content.startswith(b"mp3:")
-    assert spent(conn) == 0  # talks with a room code don't use the public's money
+    assert spent(conn, "live") == spent(conn) > 0  # talks with a room code don't use the public's money
+
+
+def test_talks_with_a_room_code_have_their_own_limit(make, fake, story):
+    web = make(live_limit_paise=10)
+    seats = meet(web, story)
+    before = len(fake.calls)
+    reply = web.post("/api/live/turn", headers=seat(seats["teller"]), files={"audio": ("a.wav", wav(), "audio/wav")})
+    assert reply.json()["code"] == "daily_limit" and len(fake.calls) == before
+
+
+def test_someone_can_report_after_the_other_person_left(web, conn, story):
+    seats = meet(web, story)
+    with web.websocket_connect("/api/live/socket") as teller:
+        teller.send_json({"as": "seat", "seat": seats["teller"]})
+        read(teller, "state")
+        teller.send_json({"type": "leave"})
+        while not read(teller, "state")["ended"]:
+            pass
+    assert web.post("/api/live/report", headers=seat(seats["seeker"]), json={"reason": "unkind"}).status_code == 204
+    assert web.post("/api/live/report", headers=seat("wrong"), json={"reason": "unkind"}).status_code == 409
+    assert tuple(conn.execute("SELECT reason, seeker_report FROM talk").fetchone()) == ("left", "unkind")
 
 
 @pytest.mark.parametrize("hello", [{}, [], {"as": "seat", "seat": "wrong"}, {"as": "seeker", "code": "wrong", "story": 1, "language": "ta-IN", "adult": True}])
@@ -143,7 +168,7 @@ def test_a_turn_has_the_same_size_limits_as_everything_else(web, fake):
 
 def test_a_rough_turn_can_be_beeped(web, fake):
     seats = both(web)
-    fake.scores, fake.json = FINE | {"fine": 0.05, "insult": 0.92}, {"word_indexes": [1], "kinder": "नमस्ते"}
+    fake.scores, fake.json = rough_if("दोस्त"), {"word_indexes": [1], "kinder": "नमस्ते"}
     headers = seat(seats["teller"])
     assert web.post("/api/live/turn", headers=headers, files={"audio": ("a.wav", wav(), "audio/wav")}).json() == {"result": "returned"}
     assert web.post("/api/live/choice", headers=headers, json={"choice": "keep"}).json()["code"] == "changed"
@@ -166,12 +191,12 @@ def test_the_storyteller_is_told_whether_they_can_be_available(make, store, stor
 
 
 def test_the_administrator_sees_reports_and_room_links_but_no_words(web, story, conn):
-    conn.execute("INSERT INTO talk VALUES ('ab12', '2026-12-25T10:00:00+00:00', '2026-12-25T10:04:00+00:00', 'report', 'unkind')")
+    conn.execute("INSERT INTO talk VALUES ('ab12', '2026-12-25T10:00:00+00:00', '2026-12-25T10:04:00+00:00', 'report', 'unkind', NULL)")
     conn.commit()
     assert web.get("/admin/api/talks").status_code == 401
     body = web.get("/admin/api/talks", auth=("admin", PASSWORD)).json()
     assert body["talks"] == [{"room": "ab12", "started": "2026-12-25T10:00:00+00:00", "ended": "2026-12-25T10:04:00+00:00",
-                              "reason": "report", "report": "unkind"}]
+                              "reason": "report", "seeker_report": "unkind", "teller_report": None}]
     assert body["links"] == [f"/#room={CODE}"]
 
 

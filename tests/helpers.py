@@ -22,3 +22,11 @@ def wav(length=2.0):
         w.setnchannels(1), w.setsampwidth(2), w.setframerate(16000)
         w.writeframes(b"\x01\x00" * int(16000 * length))
     return out.getvalue()
+
+
+FINE = {"fine": 0.96, "swearing": 0.01, "insult": 0.01, "hate": 0.01, "details": 0.01}
+
+
+def rough_if(word, kind="insult"):
+    """Scores for a fake filter that minds only this word."""
+    return lambda text: FINE | {"fine": 0.05, kind: 0.92} if word in text else FINE

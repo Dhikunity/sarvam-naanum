@@ -16,7 +16,7 @@ class FakeSarvam:
         self.calls: list[tuple[str, tuple]] = []
         self.fail_on: set[str] = set()
         self.yes = 0.0
-        self.scores: dict[str, float] = {}
+        self.scores = {}  # or a function of the text
         self.transcript = "I failed my exam"
         self.language = "en-IN"
         self.words = ()
@@ -44,7 +44,7 @@ class FakeSarvam:
 
     async def choose(self, state, instructions, options):
         self._record("choose", state, instructions, options)
-        return self.scores
+        return self.scores(state) if callable(self.scores) else self.scores
 
     async def yes_probability(self, state, instructions):
         self._record("yes_probability", state, instructions)

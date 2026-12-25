@@ -32,6 +32,7 @@ class Settings:
     network_limit_paise: int = 2500
     safety_limit_paise: int = 1000
     invited_limit_paise: int = 10000
+    live_limit_paise: int = 5000
     judge_in_english: bool = False
     # Turns off every live talk, including Try both sides. Without room codes, real people can't meet either.
     live_talk: bool = True
@@ -50,6 +51,7 @@ class Settings:
             network_limit_paise=int(env.get("NETWORK_LIMIT_PAISE") or 2500),
             safety_limit_paise=int(env.get("SAFETY_LIMIT_PAISE") or 1000),
             invited_limit_paise=int(env.get("INVITED_LIMIT_PAISE") or 10000),
+            live_limit_paise=int(env.get("LIVE_LIMIT_PAISE") or 5000),
             judge_in_english=env.get("JUDGE_IN_ENGLISH", "").lower() == "true",
             live_talk=env.get("LIVE_TALK", "").lower() != "false",
             proxy_hops=int(env["PROXY_HOPS"]) if env.get("PROXY_HOPS") else None,

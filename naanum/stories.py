@@ -250,9 +250,14 @@ class StoryStore:
     def feelings(self) -> dict[Feeling, int]:
         return {"yes": 0, "little": 0, "no": 0} | dict(self._conn.execute("SELECT answer, total FROM feeling").fetchall())
 
-    def record_talk(self, room: str, started: str, ended: str, reason: str, report: str | None) -> None:
+    def record_talk(self, room: str, started: str, ended: str, reason: str) -> None:
         with self._conn:
-            self._conn.execute("INSERT INTO talk VALUES (?, ?, ?, ?, ?)", (room, started, ended, reason, report))
+            self._conn.execute("INSERT INTO talk VALUES (?, ?, ?, ?, NULL, NULL)", (room, started, ended, reason))
+
+    def report_talk(self, room: str, who: Literal["seeker", "teller"], reason: str) -> None:
+        """Each person has their own place, so one report never hides the other."""
+        with self._conn:
+            self._conn.execute(f"UPDATE talk SET {'seeker_report' if who == 'seeker' else 'teller_report'} = ? WHERE room = ?", (reason, room))
 
     def talks(self) -> list[dict]:
         return [dict(row) for row in self._conn.execute("SELECT * FROM talk ORDER BY started DESC LIMIT 100")]

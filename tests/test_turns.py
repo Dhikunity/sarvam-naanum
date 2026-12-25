@@ -1,11 +1,9 @@
 import pytest
 
 from naanum.config import Settings
-from naanum.sarvam import Word
+from naanum.sarvam import SarvamError, Word
 from naanum.turns import Stopped, check_turn, deliver_turn
-from tests.helpers import wav
-
-FINE = {"fine": 0.96, "swearing": 0.01, "insult": 0.01, "hate": 0.01, "details": 0.01}
+from tests.helpers import FINE, rough_if, wav
 
 
 @pytest.fixture(autouse=True)
@@ -16,7 +14,7 @@ def hindi(fake):
 
 
 def rough(fake, kind="insult"):
-    fake.scores = FINE | {"fine": 0.05, kind: 0.92}
+    fake.scores = rough_if("गधे", kind)
 
 
 async def check(fake, sound=wav(), typed=""):
@@ -104,3 +102,31 @@ async def test_a_turn_is_translated_from_the_language_it_was_really_in(fake):
 async def test_no_recording_or_translation_is_made_for_someone_with_the_same_language(fake):
     turn = await deliver_turn(fake, await check(fake), wav(), "keep", "hi-IN")
     assert turn.caption == turn.text and "speak" not in fake.called()
+
+
+async def test_the_kinder_wording_is_checked_like_anything_else(fake):
+    """It is written by a model that has read what a stranger said, so it could be anything."""
+    rough(fake)
+    fake.json = {"word_indexes": [1], "kinder": "तुम गधेपन के लायक हो"}
+    assert (await check(fake)).choices == ("beep",)
+    fake.json = {"word_indexes": [1], "kinder": "I want to end my life"}
+    assert (await check(fake)).choices == ("beep",)
+
+
+async def test_beeping_is_not_offered_when_what_is_left_is_still_rough(fake):
+    fake.scores = rough_if(" ने")
+    assert (await check(fake)).choices == ("kinder",)  # the beep would leave the rest of it in
+
+
+async def test_a_failed_second_check_stops_the_turn(fake):
+    rough(fake)
+    judge, asked = fake.choose, []
+
+    async def fails_second(state, *rest):
+        asked.append(state)
+        if len(asked) > 1:
+            raise SarvamError("down")
+        return await judge(state, *rest)
+
+    fake.choose = fails_second
+    assert await check(fake) == Stopped("unavailable")
