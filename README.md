@@ -60,6 +60,9 @@ It swells with your voice. Animations use [GSAP](https://gsap.com), served from 
 [standard licence](https://gsap.com/standard-license). If your device asks for less motion, or GSAP can't load, nothing moves
 and everything still works. The help screen never moves.
 
+The logo turns through “me too” in ten Indian languages, and the name in English letters. The app itself speaks three so far:
+Tamil, Hindi and English.
+
 ## Run it
 
 You need [uv](https://docs.astral.sh/uv/) and ffmpeg. The screen tests also need Node.js.

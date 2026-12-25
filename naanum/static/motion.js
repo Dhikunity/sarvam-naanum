@@ -2,6 +2,7 @@
 // device for less motion, nothing here runs and every word is still in its place.
 
 import { kolam, pathOf } from './kolam.js';
+import { NAMES } from './names.js';
 
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const { gsap } = window;
@@ -23,6 +24,7 @@ export function arrive(section) {
   arriving?.progress(1).kill();
   arriving = null;
   document.querySelectorAll('.petals').forEach((sky) => { gsap.killTweensOf(sky.children); sky.remove(); }); // nothing may fall over the help screen
+  if (section.dataset.screen === 'help') naming?.progress(1); // the logo finishes its turn, and waits
   if (!moving() || section.dataset.screen === 'help') return;
   const parts = [...section.children].filter((part) => !part.hidden && !part.matches('.stage, .bridge'));
   arriving = gsap.timeline();
@@ -34,6 +36,31 @@ export function arrive(section) {
     }, 0.7);
   }
 }
+
+// ---------- the logo
+
+let naming = null;
+/** The logo turns from one language to the next. It waits on the help screen, and while someone points at it or has tabbed to it. */
+function turnLogo(logo) {
+  if (!moving()) return;
+  const words = NAMES.map(([language, word]) => Object.assign(document.createElement('span'), { lang: language, textContent: word }));
+  logo.classList.add('turning');
+  logo.replaceChildren(...words); // all in one place, so the logo is always as wide as its widest word
+  gsap.set(words.slice(1), { autoAlpha: 0 });
+  let at = 0;
+  const waiting = () => !moving() || document.querySelector('[data-screen="help"]:not([hidden])')
+    || logo.matches(':focus-visible') || (matchMedia('(hover: hover)').matches && logo.matches(':hover'));
+  const later = () => gsap.delayedCall(at ? 1.5 : 2.4, next);
+  function next() {
+    if (waiting()) return later();
+    const before = words[at], after = words[at = (at + 1) % words.length];
+    naming = gsap.timeline({ onComplete() { naming = null; later(); } })
+      .to(before, { yPercent: -70, rotationX: 80, autoAlpha: 0, duration: 0.35, ease: 'power2.in' })
+      .fromTo(after, { yPercent: 70, rotationX: -80, autoAlpha: 0 }, { yPercent: 0, rotationX: 0, autoAlpha: 1, duration: 0.6, ease: 'back.out(1.8)' }, 0.22);
+  }
+  later();
+}
+turnLogo(document.querySelector('.brand'));
 
 // ---------- the kolam around the button
 
