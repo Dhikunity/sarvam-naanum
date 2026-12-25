@@ -66,6 +66,7 @@ class Story:
     revision: int = 0  # approvals name the revision that was heard, so later changes are never approved unseen
     source: Source = "admin"
     created: str = ""
+    described: int | None = None
 
 
 _FLAGS = ("is_sample", "show_help", "flagged", "video_ok")
@@ -109,11 +110,12 @@ class StoryStore:
         oldest = (datetime.now(timezone.utc) - timedelta(days=INVITE_DAYS)).isoformat()
         return self._conn.execute("SELECT 1 FROM invite WHERE token = ? AND made > ?", (token, oldest)).fetchone() is not None
 
-    def describe(self, story_id: int, *, theme: str, title_en: str, summary_en: str) -> None:
-        """Changes how the story is found. Nobody hears or reads this, so approvals still stand."""
+    def describe(self, story_id: int, *, theme: str, title_en: str, summary_en: str, drafted: bool = False) -> None:
+        """Changes how the story is found. Listeners never see this, so approvals still stand."""
         with self._conn:
-            self._conn.execute("UPDATE story SET theme = ?, title_en = ?, summary_en = ? WHERE id = ?",
-                               (theme, title_en, summary_en, story_id))
+            self._conn.execute("UPDATE story SET theme = ?, title_en = ?, summary_en = ?,"
+                               " described = CASE WHEN ? THEN NULL ELSE revision END WHERE id = ?",
+                               (theme, title_en, summary_en, drafted, story_id))
 
     def add_clip(self, story_id: int, prompt: int, audio: bytes, transcript: str, gist_en: str,
                  captions: dict[str, Caption], *, computer_voice: bool = False, unsure: bool = False) -> Clip:
@@ -133,6 +135,9 @@ class StoryStore:
             )
             for language, caption in captions.items():
                 self._write_caption(added.lastrowid, language, caption)
+            # A drafted description may repeat what was just replaced.
+            self._conn.execute("UPDATE story SET title_en = '', summary_en = ''"
+                               " WHERE id = ? AND source <> 'admin' AND described IS NULL", (story_id,))
             # Whatever was approved before has now changed.
             self._conn.execute("UPDATE story SET status = 'draft', revision = revision + 1 WHERE id = ?", (story_id,))
         for clip in old:

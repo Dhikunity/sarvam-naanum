@@ -127,6 +127,8 @@ function drawStory(story) {
 function drawAbout(story, card, unsaved) {
   const about = card.querySelector('.about'), form = about.querySelector('form');
   about.hidden = story.is_sample || !story.title_en;
+  about.querySelector('.unsure').hidden = !story.description_old;
+  about.open = story.description_old;
   for (const name of ['theme', 'title_en', 'summary_en']) form.elements[name].value = story[name];
   form.addEventListener('submit', (event) => {
     event.preventDefault();

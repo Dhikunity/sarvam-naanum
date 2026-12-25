@@ -369,3 +369,15 @@ def test_visitors_cannot_start_endless_stories(api, store):
     codes = [start(api).status_code for _ in range(12)]
     assert codes[0] == 200 and codes[-1] == 429
     assert start(api, store.invite()).status_code == 200
+
+
+def test_a_replaced_answer_leaves_nothing_in_the_description(api, fake, store, conn, token):
+    fake.json["gist"] = "They named Suresh."
+    record(api, token)
+    approve(api, token)
+    fake.json["gist"] = "Someone mocked them."
+    record(api, token)
+    assert "Suresh" not in str(conn.execute("SELECT title_en, summary_en FROM story").fetchone()[:])  # even before sharing again
+    approve(api, token)
+    [story] = store.all()
+    assert story.title_en == "Someone mocked them." and "Suresh" not in story.summary_en

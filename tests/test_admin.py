@@ -339,3 +339,15 @@ def test_the_description_used_for_matching_can_be_corrected(admin, store, told):
 def test_an_unsure_answer_is_pointed_out(admin, store, told):
     send_for_review(store, told)
     assert only(admin)["clips"][0]["unsure"] is False
+
+
+def test_a_description_written_before_an_answer_changed_is_pointed_out(admin, store, told):
+    words = {"theme": "exam", "title_en": "Failed an exam", "summary_en": "Told their mother"}
+    send_for_review(store, told)
+    admin.put(f"/admin/api/stories/{told.id}", json=words)
+    assert only(admin)["description_old"] is False
+    admin.post("/api/teller/clips/1", headers={"X-Naanum-Story": told.token}, data={"text": "வேற"})
+    send_for_review(store, told)
+    assert only(admin)["description_old"] is True and only(admin)["title_en"] == "Failed an exam"
+    admin.put(f"/admin/api/stories/{told.id}", json=words)
+    assert only(admin)["description_old"] is False

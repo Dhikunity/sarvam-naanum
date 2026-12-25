@@ -243,6 +243,7 @@ def _view(store: StoryStore, story: Story) -> dict:
             "captions": {language: {"text": c.text, "softened": c.softened, "checked": c.checked} for language, c in clip.captions.items()},
         } for clip in clips],
         "choosing": bool(waiting),
+        "description_old": story.described is not None and story.described != story.revision,
         "waiting": [answers.waiting_view(held) | {"audio": f"/admin/api/waiting/{held.id}/audio"} for held in waiting]
                    if story.source == "admin" else [],
     }

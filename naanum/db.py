@@ -20,7 +20,8 @@ CREATE TABLE IF NOT EXISTS story (
     token TEXT NOT NULL UNIQUE,
     revision INTEGER NOT NULL DEFAULT 0,  -- goes up whenever the content changes
     source TEXT NOT NULL DEFAULT 'admin' CHECK (source IN ('admin', 'invited', 'visitor')),
-    created TEXT NOT NULL
+    created TEXT NOT NULL,
+    described INTEGER  -- the revision the administrator wrote the title and summary for; empty if they were drafted
 );
 CREATE TABLE IF NOT EXISTS clip (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
