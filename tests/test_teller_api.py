@@ -346,3 +346,26 @@ def test_a_choice_can_be_tried_again_after_a_failure(api, fake, token):
     assert choose(api, token, waiting, "beep").status_code == 503
     fake.fail_on = set()
     assert choose(api, token, waiting, "beep").status_code == 200
+
+
+def test_sharing_again_keeps_the_administrators_corrections(api, store, token):
+    record(api, token)
+    approve(api, token)
+    [story] = store.all()
+    store.describe(story.id, theme="job", title_en="Corrected", summary_en="By a person")
+    record(api, token, 2)
+    approve(api, token)
+    assert (store.get(story.id).theme, store.get(story.id).title_en, store.get(story.id).summary_en) == ("job", "Corrected", "By a person")
+
+
+def test_a_language_naanum_does_not_know_is_refused(api, fake, token):
+    fake.language = "ml-IN"
+    assert record(api, token).json()["code"] == "language" and "translate" not in fake.called()
+    fake.language = "en-IN"  # Tamil mixed with English is often heard as English
+    assert record(api, token).json()["result"] == "added"
+
+
+def test_visitors_cannot_start_endless_stories(api, store):
+    codes = [start(api).status_code for _ in range(12)]
+    assert codes[0] == 200 and codes[-1] == 429
+    assert start(api, store.invite()).status_code == 200

@@ -23,6 +23,9 @@ from naanum.web.uploads import read_recording
 
 router = APIRouter(prefix="/api/teller")
 
+# Starting costs us nothing, but counting it stops anyone from filling the list with empty stories.
+STARTING_PAISE = 100
+
 Key = Annotated[str, Header(alias="X-Naanum-Story")]
 
 
@@ -62,6 +65,8 @@ async def begin(request: Request, agreed: Agreement, key: Key = ""):
         return {"token": key}  # pressed twice, or opened again on another phone
     if key and not store.is_invited(key):
         raise ApiError("gone")
+    if not key:
+        _limit(request, STARTING_PAISE)
     story = store.add_story(
         nickname=agreed.nickname, language=agreed.language, theme=agreed.theme, title_en="", summary_en="",
         video_ok=agreed.video_ok, consent_at=datetime.now(IST).date().isoformat(),
@@ -135,7 +140,8 @@ async def approve(request: Request, story: Mine, seen: Approval):
         store.teller_approves(story.id, revision=seen.revision)
     except NotApproved:
         raise ApiError("changed") from None
-    store.describe(story.id, theme=story.theme, **describe(store.clips(story.id)))
+    if not story.title_en:  # after the first time, the administrator may have corrected it
+        store.describe(story.id, theme=story.theme, **describe(store.clips(story.id)))
     return {"status": "review"}
 
 
@@ -153,8 +159,13 @@ def _held(request: Request, story: Story, waiting_id: int) -> Waiting:
 
 
 def _spend(request: Request, story: Story, paise: float) -> None:
-    budget, now, state = request.app.state.budget, datetime.now(timezone.utc), request.state
-    allowed = (budget.allow_invited(paise, now) if story.source == "invited"
-               else budget.allow(state.browser_id, state.network, paise, now))
-    if not allowed:
+    if story.source != "invited":
+        _limit(request, paise)
+    elif not request.app.state.budget.allow_invited(paise, datetime.now(timezone.utc)):
+        raise ApiError("daily_limit")
+
+
+def _limit(request: Request, paise: float) -> None:
+    state = request.state
+    if not request.app.state.budget.allow(state.browser_id, state.network, paise, datetime.now(timezone.utc)):
         raise ApiError("daily_limit")

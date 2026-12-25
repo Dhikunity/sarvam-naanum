@@ -49,6 +49,10 @@ def with_prompt(prompt: int, gist: str) -> str:
     return f"{PROMPTS[prompt]} {gist}"
 
 
+class OtherLanguage(Exception):
+    """The recording is in a language Naanum doesn't have."""
+
+
 @dataclass(frozen=True)
 class Prepared:
     """A recording that has been written down and checked, but not changed."""
@@ -84,6 +88,8 @@ async def prepare_clip(client: Sarvam, wav: bytes, language: str, settings: Sett
     heard = await client.transcribe(wav, words=True)
     if not heard.text:
         return None
+    if heard.language and heard.language not in LANGUAGES:
+        raise OtherLanguage(heard.language)
     return await _checked(client, heard.text, heard.words, language, settings, seconds(wav))
 
 

@@ -36,8 +36,15 @@ async function work(busy, ask, use) {
   let result, problem = null;
   try { result = await ask(); } catch (error) { problem = error; }
   if (turn !== request) return;
+  if (problem?.code === 'gone') {
+    // Perhaps only this answer has moved on, for example on another phone. The story itself may be fine.
+    const still = now.story && await look().then(() => true, (error) => error.code !== 'gone');
+    if (turn !== request) return;
+    if (!still) return finish('gone');
+    Object.assign(now, { busy: null, problem: { code: 'changed' } });
+    return go('story');
+  }
   Object.assign(now, { busy: null, problem });
-  if (problem?.code === 'gone') return finish('gone');
   if (!problem) use(result);
   draw();
 }
@@ -59,7 +66,7 @@ function go(screen, { prompt = now.prompt, redo = false, remember = true } = {})
 }
 
 function finish(end) {
-  Object.assign(now, { end, story: null, key: '', problem: null });
+  Object.assign(now, { end, busy: null, story: null, key: '', problem: null });
   history.replaceState({ screen: 'end' }, '', '/tell');
   go('end', { remember: false });
 }
@@ -306,6 +313,9 @@ function drawStory() {
       return item;
     }));
   $('approving').hidden = status !== 'draft';
+  // Once it is shared, the link is the only way back, so it comes straight after the thank-you.
+  const keeping = document.querySelector('.keeping'), before = status === 'draft' ? $('remove') : $('answers');
+  if (keeping.nextElementSibling !== before) before.before(keeping);
   const missing = story.waiting.length ? say('approve_choose') : !clipOf(1) ? say('approve_first') : null;
   text('approve-missing', missing);
   $('approve').disabled = Boolean(missing || now.busy);

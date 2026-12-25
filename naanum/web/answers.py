@@ -6,7 +6,7 @@ The storyteller's page and the administrator's page both use this, so both follo
 from fastapi import HTTPException, Request
 
 from naanum.kindness import Choice
-from naanum.publishing import Prepared, finish_clip, prepare_clip, prepare_typed, with_prompt
+from naanum.publishing import OtherLanguage, Prepared, finish_clip, prepare_clip, prepare_typed, with_prompt
 from naanum.safety import SafetyUnavailable
 from naanum.sarvam import SarvamError
 from naanum.stories import NotApproved, Story, Waiting
@@ -20,6 +20,8 @@ async def take(request: Request, story_id: int, prompt: int, *, wav: bytes = b""
     try:
         prepared = await (prepare_typed(state.client, typed, language, state.settings) if typed
                           else prepare_clip(state.client, wav, language, state.settings))
+    except OtherLanguage:
+        raise ApiError("language") from None
     except (SarvamError, SafetyUnavailable):
         raise ApiError("unavailable") from None
     if prepared is None:
