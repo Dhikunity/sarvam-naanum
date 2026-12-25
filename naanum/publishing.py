@@ -116,6 +116,8 @@ async def _checked(client: Sarvam, text: str, words: tuple[Word, ...], language:
 
         offered = await still_fine(offered, words, verdict, passes, spoken=length is not None)
     unsure = tuple(choice for choice in offered if kinds.get(instead(choice, words, verdict)) == "unsure")
+    if "beep" in unsure and length is not None:
+        unsure = offered  # kinder words are sent with the beeped recording, so they share its doubt
     return Prepared(text, language, words, verdict, danger, offered, typed=length is None, unsure_choices=unsure)
 
 

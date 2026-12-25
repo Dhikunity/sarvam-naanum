@@ -7,7 +7,7 @@ from naanum.config import LANGUAGES, Settings
 from naanum.publishing import Prepared, finish_clip, make_captions, make_gist, prepare_clip
 from naanum.sarvam import Word
 from naanum.stories import Caption
-from tests.helpers import rough_if, rough_word, wav
+from tests.helpers import FINE, rough_if, rough_word, wav
 
 
 async def test_own_words_count_as_checked_and_translations_do_not(fake):
@@ -91,3 +91,12 @@ async def test_a_recording_held_before_close_calls_were_noted_still_opens(rough)
     kept = json.loads((await prepare_clip(rough, wav(), "hi-IN", Settings())).to_json())
     del kept["unsure_choices"]
     assert Prepared.from_json(json.dumps(kept)).unsure_choices == ()
+
+
+@pytest.mark.parametrize("other_voice,unsure", [(False, ("beep", "kinder")), (True, ("beep",))])
+async def test_a_gentler_word_shares_the_doubt_about_the_beeped_recording_it_is_sent_with(rough, other_voice, unsure):
+    rough.json = rough_word("गधे", "कठोर", gist="g")
+    close = {kind: 0.2 for kind in FINE}
+    rough.scores = lambda said: rough_if("गधे")(said) if "गधे" in said else FINE if "कठोर" in said else close
+    prepared = await prepare_clip(rough, wav(), "hi-IN", Settings(), other_voice=other_voice)
+    assert prepared.choices == ("beep", "kinder") and prepared.unsure_choices == unsure
