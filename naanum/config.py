@@ -33,6 +33,8 @@ class Settings:
     safety_limit_paise: int = 1000
     invited_limit_paise: int = 10000
     judge_in_english: bool = False
+    # Turns off every live talk, including Try both sides. Without room codes, real people can't meet either.
+    live_talk: bool = True
     # How many proxies the host puts in front of the app. None means nobody has said, so it won't start.
     proxy_hops: int | None = None
 
@@ -49,5 +51,6 @@ class Settings:
             safety_limit_paise=int(env.get("SAFETY_LIMIT_PAISE") or 1000),
             invited_limit_paise=int(env.get("INVITED_LIMIT_PAISE") or 10000),
             judge_in_english=env.get("JUDGE_IN_ENGLISH", "").lower() == "true",
+            live_talk=env.get("LIVE_TALK", "").lower() != "false",
             proxy_hops=int(env["PROXY_HOPS"]) if env.get("PROXY_HOPS") else None,
         )

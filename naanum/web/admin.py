@@ -5,6 +5,7 @@ import secrets
 from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated, Literal
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
@@ -109,6 +110,13 @@ async def describe(request: Request, story_id: int, about: Description):
     if _still_private(_story(request, story_id)):
         raise HTTPException(409, "They’re still working on this. You can change it once they share it.")
     return _step(request, story_id, lambda store: store.describe(story_id, **about.model_dump()))
+
+
+@router.get("/api/talks")
+async def talks(request: Request):
+    """When live talks ended and why. What was said is never kept, so there is nothing else to show."""
+    codes = sorted(request.app.state.settings.room_codes) if request.app.state.lobby.is_on else []
+    return {"talks": _store(request).talks(), "links": [f"/#room={quote(code)}" for code in codes]}
 
 
 @router.post("/api/invites")

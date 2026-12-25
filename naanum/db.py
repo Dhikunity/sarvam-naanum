@@ -63,6 +63,13 @@ CREATE TABLE IF NOT EXISTS feeling (
     answer TEXT PRIMARY KEY CHECK (answer IN ('yes', 'little', 'no')),
     total INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS talk (  -- live talks: when and why they ended, never what was said
+    room TEXT NOT NULL,
+    started TEXT NOT NULL,
+    ended TEXT NOT NULL,
+    reason TEXT NOT NULL,
+    report TEXT
+);
 CREATE TABLE IF NOT EXISTS spending (
     day TEXT NOT NULL,
     browser_id TEXT NOT NULL,

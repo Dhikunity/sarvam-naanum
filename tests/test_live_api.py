@@ -1,0 +1,194 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from naanum.config import Settings
+from naanum.sarvam import Word
+from naanum.web.app import create_app, production
+from tests.helpers import add, wav
+
+CODE = "tea-and-letter"
+PASSWORD = "a long test password"
+FINE = {"fine": 0.96, "swearing": 0.01, "insult": 0.01, "hate": 0.01, "details": 0.01}
+
+
+@pytest.fixture
+def make(settings, fake, conn):
+    fake.scores, fake.transcript, fake.language = FINE, "नमस्ते दोस्त", "hi-IN"
+    fake.words = (Word("नमस्ते", 0.1, 0.5), Word("दोस्त", 0.6, 1.0))
+    opened = []
+
+    def build(**changes):
+        given = Settings(**{"data_dir": settings.data_dir, "room_codes": frozenset({CODE}), "admin_password": PASSWORD} | changes)
+        client = TestClient(create_app(given, fake, conn), base_url="https://testserver")
+        client.__enter__()
+        opened.append(client)
+        return client
+
+    yield build
+    for client in opened:
+        client.__exit__(None, None, None)
+
+
+@pytest.fixture
+def web(make):
+    return make()
+
+
+def both(web):
+    return web.post("/api/live/both", json={"language": "ta-IN", "other": "hi-IN"}).json()
+
+
+def seat(token):
+    return {"X-Naanum-Seat": token}
+
+
+def read(socket, kind):
+    """The next message of this kind."""
+    while (message := socket.receive_json())["type"] != kind:
+        pass
+    return message
+
+
+def spent(conn):
+    return conn.execute("SELECT COALESCE(SUM(paise), 0) FROM spending").fetchone()[0]
+
+
+def test_two_people_meet_and_talk(web, conn, story):
+    with web.websocket_connect("/api/live/socket") as teller:
+        teller.send_json({"as": "teller", "key": story.token})
+        read(teller, "available")
+        assert web.post("/api/live/available", json={"code": CODE, "story": story.id}).json() == {"available": True}
+        with web.websocket_connect("/api/live/socket") as seeker:
+            seeker.send_json({"as": "seeker", "code": CODE, "story": story.id, "language": "ta-IN", "adult": True})
+            read(teller, "request")
+            teller.send_json({"type": "accept"})
+            seats = {"seeker": read(seeker, "seat")["seat"], "teller": read(teller, "seat")["seat"]}
+    with web.websocket_connect("/api/live/socket") as seeker:
+        seeker.send_json({"as": "seat", "seat": seats["seeker"]})
+        read(seeker, "state")
+        sent = web.post("/api/live/turn", headers=seat(seats["teller"]), files={"audio": ("a.wav", wav(), "audio/wav")})
+        assert sent.json() == {"result": "delivered"}
+        while not (state := read(seeker, "state"))["turns"]:
+            pass
+        [turn] = state["turns"]
+        assert turn["caption"] == "[ta-IN] नमस्ते दोस्त"
+        heard = web.get(f"/api/live/audio/{turn['id']}", headers=seat(seats["seeker"]))
+        assert heard.headers["content-type"] == "audio/mpeg" and "no-store" in heard.headers["cache-control"]
+        assert web.post(f"/api/live/voice/{turn['id']}", headers=seat(seats["seeker"])).content.startswith(b"mp3:")
+    assert spent(conn) == 0  # talks with a room code don't use the public's money
+
+
+@pytest.mark.parametrize("hello", [{}, [], {"as": "seat", "seat": "wrong"}, {"as": "seeker", "code": "wrong", "story": 1, "language": "ta-IN", "adult": True}])
+def test_a_stranger_is_refused_and_disconnected(web, story, hello):
+    with web.websocket_connect("/api/live/socket") as socket:
+        socket.send_json(hello)
+        assert socket.receive_json()["type"] == "refused"
+        assert socket.receive()["type"] == "websocket.close"
+
+
+@pytest.mark.parametrize("sent", ["not json", "x" * 5000])
+def test_nonsense_closes_the_connection(web, sent):
+    with web.websocket_connect("/api/live/socket") as socket:
+        socket.send_text(sent)
+        assert socket.receive()["type"] == "websocket.close"
+
+
+def test_a_wrong_code_learns_nothing(web, story):
+    assert web.post("/api/live/available", json={"code": "wrong", "story": story.id}).json() == {"available": False}
+
+
+@pytest.mark.parametrize("headers", [{}, seat("wrong")])
+def test_a_third_person_gets_nothing(web, fake, headers):
+    seats = both(web)
+    web.post("/api/live/turn", headers=seat(seats["teller"]), files={"audio": ("a.wav", wav(), "audio/wav")})
+    before = len(fake.calls)
+    for reply in (web.get("/api/live/audio/1", headers=headers), web.post("/api/live/voice/1", headers=headers),
+                  web.post("/api/live/turn", headers=headers, data={"text": "x"}),
+                  web.post("/api/live/choice", headers=headers, json={"choice": "beep"})):
+        assert reply.status_code == 409 and reply.json()["code"] == "over"
+    assert len(fake.calls) == before
+
+
+def test_both_sides_uses_the_public_limit_for_everything(make, fake, conn):
+    web = make(room_codes=frozenset())
+    seats = both(web)
+    start = spent(conn)
+    assert start > 0
+    web.post("/api/live/turn", headers=seat(seats["teller"]), data={"text": "ठीक है"})
+    after_turn = spent(conn)
+    web.post("/api/live/voice/1", headers=seat(seats["seeker"]))
+    after_voice = spent(conn)
+    assert start < after_turn < after_voice
+    web.post("/api/live/voice/1", headers=seat(seats["seeker"]))
+    assert spent(conn) == after_voice  # it was already made
+
+
+def test_nothing_is_sent_to_sarvam_once_the_limit_is_reached(make, fake):
+    web = make(daily_limit_paise=101)
+    seats = both(web)
+    for sent in ({"data": {"text": "ठीक है"}}, {"files": {"audio": ("a.wav", wav(), "audio/wav")}}):
+        reply = web.post("/api/live/turn", headers=seat(seats["teller"]), **sent)
+        assert reply.json()["code"] == "daily_limit" and reply.json()["show_help"]
+    assert fake.calls == []
+    assert web.post("/api/live/both", json={"language": "ta-IN", "other": "hi-IN"}).status_code == 429
+
+
+def test_a_turn_has_the_same_size_limits_as_everything_else(web, fake):
+    seats = both(web)
+    for sent, code in (({"data": {"text": "x" * 501}}, "too_long"), ({"data": {"text": "  "}}, "silent"),
+                       ({"files": {"audio": ("a.wav", wav(31), "audio/wav")}}, "too_long")):
+        assert web.post("/api/live/turn", headers=seat(seats["teller"]), **sent).json()["code"] == code
+    assert fake.calls == []
+
+
+def test_a_rough_turn_can_be_beeped(web, fake):
+    seats = both(web)
+    fake.scores, fake.json = FINE | {"fine": 0.05, "insult": 0.92}, {"word_indexes": [1], "kinder": "नमस्ते"}
+    headers = seat(seats["teller"])
+    assert web.post("/api/live/turn", headers=headers, files={"audio": ("a.wav", wav(), "audio/wav")}).json() == {"result": "returned"}
+    assert web.post("/api/live/choice", headers=headers, json={"choice": "keep"}).json()["code"] == "changed"
+    assert web.post("/api/live/choice", headers=headers, json={"choice": "beep"}).json() == {"result": "delivered"}
+
+
+def test_the_pages_open_and_say_what_is_on(make):
+    web = make()
+    assert web.get("/live").status_code == web.get("/both").status_code == 200
+    assert web.get("/api/live").json() == {"both": True}
+    off = make(live_talk=False)
+    assert off.get("/api/live").json() == {"both": False}
+    assert off.post("/api/live/both", json={"language": "ta-IN", "other": "hi-IN"}).status_code == 404
+
+
+def test_the_storyteller_is_told_whether_they_can_be_available(make, store, story):
+    draft = add(store, published=False)
+    for web, one, expected in ((make(), story, True), (make(), draft, False), (make(room_codes=frozenset()), story, False)):
+        assert web.get("/api/teller", headers={"X-Naanum-Story": one.token}).json()["live"] is expected
+
+
+def test_the_administrator_sees_reports_and_room_links_but_no_words(web, story, conn):
+    conn.execute("INSERT INTO talk VALUES ('ab12', '2026-12-25T10:00:00+00:00', '2026-12-25T10:04:00+00:00', 'report', 'unkind')")
+    conn.commit()
+    assert web.get("/admin/api/talks").status_code == 401
+    body = web.get("/admin/api/talks", auth=("admin", PASSWORD)).json()
+    assert body["talks"] == [{"room": "ab12", "started": "2026-12-25T10:00:00+00:00", "ended": "2026-12-25T10:04:00+00:00",
+                              "reason": "report", "report": "unkind"}]
+    assert body["links"] == [f"/#room={CODE}"]
+
+
+def test_a_page_is_disconnected_after_its_last_message(web, story):
+    with web.websocket_connect("/api/live/socket") as first:
+        first.send_json({"as": "teller", "key": story.token})
+        read(first, "available")
+        with web.websocket_connect("/api/live/socket") as second:
+            second.send_json({"as": "teller", "key": story.token})
+            read(second, "available")
+            read(first, "moved")
+            assert first.receive()["type"] == "websocket.close"
+            assert web.post("/api/live/available", json={"code": CODE, "story": story.id}).json() == {"available": True}
+
+
+def test_short_room_codes_are_refused_at_the_start(monkeypatch, tmp_path):
+    for name, value in {"PROXY_HOPS": "0", "ROOM_CODES": "short", "DATA_DIR": str(tmp_path)}.items():
+        monkeypatch.setenv(name, value)
+    with pytest.raises(SystemExit, match="ROOM_CODES"):
+        production()

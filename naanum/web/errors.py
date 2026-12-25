@@ -9,6 +9,8 @@ _REASONS = {
     "gone": (404, "This story is no longer here."),
     "closed": (409, "This story can no longer be changed."),
     "changed": (409, "Something is missing or has changed. Please look at your story again."),
+    "not_available": (404, "This person isn't free to talk right now."),
+    "over": (409, "This talk has ended."),
 }
 
 

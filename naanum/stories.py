@@ -250,6 +250,13 @@ class StoryStore:
     def feelings(self) -> dict[Feeling, int]:
         return {"yes": 0, "little": 0, "no": 0} | dict(self._conn.execute("SELECT answer, total FROM feeling").fetchall())
 
+    def record_talk(self, room: str, started: str, ended: str, reason: str, report: str | None) -> None:
+        with self._conn:
+            self._conn.execute("INSERT INTO talk VALUES (?, ?, ?, ?, ?)", (room, started, ended, reason, report))
+
+    def talks(self) -> list[dict]:
+        return [dict(row) for row in self._conn.execute("SELECT * FROM talk ORDER BY started DESC LIMIT 100")]
+
     def _move(self, story_id: int, before: Status, after: Status, revision: int, *, show_help: bool = False) -> None:
         if after in ("review", "published") and self.all_waiting(story_id):
             raise NotApproved("a recording is still waiting for the speaker's choice")

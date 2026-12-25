@@ -1,0 +1,106 @@
+import pytest
+
+from naanum.config import Settings
+from naanum.sarvam import Word
+from naanum.turns import Stopped, check_turn, deliver_turn
+from tests.helpers import wav
+
+FINE = {"fine": 0.96, "swearing": 0.01, "insult": 0.01, "hate": 0.01, "details": 0.01}
+
+
+@pytest.fixture(autouse=True)
+def hindi(fake):
+    fake.transcript, fake.language, fake.scores = "उस गधे ने डाँटा", "hi-IN", FINE
+    fake.words = tuple(Word(text, i * 0.4, i * 0.4 + 0.3) for i, text in enumerate(fake.transcript.split()))
+    fake.json = {"word_indexes": [1], "kinder": "उसने डाँटा"}
+
+
+def rough(fake, kind="insult"):
+    fake.scores = FINE | {"fine": 0.05, kind: 0.92}
+
+
+async def check(fake, sound=wav(), typed=""):
+    return await check_turn(fake, wav=b"" if typed else sound, typed=typed, source="hi-IN", settings=Settings())
+
+
+async def test_a_fine_turn_is_translated_once_and_keeps_its_sound(fake):
+    prepared = await check(fake)
+    turn = await deliver_turn(fake, prepared, wav(), "keep", "ta-IN")
+    assert (turn.text, turn.caption, turn.typed, turn.softened) == ("उस गधे ने डाँटा", "[ta-IN] उस गधे ने डाँटा", False, False)
+    assert turn.audio and fake.called() == ["transcribe", "yes_probability", "choose", "translate"]
+
+
+async def test_danger_stops_before_kindness_and_translation(fake):
+    fake.yes = 0.9
+    assert await check(fake) == Stopped("danger") and fake.called() == ["transcribe", "yes_probability"]
+
+
+@pytest.mark.parametrize("broken", ["transcribe", "yes_probability", "choose"])
+async def test_any_failed_check_stops_the_turn(fake, broken):
+    fake.fail_on = {broken}
+    assert await check(fake) == Stopped("unavailable")
+
+
+async def test_a_failed_translation_delivers_nothing(fake):
+    prepared = await check(fake)
+    fake.fail_on = {"translate"}
+    assert await deliver_turn(fake, prepared, wav(), "keep", "ta-IN") == Stopped("unavailable")
+
+
+async def test_hate_silence_and_other_languages_stop(fake):
+    rough(fake, "hate")
+    assert await check(fake) == Stopped("hate")
+    fake.scores, fake.transcript = FINE, ""
+    assert await check(fake) == Stopped("silent")
+    fake.transcript, fake.language = "namaskara", "kn-IN"
+    assert await check(fake) == Stopped("language")
+
+
+async def test_an_insult_waits_for_the_senders_choice(fake):
+    rough(fake)
+    prepared = await check(fake)
+    assert prepared.verdict.kind == "insult" and prepared.choices == ("beep", "kinder") and "translate" not in fake.called()
+
+
+async def test_a_chosen_beep_is_delivered_beeped_and_without_the_word(fake):
+    rough(fake)
+    prepared = await check(fake)
+    plain = await deliver_turn(fake, await check(fake, typed=""), wav(), "beep", "ta-IN")
+    assert (plain.text, plain.caption, plain.beeped) == ("उस ▇▇▇ ने डाँटा", "[ta-IN] उस ने डाँटा", True)
+    kinder = await deliver_turn(fake, prepared, wav(), "kinder", "ta-IN")
+    assert (kinder.text, kinder.caption, kinder.softened) == ("उसने डाँटा", "[ta-IN] उसने डाँटा", True)
+    assert kinder.audio == plain.audio  # the word is beeped in both
+
+
+async def test_a_choice_that_was_not_offered_is_refused(fake):
+    rough(fake)
+    with pytest.raises(ValueError):
+        await deliver_turn(fake, await check(fake), wav(), "keep", "ta-IN")
+
+
+async def test_a_typed_turn_has_the_same_checks_and_no_recording(fake):
+    turn = await deliver_turn(fake, await check(fake, typed="मैं ठीक हूँ"), b"", "keep", "ta-IN")
+    assert turn.typed and turn.audio is None and fake.called() == ["yes_probability", "choose", "translate"]
+    fake.yes = 0.9
+    assert await check(fake, typed="x") == Stopped("danger")
+
+
+async def test_an_unsure_turn_is_returned_with_no_way_to_send_it_as_it_is(fake):
+    fake.scores = FINE | {"fine": 0.5, "insult": 0.4}
+    prepared = await check(fake)
+    assert prepared.verdict.kind == "unsure" and prepared.choices == ()
+    with pytest.raises(ValueError):
+        await deliver_turn(fake, prepared, wav(), "keep", "ta-IN")
+
+
+async def test_a_turn_is_translated_from_the_language_it_was_really_in(fake):
+    fake.transcript, fake.language = "நான் நல்லா இருக்கேன்", "ta-IN"
+    turn = await deliver_turn(fake, await check(fake), wav(), "keep", "en-IN")
+    assert turn.language == "ta-IN" and fake.calls[-1] == ("translate", ("நான் நல்லா இருக்கேன்", "ta-IN", "en-IN"))
+    for typed, language in (("நான்", "ta-IN"), ("मैं ठीक हूँ", "hi-IN"), ("theek hoon", "hi-IN")):
+        assert (await check(fake, typed=typed)).language == language
+
+
+async def test_no_recording_or_translation_is_made_for_someone_with_the_same_language(fake):
+    turn = await deliver_turn(fake, await check(fake), wav(), "keep", "hi-IN")
+    assert turn.caption == turn.text and "speak" not in fake.called()

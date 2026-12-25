@@ -20,9 +20,10 @@ from fastapi.staticfiles import StaticFiles
 from naanum.budget import Budget, network_of
 from naanum.config import Settings
 from naanum.db import connect
+from naanum.lobby import Lobby
 from naanum.sarvam import Sarvam
 from naanum.stories import StoryStore
-from naanum.web import admin, seeker, teller
+from naanum.web import admin, live, seeker, teller
 from naanum.web.errors import ApiError
 from naanum.web.limits import BodyLimit, visitor_address
 
@@ -42,15 +43,23 @@ _HEADERS = {
 
 
 def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> FastAPI:
-    app = FastAPI(title="Naanum", docs_url=None, redoc_url=None, openapi_url=None)
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        ticking = asyncio.create_task(live.keep_time(app.state.lobby))
+        yield
+        ticking.cancel()
+
+    app = FastAPI(title="Naanum", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.settings = settings
     app.state.client = client
     app.state.stories = StoryStore(conn, settings.data_dir)
     app.state.budget = Budget(conn, settings)
+    app.state.lobby = Lobby(client, app.state.stories, settings)
     app.state.samples_lock = asyncio.Lock()
     app.state.finishing = set()  # waiting answers being turned into clips right now
     app.include_router(seeker.router)
     app.include_router(teller.router)
+    app.include_router(live.router)
     app.include_router(admin.router)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
@@ -61,6 +70,14 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
     @app.get("/tell")
     async def tell():
         return FileResponse(STATIC / "teller.html")
+
+    @app.get("/live")
+    async def talk():
+        return FileResponse(STATIC / "live.html")
+
+    @app.get("/both")
+    async def both_sides():
+        return FileResponse(STATIC / "both.html")
 
     @app.exception_handler(ApiError)
     async def plain_error(_: Request, error: ApiError):
@@ -81,7 +98,7 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
         request.state.network = network_of(visitor_address(connected, forwarded, settings.proxy_hops or 0))
         reply = await call_next(request)
         reply.headers.update(_HEADERS)
-        reply.headers.setdefault("Cache-Control", "no-store" if request.url.path.startswith(("/admin", "/api/teller")) else "no-cache")
+        reply.headers.setdefault("Cache-Control", "no-store" if request.url.path.startswith(("/admin", "/api/teller", "/api/live")) else "no-cache")
         if not known:
             reply.set_cookie(BROWSER_COOKIE, request.state.browser_id, max_age=60 * 60 * 24 * 90,
                              httponly=True, secure=True, samesite="lax")
@@ -104,13 +121,18 @@ def production() -> FastAPI:
         raise SystemExit("Set PROXY_HOPS: 0 on your own computer, usually 1 on a host. See .env.example.")
     if settings.admin_password is not None and len(settings.admin_password) < 12:
         raise SystemExit("ADMIN_PASSWORD must be at least 12 characters. Anyone on the internet can try to guess it.")
+    if any(len(code) < 12 for code in settings.room_codes):
+        raise SystemExit("Every code in ROOM_CODES must be at least 12 characters, so nobody can guess one.")
     client = Sarvam(settings.sarvam_api_key)
     app = create_app(settings, client, connect(settings.data_dir))
+
+    keep_time = app.router.lifespan_context
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
         cleaning = asyncio.create_task(clear_old_recordings(app.state.stories))
-        yield
+        async with keep_time(app):
+            yield
         cleaning.cancel()
         await client.close()
 

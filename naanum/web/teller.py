@@ -82,7 +82,7 @@ async def look(request: Request, key: Key = ""):
     story = _mine(request, key)
     return {
         "nickname": story.nickname, "language": story.language, "status": story.status, "revision": story.revision,
-        "reach": store.reach(story.id),
+        "reach": store.reach(story.id), "live": request.app.state.lobby.can_be_available(story),
         "clips": [{
             "id": clip.id, "prompt": clip.prompt, "computer_voice": clip.computer_voice, "beeped": MASK in clip.transcript,
             "captions": {language: {"text": c.text, "softened": c.softened, "automatic": not c.checked}

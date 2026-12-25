@@ -41,6 +41,11 @@ def answer_paise(chars: int, *, typed: bool) -> float:
     return text_paise(chars) * (3 if typed else 2) + judge_paise(chars) * 2 + 10
 
 
+def turn_paise(chars: int) -> float:
+    """One turn of a live talk: checks, finding rough words, and one translation."""
+    return text_paise(chars) + judge_paise(chars) * 2 + 5
+
+
 def network_of(address: str | None) -> str:
     """One visitor's connection. One IPv6 customer can own a whole /56, so that counts as one."""
     try:
