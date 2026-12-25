@@ -89,12 +89,13 @@ class StoryStore:
                   source: Source = "admin", token: str | None = None) -> Story:
         """Uses up the invitation if `token` is one, so the same private link keeps working."""
         token = token or secrets.token_urlsafe(32)
+        described = 0 if source == "admin" and not is_sample else None  # the administrator wrote it
         with self._conn:
             added = self._conn.execute(
                 "INSERT INTO story (nickname, language, theme, title_en, summary_en, is_sample,"
-                " video_ok, consent_at, token, source, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " video_ok, consent_at, token, source, created, described) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (nickname, language, theme, title_en, summary_en, is_sample, video_ok,
-                 consent_at, token, source, datetime.now(timezone.utc).isoformat()),
+                 consent_at, token, source, datetime.now(timezone.utc).isoformat(), described),
             )
             self._conn.execute("DELETE FROM invite WHERE token = ?", (token,))
         return self.get(added.lastrowid)
@@ -110,12 +111,17 @@ class StoryStore:
         oldest = (datetime.now(timezone.utc) - timedelta(days=INVITE_DAYS)).isoformat()
         return self._conn.execute("SELECT 1 FROM invite WHERE token = ? AND made > ?", (token, oldest)).fetchone() is not None
 
-    def describe(self, story_id: int, *, theme: str, title_en: str, summary_en: str, drafted: bool = False) -> None:
-        """Changes how the story is found. Listeners never see this, so approvals still stand."""
+    def describe(self, story_id: int, *, theme: str, title_en: str, summary_en: str, revision: int, drafted: bool = False) -> None:
+        """Changes how the story is found. Listeners never see this, so approvals still stand.
+
+        `revision` is the version it was written for. If the answers have changed since, nothing is saved.
+        """
         with self._conn:
-            self._conn.execute("UPDATE story SET theme = ?, title_en = ?, summary_en = ?,"
-                               " described = CASE WHEN ? THEN NULL ELSE revision END WHERE id = ?",
-                               (theme, title_en, summary_en, drafted, story_id))
+            saved = self._conn.execute("UPDATE story SET theme = ?, title_en = ?, summary_en = ?, described = ?"
+                                       " WHERE id = ? AND revision = ?",
+                                       (theme, title_en, summary_en, None if drafted else revision, story_id, revision))
+        if saved.rowcount != 1:
+            raise NotApproved("the answers have changed")
 
     def add_clip(self, story_id: int, prompt: int, audio: bytes, transcript: str, gist_en: str,
                  captions: dict[str, Caption], *, computer_voice: bool = False, unsure: bool = False) -> Clip:
@@ -138,6 +144,8 @@ class StoryStore:
             # A drafted description may repeat what was just replaced.
             self._conn.execute("UPDATE story SET title_en = '', summary_en = ''"
                                " WHERE id = ? AND source <> 'admin' AND described IS NULL", (story_id,))
+            if not old:  # a new answer takes nothing out, so a description that was up to date still is
+                self._conn.execute("UPDATE story SET described = described + 1 WHERE id = ? AND described = revision", (story_id,))
             # Whatever was approved before has now changed.
             self._conn.execute("UPDATE story SET status = 'draft', revision = revision + 1 WHERE id = ?", (story_id,))
         for clip in old:

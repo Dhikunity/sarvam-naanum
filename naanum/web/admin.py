@@ -47,7 +47,11 @@ Summary = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, 
 Theme = Literal["exam", "job", "money", "other"]
 
 
-class Description(BaseModel):
+class Seen(BaseModel):
+    revision: int  # the version that was on screen
+
+
+class Description(Seen):
     theme: Theme
     title_en: Short
     summary_en: Summary
@@ -62,10 +66,6 @@ class NewStory(BaseModel):
     consent: bool = False
     consent_date: date
     video_ok: bool = False
-
-
-class Seen(BaseModel):
-    revision: int  # the version that was on screen
 
 
 class Publish(Seen):
@@ -106,9 +106,9 @@ async def add_story(request: Request, new: NewStory):
 
 @router.put("/api/stories/{story_id}")
 async def describe(request: Request, story_id: int, about: Description):
-    _story(request, story_id)
-    _store(request).describe(story_id, theme=about.theme, title_en=about.title_en, summary_en=about.summary_en)
-    return {"id": story_id}
+    if _still_private(_story(request, story_id)):
+        raise HTTPException(409, "They’re still working on this. You can change it once they share it.")
+    return _step(request, story_id, lambda store: store.describe(story_id, **about.model_dump()))
 
 
 @router.post("/api/invites")

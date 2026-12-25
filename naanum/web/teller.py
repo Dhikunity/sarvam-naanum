@@ -141,7 +141,7 @@ async def approve(request: Request, story: Mine, seen: Approval):
     except NotApproved:
         raise ApiError("changed") from None
     if story.described is None:  # otherwise the administrator wrote it, and is asked to check it again
-        store.describe(story.id, theme=story.theme, drafted=True, **describe(store.clips(story.id)))
+        store.describe(story.id, theme=story.theme, revision=seen.revision, drafted=True, **describe(store.clips(story.id)))
     return {"status": "review"}
 
 

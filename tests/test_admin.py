@@ -294,6 +294,11 @@ def told(admin, store, fake):
     return store.by_token(token)
 
 
+def put_about(admin, store, story_id, **changes):
+    words = {"theme": "exam", "title_en": "Failed an exam", "summary_en": "Told their mother", "revision": store.get(story_id).revision}
+    return admin.put(f"/admin/api/stories/{story_id}", json=words | changes)
+
+
 def send_for_review(store, story):
     store.teller_approves(story.id, revision=store.get(story.id).revision)
 
@@ -329,11 +334,10 @@ def test_the_administrator_cannot_hear_what_they_are_still_choosing_about(admin,
 def test_the_description_used_for_matching_can_be_corrected(admin, store, told):
     send_for_review(store, told)
     before = store.get(told.id).revision
-    words = {"theme": "exam", "title_en": "Failed an exam", "summary_en": "Told their mother"}
-    assert admin.put(f"/admin/api/stories/{told.id}", json=words).status_code == 200
+    assert put_about(admin, store, told.id).status_code == 200
     now = store.get(told.id)
     assert (now.theme, now.title_en, now.summary_en, now.revision) == ("exam", "Failed an exam", "Told their mother", before)
-    assert admin.put(f"/admin/api/stories/{told.id}", json=words | {"title_en": " "}).status_code == 422
+    assert put_about(admin, store, told.id, title_en=" ").status_code == 422
 
 
 def test_an_unsure_answer_is_pointed_out(admin, store, told):
@@ -342,12 +346,41 @@ def test_an_unsure_answer_is_pointed_out(admin, store, told):
 
 
 def test_a_description_written_before_an_answer_changed_is_pointed_out(admin, store, told):
-    words = {"theme": "exam", "title_en": "Failed an exam", "summary_en": "Told their mother"}
     send_for_review(store, told)
-    admin.put(f"/admin/api/stories/{told.id}", json=words)
+    put_about(admin, store, told.id)
     assert only(admin)["description_old"] is False
     admin.post("/api/teller/clips/1", headers={"X-Naanum-Story": told.token}, data={"text": "வேற"})
     send_for_review(store, told)
     assert only(admin)["description_old"] is True and only(admin)["title_en"] == "Failed an exam"
-    admin.put(f"/admin/api/stories/{told.id}", json=words)
+    put_about(admin, store, told.id)
     assert only(admin)["description_old"] is False
+
+
+def test_an_old_page_cannot_save_a_description_over_newer_answers(admin, store, told):
+    send_for_review(store, told)
+    put_about(admin, store, told.id)
+    on_screen = store.get(told.id).revision
+    admin.post("/api/teller/clips/1", headers={"X-Naanum-Story": told.token}, data={"text": "வேற"})
+    send_for_review(store, told)
+    assert put_about(admin, store, told.id, title_en="They named Suresh", revision=on_screen).status_code == 409
+    assert store.get(told.id).title_en == "Failed an exam" and only(admin)["description_old"] is True
+
+
+def test_a_description_cannot_be_confirmed_while_the_answers_are_private(admin, store, told):
+    assert put_about(admin, store, told.id).status_code == 409 and store.get(told.id).title_en == ""
+
+
+def test_replacing_a_recording_or_caption_asks_the_administrator_to_check_their_own_description(admin, store, fake):
+    fake.transcript, fake.language = "நான்", "ta-IN"
+    story_id = admin.post("/admin/api/stories", json=NEW).json()["id"]
+    upload(admin, story_id)
+    upload(admin, story_id, prompt=2)
+    assert only(admin)["description_old"] is False  # new answers take nothing out
+    upload(admin, story_id)
+    assert only(admin)["description_old"] is True
+    upload(admin, story_id, prompt=3)
+    assert only(admin)["description_old"] is True  # still not checked
+    put_about(admin, store, story_id)
+    assert only(admin)["description_old"] is False
+    admin.put(CAPTIONS.format(store.clips(story_id)[0].id, "en-IN"), json={"text": "x", "checked": True})
+    assert only(admin)["description_old"] is True

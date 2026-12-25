@@ -126,14 +126,14 @@ function drawStory(story) {
 
 function drawAbout(story, card, unsaved) {
   const about = card.querySelector('.about'), form = about.querySelector('form');
-  about.hidden = story.is_sample || !story.title_en;
+  about.hidden = story.is_sample || !story.title_en || (story.source !== 'admin' && story.status === 'draft');
   about.querySelector('.unsure').hidden = !story.description_old;
   about.open = story.description_old;
   for (const name of ['theme', 'title_en', 'summary_en']) form.elements[name].value = story[name];
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     if (unsaved()) return tell('Save your caption changes first.', true);
-    const words = Object.fromEntries(new FormData(form));
+    const words = { ...Object.fromEntries(new FormData(form)), revision: story.revision };
     act(form.querySelector('button'), 'Saving…', async () => { await send('PUT', `/stories/${story.id}`, words); await reload(card, story.id); }, 'Saved.');
   });
 }

@@ -352,7 +352,7 @@ def test_sharing_again_keeps_the_administrators_corrections(api, store, token):
     record(api, token)
     approve(api, token)
     [story] = store.all()
-    store.describe(story.id, theme="job", title_en="Corrected", summary_en="By a person")
+    store.describe(story.id, theme="job", title_en="Corrected", summary_en="By a person", revision=store.get(story.id).revision)
     record(api, token, 2)
     approve(api, token)
     assert (store.get(story.id).theme, store.get(story.id).title_en, store.get(story.id).summary_en) == ("job", "Corrected", "By a person")
