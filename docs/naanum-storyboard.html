@@ -89,7 +89,7 @@ h1{font-family:"Anek Tamil","Tamil Sangam MN",var(--face);font-size:clamp(4.5rem
   <div class="inner">
     <div>
       <h1 lang="ta">நானும்</h1>
-      <p class="lead">Naanum means “me too”. This is one night in the life of someone who needed to hear it.</p>
+      <p class="lead">Naanum means “me too”. This is one night, and the morning it led to.</p>
       <p class="note">Demo storyboard. Karthik, Imran and Meena are invented for this page. The real demo should use real people who have agreed to share their stories, and will label anyone who is acting. English lines inside the phones are for readers, not part of the app.</p>
     </div>
   </div>
@@ -100,7 +100,7 @@ h1{font-family:"Anek Tamil","Tamil Sangam MN",var(--face);font-size:clamp(4.5rem
 <section class="scene light end">
   <div class="inner">
     <div>
-      <h2>Everyone shares their success. Naanum shares what came before it.</h2>
+      <h2>Everyone shares their success. Naanum shares how they got there.</h2>
       <ul class="uses">
         <li><b>Colleges:</b> a first-year hears from a senior who also struggled.</li>
         <li><b>Hospitals:</b> a patient hears from someone who had the same operation.</li>
@@ -122,10 +122,10 @@ const wave = (color, seed, played = 1) => {
 const K = 'var(--kadal)', R = 'var(--raahi)';
 
 const scenes = [
-  { when: '2:07 AM, Chennai', tone: 'dark', bg: 'var(--night)', title: 'Karthik can’t sleep, so he opens Naanum',
-    tale: ['He is 19. His results came nine hours ago. His father is asleep in the next room.', 'There is no sign-up and no form. Just one question and one button.'],
+  { when: '2:07 AM, Chennai', tone: 'dark', bg: 'var(--night)', title: 'Karthik is looking for a way forward',
+    tale: ['He is 19. His results came nine hours ago. His father is asleep in the next room.', 'There is no sign-up and no form. Just one hopeful line and one button.'],
     behind: 'If the microphone is blocked he can type, or tap an example.',
-    art: `<figure class="phone"><p class="ask">What are you going through?</p><div class="grow"></div><div class="mic">Hold to speak</div><div class="grow"></div><div class="chip">I failed an exam</div><div class="chip">I lost my job</div><div class="chip">I lost money</div><div class="foot"><span>Type instead</span><span>Get help</span></div></figure>` },
+    art: `<figure class="phone"><p class="ask">Someone has stood where you are, and found a way</p><div class="grow"></div><div class="mic">Hold to speak</div><div class="grow"></div><div class="chip">I want to feel more confident</div><div class="chip">I want to try my exam again</div><div class="chip">I’m looking for my next job</div><div class="foot"><span>Type instead</span><span>Get help</span></div></figure>` },
 
   { when: '2:08 AM', tone: 'dark', bg: 'var(--night)', title: 'He says it out loud for the first time',
     tale: ['He whispers, in Tamil. The app shows his words back to him and asks if they are right.', 'He taps “Yes, that’s it”.'],
@@ -135,7 +135,7 @@ const scenes = [
   { when: '2:09 AM', tone: 'dark', bg: 'var(--small-hours)', title: 'Someone has been here before him',
     tale: ['Not a chatbot and not an article. A man called Raahi, who speaks a language Karthik doesn’t.', 'His real voice fills the dark room, with Tamil captions underneath.'],
     behind: 'Naanum compares the meaning of what Karthik said with every story. If nothing fits, it says so.',
-    art: `<figure class="phone"><p class="who">Raahi <span>speaks Hindi</span></p>${wave(R, 3, .55)}<p class="big" lang="ta">நானும் ஃபெயில் ஆனேன். பதினோரு நாள் மறைச்சேன்.</p><p class="orig" lang="hi">मैं भी फेल हुआ था। ग्यारह दिन तक छुपाया। रोज़ सुबह बैग लेकर निकलता था, जैसे सब ठीक हो।</p><p class="en">I failed too. I hid it for eleven days. Every morning I left with my bag, as if all was well.</p><div class="grow"></div><p class="en">This is one person’s experience, not advice.</p><div class="btn">Ask Raahi something</div><div class="btn plain">Hear someone else</div><div class="foot"><span></span><span>Get help</span></div></figure>` },
+    art: `<figure class="phone"><p class="who">Raahi <span>speaks Hindi</span></p>${wave(R, 3, .55)}<p class="big" lang="ta">இன்னிக்கு எனக்கு சொந்த ட்ரக் இருக்கு. ஒரு தடவை நானும் ஃபெயில் ஆனேன். பதினோரு நாள் மறைச்சேன்.</p><p class="orig" lang="hi">आज मेरा अपना ट्रक है। एक बार मैं भी फेल हुआ था। ग्यारह दिन तक छुपाया। रोज़ सुबह बैग लेकर निकलता था, जैसे सब ठीक हो।</p><p class="en">Today I own my truck. Once, I failed too. I hid it for eleven days. Every morning I left with my bag, as if all was well.</p><div class="grow"></div><p class="en">This is one person’s experience, not advice.</p><div class="btn">Ask Raahi something</div><div class="btn plain">Hear someone else</div><div class="foot"><span></span><span>Get help</span></div></figure>` },
 
   { when: 'Three weeks earlier, a roadside stop near Nagpur', tone: 'light', bg: 'var(--afternoon)', title: 'How Raahi’s story got here',
     tale: ['Imran drives a truck. A friend sent him six simple questions, and he answered them between two loads.', 'One word came out rough. Naanum didn’t scold him or quietly change it. It showed him, and he chose the beep.'],
@@ -169,12 +169,12 @@ const scenes = [
       <g><path d="M298 112h106l-12 108a10 10 0 0 1-10 9h-62a10 10 0 0 1-10-9z" fill="#f6b23c"/><ellipse cx="351" cy="112" rx="53" ry="11" fill="#7c3f22"/><path d="M400 134c38-6 38 56-6 52" fill="none" stroke="#f6b23c" stroke-width="11"/></g></svg>` },
 
   { when: 'A week later, a tea stop near Nagpur', tone: 'light', bg: 'var(--afternoon)', title: 'Imran finds out it helped',
-    tale: ['He opens his private link while his tea cools. For years he never spoke about those eleven days.', 'Now three strangers have heard about them, and that was the point.'],
+    tale: ['He opens his private link while his tea cools. For years he never spoke about those eleven days.', 'Now they have given three strangers courage.'],
     behind: 'There are no likes, followers or comments. He sees only how many people his story reached, never who they were.',
-    art: `<figure class="phone day"><p class="who">Raahi <span>your story</span></p><div class="grow"></div><p class="reach">Your story reached 3 people</p><p>Thank you for leaving it here.</p><div class="grow"></div><div class="btn teller">I’m available to talk</div><div class="btn plain">Answer a question</div><div class="btn plain">Remove my story</div><div class="foot"><span></span><span>Get help</span></div></figure>` },
+    art: `<figure class="phone day"><p class="who">Raahi <span>your story</span></p><div class="grow"></div><p class="reach">Your story reached 3 people</p><p>Thank you for giving them courage.</p><div class="grow"></div><div class="btn teller">I’m available to talk</div><div class="btn plain">Answer a question</div><div class="btn plain">Remove my story</div><div class="foot"><span></span><span>Get help</span></div></figure>` },
 
   { when: 'Weeks later', tone: 'light', bg: 'var(--morning)', title: 'Now someone hears Karthik',
-    tale: ['Naanum asks if he would leave his story for the next person. He says yes.', 'In Patna, a student who also failed hears a Tamil voice at midnight, with Hindi captions.'],
+    tale: ['Naanum asks if he would leave his story for the next person. He says yes.', 'In Patna, a student getting ready to try again hears a Tamil voice at midnight, with Hindi captions.'],
     behind: 'Listeners become storytellers. That is how Naanum grows.',
     art: `<figure class="phone day"><p class="who">Kadal <span>speaks Tamil</span></p>${wave('#c9820a', 9, .3)}<p class="big" lang="hi">मैं भी। मुझे लगा था कि मैं अकेला ही हूँ।</p><p class="orig" lang="ta">நானும். நான் மட்டும் தான்னு நினைச்சேன்.</p><p class="en">Me too. I thought I was the only one.</p><div class="grow"></div><div class="btn">Ask Kadal something</div><div class="btn plain">Hear someone else</div><div class="foot"><span></span><span>Get help</span></div></figure>` },
 
@@ -187,7 +187,7 @@ const scenes = [
   { when: 'Milestone 2, not built yet', tone: 'light', bg: 'var(--dawn)', title: 'Next, Raahi’s story in sign language',
     tale: ['For many deaf people, sign language comes before Tamil or Hindi. Captions are only a first step.', 'After the hackathon, we want to work with the Sarvam team on a model that turns a voice into Indian Sign Language, signed by an animated character.'],
     behind: 'This is a concept picture. The hands don’t show a real sign, and Sarvam has not agreed to this yet. Deaf people and fluent signers would help shape it.',
-    art: `<figure class="phone day"><p class="who">Raahi <span>speaks Hindi</span></p><svg class="signer" viewBox="0 0 240 210" role="img" aria-label="Concept drawing of an animated character with raised hands"><rect width="240" height="210" rx="14" fill="#d7e6dc"/><path d="M52 210c0-52 28-74 68-74s68 22 68 74z" fill="#38b8a6"/><rect x="106" y="112" width="28" height="34" rx="12" fill="#8a5236"/><circle cx="120" cy="82" r="38" fill="#a06243"/><path d="M81 80c-4-34 18-50 39-50s44 16 39 50c-8-18-22-26-39-26s-32 8-39 26z" fill="#1b2148"/><circle cx="107" cy="84" r="4" fill="#1b2148"/><circle cx="133" cy="84" r="4" fill="#1b2148"/><path d="M107 100q13 10 26 0" fill="none" stroke="#1b2148" stroke-width="4" stroke-linecap="round"/><g fill="none" stroke-linecap="round"><path d="M66 190Q34 176 50 140" stroke="#38b8a6" stroke-width="24"/><path d="M174 190Q206 176 190 140" stroke="#38b8a6" stroke-width="24"/><g stroke="#a06243" stroke-width="8"><path d="M42 118l-8-22M50 114l-2-28M59 114l5-27M67 120l13-20"/><path d="M198 118l8-22M190 114l2-28M181 114l-5-27M173 120l-13-20"/></g></g><g fill="#a06243"><circle cx="54" cy="126" r="16"/><circle cx="186" cy="126" r="16"/></g></svg><p class="en">Animated sign language</p><p class="big" lang="hi">मैं भी फेल हुआ था। ग्यारह दिन तक छुपाया।</p><p class="en">I failed too. I hid it for eleven days.</p><div class="grow"></div><div class="btn">Hear his voice</div><div class="foot"><span></span><span>Get help</span></div></figure>` }
+    art: `<figure class="phone day"><p class="who">Raahi <span>speaks Hindi</span></p><svg class="signer" viewBox="0 0 240 210" role="img" aria-label="Concept drawing of an animated character with raised hands"><rect width="240" height="210" rx="14" fill="#d7e6dc"/><path d="M52 210c0-52 28-74 68-74s68 22 68 74z" fill="#38b8a6"/><rect x="106" y="112" width="28" height="34" rx="12" fill="#8a5236"/><circle cx="120" cy="82" r="38" fill="#a06243"/><path d="M81 80c-4-34 18-50 39-50s44 16 39 50c-8-18-22-26-39-26s-32 8-39 26z" fill="#1b2148"/><circle cx="107" cy="84" r="4" fill="#1b2148"/><circle cx="133" cy="84" r="4" fill="#1b2148"/><path d="M107 100q13 10 26 0" fill="none" stroke="#1b2148" stroke-width="4" stroke-linecap="round"/><g fill="none" stroke-linecap="round"><path d="M66 190Q34 176 50 140" stroke="#38b8a6" stroke-width="24"/><path d="M174 190Q206 176 190 140" stroke="#38b8a6" stroke-width="24"/><g stroke="#a06243" stroke-width="8"><path d="M42 118l-8-22M50 114l-2-28M59 114l5-27M67 120l13-20"/><path d="M198 118l8-22M190 114l2-28M181 114l-5-27M173 120l-13-20"/></g></g><g fill="#a06243"><circle cx="54" cy="126" r="16"/><circle cx="186" cy="126" r="16"/></g></svg><p class="en">Animated sign language</p><p class="big" lang="hi">आज मेरा अपना ट्रक है। एक बार मैं भी फेल हुआ था। ग्यारह दिन तक छुपाया।</p><p class="en">Today I own my truck. Once, I failed too. I hid it for eleven days.</p><div class="grow"></div><div class="btn">Hear his voice</div><div class="foot"><span></span><span>Get help</span></div></figure>` }
 ];
 
 document.getElementById('story').innerHTML = scenes.map(s => `

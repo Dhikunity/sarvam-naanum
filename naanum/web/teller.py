@@ -42,7 +42,7 @@ Mine = Annotated[Story, Depends(_mine)]
 class Agreement(BaseModel):
     nickname: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
     language: Literal["ta-IN", "hi-IN", "en-IN"]
-    theme: Literal["exam", "job", "money", "other"]
+    theme: Literal["exam", "job", "money", "confidence", "other"]
     adult: bool = False
     consent: bool = False
     video_ok: bool = False

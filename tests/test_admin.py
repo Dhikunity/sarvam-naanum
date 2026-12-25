@@ -85,7 +85,7 @@ def test_from_recording_to_published(admin, fake, store):
     clip = story["clips"][0]
     assert clip["captions"]["ta-IN"] == {"text": "நான் ஃபெயில்", "softened": False, "checked": True}
     assert clip["captions"]["hi-IN"] == {"text": "[hi-IN] நான் ஃபெயில்", "softened": False, "checked": False}
-    assert clip["gist"] == "What happened? They hid the result."
+    assert clip["gist"] == "How are you today, and what did you come through? They hid the result."
     sound = admin.get(clip["audio"])
     assert sound.headers["content-type"] == "audio/mpeg" and len(sound.content) > 500
 
@@ -161,8 +161,8 @@ def test_declining_and_removing(admin, store, settings):
 
 
 def test_samples_load_once(admin, store):
-    assert admin.post("/admin/api/samples").json() == {"added": 6}
-    assert admin.post("/admin/api/samples").json() == {"added": 0} and len(store.published()) == 6
+    assert admin.post("/admin/api/samples").json() == {"added": 8}
+    assert admin.post("/admin/api/samples").json() == {"added": 0} and len(store.published()) == 8
 
 
 def test_private_links_are_not_shown(admin, store, story):

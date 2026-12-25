@@ -41,7 +41,7 @@ test('the storyteller sees the same six questions the server knows', () => {
 });
 
 test('blanks are filled in, even when a name looks like a pattern', () => {
-  assert.equal(t('been_through', 'en-IN', { name: '$& {name}' }), '$& {name} has been through this too');
+  assert.equal(t('been_through', 'en-IN', { name: '$& {name}' }), '$& {name} has been there too, and kept going');
 });
 
 test('typed words are read by their script, otherwise by the chosen language', () => {

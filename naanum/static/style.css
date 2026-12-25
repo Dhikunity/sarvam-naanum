@@ -1,4 +1,4 @@
-/* The sky gets lighter as the night goes on: night to speak, small hours to listen, morning to get help. */
+/* Naanum opens at sunrise and moves into the morning. Only a live talk is quiet and dark, like two people talking late. */
 :root {
   --night: #1d2857; --small-hours: #2c3a78; --morning: #fde9bf;
   --ink: #1b2148; --paper: #fffdf8; --moon: #f4f3ff;
@@ -14,6 +14,7 @@ body {
   font: 400 1.125rem/1.55 var(--face); color: var(--text); background: var(--night);
   transition: background-color .4s ease, color .4s ease;
 }
+body[data-sky="sunrise"] { background: linear-gradient(#ffd08a, #ffe2b4 45%, #fff1d6) no-repeat #fff1d6; --text: var(--ink); }
 body[data-sky="small-hours"] { background: var(--small-hours); }
 body[data-sky="morning"] { background: var(--morning); --text: var(--ink); }
 h1, h2, p { margin: 0; overflow-wrap: anywhere; }
@@ -29,7 +30,7 @@ button:disabled { opacity: .55; cursor: default; }
 
 .bar { display: flex; align-items: center; gap: .5rem; padding: .75rem max(1.25rem, env(safe-area-inset-right)) .75rem max(1.25rem, env(safe-area-inset-left)); }
 .brand { display: inline-flex; align-items: center; margin-right: auto; text-decoration: none; padding: .25rem 0; min-height: 2.75rem; font-size: 1.35rem; font-weight: 700; color: var(--me); }
-body[data-sky="morning"] .brand { color: var(--ink); }
+body[data-sky="morning"] .brand, body[data-sky="sunrise"] .brand { color: var(--ink); }
 .bar select { min-height: 2.75rem; padding: 0 .4rem; border: 0; border-radius: .5rem; background: transparent; }
 .bar option { color: var(--ink); background: var(--paper); }
 .quiet { min-height: 2.75rem; padding: 0 .9rem; border: 1.5px solid currentColor; border-radius: .7rem; font-weight: 600; }

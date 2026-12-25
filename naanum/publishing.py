@@ -13,12 +13,12 @@ from naanum.sarvam import Sarvam, Word
 from naanum.stories import Caption, Clip, StoryStore
 
 PROMPTS = {
-    1: "What happened?",
-    2: "Who did you tell first, and how?",
-    3: "What was the hardest day?",
-    4: "What helped?",
-    5: "What changed afterwards?",
-    6: "What would you say to someone going through it now?",
+    1: "How are you today, and what did you come through?",
+    2: "Who stood by you, and how did you tell them?",
+    3: "What kept you going on the hardest day?",
+    4: "What small step helped you most?",
+    5: "What are you proud of now?",
+    6: "What would you tell someone starting out today?",
 }
 
 _GIST_TASK = (

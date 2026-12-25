@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Naanum: tell your story</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#1d2857">
+<meta name="theme-color" content="#ffd08a">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css">
 <script type="module" src="/static/teller.js"></script>
 </head>
-<body data-sky="night">
+<body data-sky="sunrise">
 
 <header class="bar">
   <a class="brand" href="/" lang="ta" data-t-label="to_start">நானும்</a>
@@ -25,7 +25,7 @@
 <main>
   <noscript><p class="note">Naanum needs JavaScript. If you need someone now, call <a href="tel:14416">14416</a>.</p></noscript>
 
-  <section data-screen="agree" data-sky="night" hidden>
+  <section data-screen="agree" data-sky="sunrise" hidden>
     <h1 tabindex="-1" data-t="tell_title"></h1>
     <p class="lead" data-t="tell_lead"></p>
     <form id="agree">
@@ -45,6 +45,7 @@
           <option value="exam" data-t="theme_exam"></option>
           <option value="job" data-t="theme_job"></option>
           <option value="money" data-t="theme_money"></option>
+          <option value="confidence" data-t="theme_confidence"></option>
           <option value="other" data-t="theme_other"></option>
         </select>
       </label>
@@ -64,7 +65,7 @@
     </form>
   </section>
 
-  <section data-screen="answer" data-sky="night" hidden>
+  <section data-screen="answer" data-sky="sunrise" hidden>
     <p class="note" id="count"></p>
     <h1 tabindex="-1" id="prompt"></h1>
     <p class="note" id="prompt-note" data-t="first_needed"></p>
@@ -78,7 +79,7 @@
     </div>
   </section>
 
-  <section data-screen="choose" data-sky="small-hours" hidden>
+  <section data-screen="choose" data-sky="morning" hidden>
     <h1 tabindex="-1" id="choose-title"></h1>
     <p id="choose-why"></p>
     <p class="words" id="choose-words"></p>
@@ -94,7 +95,7 @@
     </div>
   </section>
 
-  <section data-screen="story" data-sky="small-hours" hidden>
+  <section data-screen="story" data-sky="morning" hidden>
     <h1 tabindex="-1" id="story-title"></h1>
     <p id="story-note"></p>
     <div class="free" id="talking" hidden>
@@ -128,7 +129,7 @@
     <button class="link" id="remove" data-t="remove"></button>
   </section>
 
-  <section data-screen="end" data-sky="small-hours" hidden>
+  <section data-screen="end" data-sky="morning" hidden>
     <h1 tabindex="-1" id="end-title"></h1>
     <p id="end-note"></p>
     <div class="actions"><a class="main" href="/" data-t="to_listening"></a></div>

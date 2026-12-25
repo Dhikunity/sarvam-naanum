@@ -20,14 +20,14 @@ export const STRINGS = {
     'en-IN': 'நானும், first screen',
   },
   ask: {
-    'ta-IN': 'உங்க மனசுல என்ன ஓடுது?',
-    'hi-IN': 'आप पर क्या बीत रही है?',
-    'en-IN': 'What are you going through?',
+    'ta-IN': 'நீங்க இருக்குற இடத்துல இருந்த ஒருத்தர் வழி கண்டுபிடிச்சிருக்காங்க',
+    'hi-IN': 'आप जहाँ हैं, वहाँ से किसी ने रास्ता निकाला है',
+    'en-IN': 'Someone has stood where you are, and found a way',
   },
   tagline: {
-    'ta-IN': 'உங்க மொழியில சொல்லுங்க. இதையே கடந்து வந்த ஒருத்தர் பேசுறத கேளுங்க.',
-    'hi-IN': 'अपनी भाषा में कहिए। किसी ऐसे इंसान को सुनिए जो इससे गुज़र चुका है।',
-    'en-IN': 'Say it in your language. Hear someone who has been through it too.',
+    'ta-IN': 'மனசுல இருக்குறத உங்க மொழியில சொல்லுங்க. ஒருத்தர் எப்படி முன்னேறி வந்தாங்கன்னு கேளுங்க.',
+    'hi-IN': 'मन की बात अपनी भाषा में कहिए। सुनिए कि कोई और कैसे आगे बढ़ा।',
+    'en-IN': 'Say what’s on your mind, in your language. Hear how someone moved forward.',
   },
   hold_to_speak: {
     'ta-IN': 'அழுத்திப் பிடிச்சு பேசுங்க',
@@ -80,19 +80,24 @@ export const STRINGS = {
     'en-IN': 'Continue',
   },
   exam: {
-    'ta-IN': 'எக்ஸாம்ல ஃபெயில் ஆயிட்டேன்',
-    'hi-IN': 'मैं परीक्षा में फेल हो गया/गई',
-    'en-IN': 'I failed an exam',
+    'ta-IN': 'எக்ஸாம மறுபடி எழுதி ஜெயிக்கணும்',
+    'hi-IN': 'परीक्षा में फिर से कोशिश करनी है',
+    'en-IN': 'I want to try my exam again',
   },
   job: {
-    'ta-IN': 'என் வேலை போயிடுச்சு',
-    'hi-IN': 'मेरी नौकरी चली गई',
-    'en-IN': 'I lost my job',
+    'ta-IN': 'அடுத்த வேலைய தேடுறேன்',
+    'hi-IN': 'अगली नौकरी की तलाश है',
+    'en-IN': 'I’m looking for my next job',
   },
   money: {
-    'ta-IN': 'பணத்த இழந்துட்டேன்',
-    'hi-IN': 'मेरे पैसे डूब गए',
-    'en-IN': 'I lost money',
+    'ta-IN': 'மறுபடி பணம் சேர்க்கணும்',
+    'hi-IN': 'फिर से बचत शुरू करनी है',
+    'en-IN': 'I want to start saving again',
+  },
+  confidence: {
+    'ta-IN': 'எனக்கு தன்னம்பிக்கை வேணும்',
+    'hi-IN': 'आत्मविश्वास बढ़ाना है',
+    'en-IN': 'I want to feel more confident',
   },
   you_said: {
     'ta-IN': 'நீங்க சொன்னது',
@@ -120,9 +125,9 @@ export const STRINGS = {
     'en-IN': 'Writing down what you said…',
   },
   finding: {
-    'ta-IN': 'இதையே கடந்து வந்த ஒருத்தர தேடுறோம்…',
-    'hi-IN': 'ऐसे इंसान को ढूँढ रहे हैं जो इससे गुज़र चुका है…',
-    'en-IN': 'Looking for someone who has been through this…',
+    'ta-IN': 'இதுல இருந்து முன்னேறி வந்த ஒருத்தர தேடுறோம்…',
+    'hi-IN': 'ऐसे किसी को ढूँढ रहे हैं जो यहाँ से आगे बढ़ा…',
+    'en-IN': 'Looking for someone who moved forward from this…',
   },
   finding_answer: {
     'ta-IN': '{name} சொன்னதுல தேடுறோம்…',
@@ -130,9 +135,9 @@ export const STRINGS = {
     'en-IN': 'Looking through what {name} has shared…',
   },
   been_through: {
-    'ta-IN': '{name} இதையே கடந்து வந்திருக்காங்க',
-    'hi-IN': '{name} भी इससे गुज़र चुके हैं',
-    'en-IN': '{name} has been through this too',
+    'ta-IN': '{name} கூட இங்க இருந்தவங்க தான். விடாம முன்னேறினாங்க',
+    'hi-IN': '{name} भी यहाँ थे, और आगे बढ़ते रहे',
+    'en-IN': '{name} has been there too, and kept going',
   },
   different_story: {
     'ta-IN': 'நீங்க சொன்னதுல இருந்து இந்த கதை வேற',
@@ -255,9 +260,9 @@ export const STRINGS = {
     'en-IN': 'Naanum never makes up an answer. You can ask something else.',
   },
   feeling_question: {
-    'ta-IN': 'தனியா இருக்கிற மாதிரி தோணுறது கொஞ்சம் குறைஞ்சுதா?',
-    'hi-IN': 'क्या अब अकेलापन कुछ कम लगता है?',
-    'en-IN': 'Do you feel less alone?',
+    'ta-IN': 'இது உங்களுக்கு தைரியம் குடுத்துச்சா?',
+    'hi-IN': 'क्या इससे आपको हिम्मत मिली?',
+    'en-IN': 'Did this give you courage?',
   },
   feeling_yes: {
     'ta-IN': 'ஆமா',
@@ -279,15 +284,20 @@ export const STRINGS = {
     'hi-IN': 'बताने के लिए शुक्रिया।',
     'en-IN': 'Thank you for telling us.',
   },
+  feeling_lifted: {
+    'ta-IN': 'நன்றி. இன்னிக்கு ஒரு சின்ன அடி போதும்.',
+    'hi-IN': 'शुक्रिया। आज के लिए एक छोटा क़दम काफ़ी है।',
+    'en-IN': 'Thank you. One small step is enough for today.',
+  },
   none_title: {
     'ta-IN': 'இதப் பத்தி இன்னும் யாரும் பேசல',
     'hi-IN': 'इस बारे में अभी किसी ने नहीं बताया',
     'en-IN': 'No one has shared this yet',
   },
   none_closest: {
-    'ta-IN': 'எங்ககிட்ட இருக்கிறதுல நெருக்கமான கதை இது. ஆனா விஷயம் வேற.',
-    'hi-IN': 'हमारे पास सबसे क़रीब यह कहानी है, पर इसकी बात अलग है।',
-    'en-IN': 'This is the nearest story we have, but it’s about something different.',
+    'ta-IN': 'இந்த கதை வேற ஒண்ண பத்தினது. ஆனாலும் உங்களுக்கு தைரியம் குடுக்கலாம்.',
+    'hi-IN': 'यह कहानी किसी और बारे में है, फिर भी शायद आपको हिम्मत दे।',
+    'en-IN': 'This story is about something different, but it may still give you courage.',
   },
   hear_person: {
     'ta-IN': '{name} பேசுறத கேளுங்க',
@@ -380,9 +390,9 @@ export const STRINGS = {
     'en-IN': 'The microphone is ready. Hold the button and speak.',
   },
   leave_story: {
-    'ta-IN': 'அடுத்து வர்றவங்களுக்காக உங்க கதையையும் சொல்லுங்க',
-    'hi-IN': 'अगले इंसान के लिए अपनी कहानी भी सुनाइए',
-    'en-IN': 'Leave your story for the next person',
+    'ta-IN': 'உங்க கதைய சொல்லி இன்னொருத்தருக்கு தைரியம் குடுங்க',
+    'hi-IN': 'अपनी कहानी सुनाइए, किसी को हिम्मत दीजिए',
+    'en-IN': 'Share your story and give someone courage',
   },
   left_out: {
     'ta-IN': 'சில வார்த்தைகள் விடப்பட்டிருக்கு',
@@ -390,14 +400,14 @@ export const STRINGS = {
     'en-IN': 'Some words were left out',
   },
   tell_title: {
-    'ta-IN': 'உங்க கதை இன்னொருத்தருக்கு துணையா இருக்கும்',
-    'hi-IN': 'आपकी कहानी किसी का सहारा बन सकती है',
-    'en-IN': 'Your story can keep someone company',
+    'ta-IN': 'உங்க கதை ஒருத்தருக்கு தைரியம் குடுக்கும்',
+    'hi-IN': 'आपकी कहानी किसी को हिम्मत दे सकती है',
+    'en-IN': 'Your story can give someone courage',
   },
   tell_lead: {
-    'ta-IN': 'ஆறு சின்ன கேள்விகள். ஒவ்வொண்ணுக்கும் 28 நொடி வரை பேசலாம். முதல் கேள்வி மட்டும் கட்டாயம்.',
-    'hi-IN': 'छह छोटे सवाल। हर जवाब 28 सेकंड तक। सिर्फ़ पहला सवाल ज़रूरी है।',
-    'en-IN': 'Six short questions, up to 28 seconds each. Only the first one is needed.',
+    'ta-IN': 'நீங்க எப்படி முன்னேறி வந்தீங்கன்னு சொல்லுங்க. ஆறு சின்ன கேள்வி, ஒவ்வொண்ணுக்கும் 28 நொடி வரைக்கும். முதல் கேள்விக்கு மட்டும் பதில் சொன்னா போதும்.',
+    'hi-IN': 'बताइए कि आप कैसे आगे बढ़े। छह छोटे सवाल, हर एक के लिए 28 सेकंड तक। सिर्फ़ पहला ज़रूरी है।',
+    'en-IN': 'Tell them how you moved forward. Six short questions, up to 28 seconds each. Only the first one is needed.',
   },
   tell_name: {
     'ta-IN': 'உங்கள எப்படி கூப்பிடணும்?',
@@ -433,6 +443,11 @@ export const STRINGS = {
     'ta-IN': 'பணம்',
     'hi-IN': 'पैसे',
     'en-IN': 'Money',
+  },
+  theme_confidence: {
+    'ta-IN': 'தன்னம்பிக்கை, இல்லன்னா புதுசா ஒண்ணு தொடங்குறது',
+    'hi-IN': 'आत्मविश्वास, या कुछ नया शुरू करना',
+    'en-IN': 'Confidence, or starting something new',
   },
   theme_other: {
     'ta-IN': 'வேற ஏதோ',
@@ -490,34 +505,34 @@ export const STRINGS = {
     'en-IN': '{number} of {total}',
   },
   prompt_1: {
-    'ta-IN': 'என்ன நடந்துச்சு?',
-    'hi-IN': 'क्या हुआ था?',
-    'en-IN': 'What happened?',
+    'ta-IN': 'இன்னிக்கு எப்படி இருக்கீங்க? எத கடந்து வந்தீங்க?',
+    'hi-IN': 'आज आप कैसे हैं, और क्या पार करके यहाँ तक पहुँचे?',
+    'en-IN': 'How are you today, and what did you come through?',
   },
   prompt_2: {
-    'ta-IN': 'முதல்ல யார்கிட்ட சொன்னீங்க, எப்படி சொன்னீங்க?',
-    'hi-IN': 'सबसे पहले किसे बताया, और कैसे?',
-    'en-IN': 'Who did you tell first, and how?',
+    'ta-IN': 'உங்க கூட நின்னது யாரு? அவங்ககிட்ட எப்படி சொன்னீங்க?',
+    'hi-IN': 'आपके साथ कौन खड़ा रहा, और आपने उन्हें कैसे बताया?',
+    'en-IN': 'Who stood by you, and how did you tell them?',
   },
   prompt_3: {
-    'ta-IN': 'ரொம்ப கஷ்டமான நாள் எது?',
-    'hi-IN': 'सबसे मुश्किल दिन कौन सा था?',
-    'en-IN': 'What was the hardest day?',
+    'ta-IN': 'ரொம்ப கஷ்டமான நாள்ல எது உங்கள தாங்குச்சு?',
+    'hi-IN': 'सबसे मुश्किल दिन में किस बात ने आपको थामे रखा?',
+    'en-IN': 'What kept you going on the hardest day?',
   },
   prompt_4: {
-    'ta-IN': 'எது உதவியா இருந்துச்சு?',
-    'hi-IN': 'किस बात से मदद मिली?',
-    'en-IN': 'What helped?',
+    'ta-IN': 'எந்த சின்ன முயற்சி ரொம்ப உதவுச்சு?',
+    'hi-IN': 'किस छोटे क़दम ने सबसे ज़्यादा मदद की?',
+    'en-IN': 'What small step helped you most?',
   },
   prompt_5: {
-    'ta-IN': 'அப்புறம் என்ன மாறுச்சு?',
-    'hi-IN': 'उसके बाद क्या बदला?',
-    'en-IN': 'What changed afterwards?',
+    'ta-IN': 'இப்போ எத நினைச்சு பெருமைப்படுறீங்க?',
+    'hi-IN': 'अब आपको किस बात पर गर्व है?',
+    'en-IN': 'What are you proud of now?',
   },
   prompt_6: {
-    'ta-IN': 'இப்போ இத கடந்து போறவங்களுக்கு என்ன சொல்வீங்க?',
-    'hi-IN': 'जो अभी इससे गुज़र रहा है, उससे क्या कहेंगे?',
-    'en-IN': 'What would you say to someone going through it now?',
+    'ta-IN': 'இன்னிக்கு தொடங்குற ஒருத்தருக்கு என்ன சொல்வீங்க?',
+    'hi-IN': 'आज शुरुआत कर रहे किसी इंसान से क्या कहेंगे?',
+    'en-IN': 'What would you tell someone starting out today?',
   },
   first_needed: {
     'ta-IN': 'பேர், போன் நம்பர், வேலை பாக்குற இடம் சொல்ல வேண்டாம்.',
@@ -670,9 +685,9 @@ export const STRINGS = {
     'en-IN': 'Your story reached {count} people',
   },
   reached_note: {
-    'ta-IN': 'அவங்க தனியா இல்லன்னு சொன்னதுக்கு நன்றி.',
-    'hi-IN': 'उन्हें अकेला न छोड़ने के लिए शुक्रिया।',
-    'en-IN': 'Thank you for keeping them company.',
+    'ta-IN': 'அவங்களுக்கு தைரியம் குடுத்ததுக்கு நன்றி.',
+    'hi-IN': 'उन्हें हिम्मत देने के लिए शुक्रिया।',
+    'en-IN': 'Thank you for giving them courage.',
   },
   approve: {
     'ta-IN': 'என் கதைய பகிருங்க',
@@ -975,9 +990,9 @@ export const STRINGS = {
     'en-IN': 'The talk has ended',
   },
   end_time: {
-    'ta-IN': '10 நிமிஷம் முடிஞ்சிடுச்சு',
-    'hi-IN': '10 मिनट पूरे हो गए',
-    'en-IN': 'Your 10 minutes are over',
+    'ta-IN': 'உங்க 10 நிமிஷம் முடிஞ்சிடுச்சு. ஒருத்தருக்கொருத்தர் துணையா இருந்ததுக்கு நன்றி.',
+    'hi-IN': 'आपके 10 मिनट पूरे हुए। एक-दूसरे का साथ देने के लिए शुक्रिया।',
+    'en-IN': 'Your 10 minutes are up. Thank you for being there for each other.',
   },
   end_hate: {
     'ta-IN': 'பேச்சு நிறுத்தப்பட்டுச்சு',

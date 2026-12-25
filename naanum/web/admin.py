@@ -45,7 +45,7 @@ Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, ma
 
 
 Summary = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)]
-Theme = Literal["exam", "job", "money", "other"]
+Theme = Literal["exam", "job", "money", "confidence", "other"]
 
 
 class Seen(BaseModel):

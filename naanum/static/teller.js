@@ -325,7 +325,7 @@ function drawStory() {
   const out = status === 'published';
   $('story-title').textContent = out ? (reach ? say(reach === 1 ? 'reached_one' : 'reached_many', { count: reach }) : say('out_now')) : say(`story_${status}`);
   text('story-note', out ? (reach ? say('reached_note') : say('out_note')) : say(`story_${status}_note`));
-  document.querySelector('[data-screen="story"]').dataset.sky = out ? 'morning' : 'small-hours';
+  document.querySelector('[data-screen="story"]').dataset.sky = out ? 'sunrise' : 'morning';
   $('answers').replaceChildren(...Array.from({ length: LAST }, (_, i) => i + 1)
     .filter((prompt) => open() || clipOf(prompt))
     .map((prompt) => {

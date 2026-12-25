@@ -225,7 +225,7 @@ def test_approval_sends_the_story_to_the_administrator_with_a_description(api, s
     record(api, token), record(api, token, 4)
     assert approve(api, token).json()["status"] == "review"
     [story] = store.all()
-    assert story.title_en == "A principal mocked them." and "What helped?" in story.summary_en
+    assert story.title_en == "A principal mocked them." and "What small step helped you most?" in story.summary_en
 
 
 def test_only_what_was_on_screen_can_be_approved(api, store, token):

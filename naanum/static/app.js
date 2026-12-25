@@ -320,9 +320,9 @@ function drawStory() {
   $('original').hidden = !(canShow && now.showOriginal);
   if (clip.original) { $('original').textContent = clip.original.text; $('original').lang = clip.original.language; }
   $('feeling').hidden = !(now.thanks || (now.played && !now.felt));
-  $('feeling-answers').hidden = now.thanks;
+  $('feeling-answers').hidden = Boolean(now.thanks);
   $('tell-too').hidden = !now.thanks;
-  if (now.thanks) $('feeling-text').textContent = say('feeling_thanks');
+  if (now.thanks) $('feeling-text').textContent = now.thanks === 'no' ? say('feeling_thanks') : say('feeling_lifted');
 }
 
 // ---------- buttons
@@ -357,7 +357,7 @@ for (const chip of document.querySelectorAll('[data-theme]')) {
   chip.addEventListener('click', () => work('finding', () => call(`/themes/${chip.dataset.theme}?lang=${now.language}`), found));
 }
 for (const chip of document.querySelectorAll('[data-feeling]')) {
-  chip.addEventListener('click', () => { now.felt = now.thanks = true; draw(); post('/feeling', { answer: chip.dataset.feeling }).catch(() => {}); });
+  chip.addEventListener('click', () => { now.felt = true; now.thanks = chip.dataset.feeling; draw(); post('/feeling', { answer: chip.dataset.feeling }).catch(() => {}); });
 }
 
 on('free-talk', () => go('meet'));

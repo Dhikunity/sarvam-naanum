@@ -14,6 +14,8 @@
  {"text": "I invested my savings in a friend's business and it shut down.", "language": "en-IN", "fits": ["Naav"]},
  {"text": "दोस्त के साथ दुकान खोली थी, सारी बचत चली गई।", "language": "hi-IN", "fits": ["Naav"]},
  {"text": "I lost a lot of money and I haven't told my family.", "language": "en-IN", "fits": ["Naav", "Vidiyal"]},
+ {"text": "மீட்டிங்ல பேசவே பயமா இருக்கு. ஐடியா இருந்தும் சொல்ல மாட்டேங்குறேன்.", "language": "ta-IN", "fits": ["Thulir"]},
+ {"text": "मैं चालीस की हूँ और अपना काम शुरू करना चाहती हूँ। क्या अब बहुत देर हो गई?", "language": "hi-IN", "fits": ["Udaan"]},
  {"text": "என் நாய் நேத்து செத்துப் போச்சு. வீடே வெறுமையா இருக்கு.", "language": "ta-IN", "fits": []},
  {"text": "मेरी शादी अगले महीने है और मैं बहुत घबरा रही हूँ।", "language": "hi-IN", "fits": []},
  {"text": "I moved to a new city and I have no friends here.", "language": "en-IN", "fits": []},

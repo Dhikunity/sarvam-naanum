@@ -90,7 +90,7 @@ async def ask(request: Request, story_id: int, message: Message):
 
 
 @router.get("/themes/{theme}")
-async def theme(request: Request, theme: Literal["exam", "job", "money"], lang: str):
+async def theme(request: Request, theme: Literal["exam", "job", "money", "confidence"], lang: str):
     """The example prompts on the first screen. They cost nothing, and real people come before samples."""
     found = sorted((s for s in request.app.state.stories.published() if s.theme == theme), key=lambda s: s.is_sample)
     if not found:

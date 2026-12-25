@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Naanum</title>
 <meta name="description" content="Say what you are going through. Hear someone who has been through it too.">
-<meta name="theme-color" content="#1d2857">
+<meta name="theme-color" content="#ffd08a">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css">
 <script type="module" src="/static/app.js"></script>
 </head>
-<body data-sky="night">
+<body data-sky="sunrise">
 
 <header class="bar">
   <button class="brand" id="to-start" lang="ta" data-t-label="to_start">நானும்</button>
@@ -25,11 +25,12 @@
 <main>
   <noscript><p class="note">Naanum needs JavaScript. If you need someone now, call <a href="tel:14416">14416</a>.</p></noscript>
 
-  <section data-screen="home" data-sky="night" hidden>
+  <section data-screen="home" data-sky="sunrise" hidden>
     <h1 tabindex="-1" data-t="ask"></h1>
     <p class="lead" data-t="tagline"></p>
     <div class="speaker" id="home-speaker"></div>
     <div class="chips">
+      <button class="chip" data-theme="confidence" data-t="confidence"></button>
       <button class="chip" data-theme="exam" data-t="exam"></button>
       <button class="chip" data-theme="job" data-t="job"></button>
       <button class="chip" data-theme="money" data-t="money"></button>
@@ -37,7 +38,7 @@
     <a class="link" id="home-both" href="/both" data-t="try_both" hidden></a>
   </section>
 
-  <section data-screen="said" data-sky="night" hidden>
+  <section data-screen="said" data-sky="sunrise" hidden>
     <h1 class="small" tabindex="-1" data-t="you_said"></h1>
     <p class="words" id="said-words"></p>
     <textarea id="said-edit" rows="4" maxlength="500" data-t-label="you_said" hidden></textarea>
@@ -48,7 +49,7 @@
     </div>
   </section>
 
-  <section data-screen="story" data-sky="small-hours" hidden>
+  <section data-screen="story" data-sky="morning" hidden>
     <h1 tabindex="-1" id="story-title"></h1>
     <p class="note" id="story-speaks"></p>
     <p class="tag" id="story-sample" data-t="sample" hidden></p>
@@ -100,7 +101,7 @@
     </div>
   </section>
 
-  <section data-screen="meet" data-sky="small-hours" hidden>
+  <section data-screen="meet" data-sky="morning" hidden>
     <h1 tabindex="-1" id="meet-title"></h1>
     <ul class="facts">
       <li data-t="meet_turns"></li>
@@ -114,13 +115,13 @@
     <button class="link" id="meet-back" data-t="go_back"></button>
   </section>
 
-  <section data-screen="asking" data-sky="small-hours" hidden>
+  <section data-screen="asking" data-sky="morning" hidden>
     <h1 tabindex="-1" id="asking-title"></h1>
     <p id="asking-left"></p>
     <div class="actions"><button class="plain" id="stop-asking" data-t="stop_asking"></button></div>
   </section>
 
-  <section data-screen="none" data-sky="small-hours" hidden>
+  <section data-screen="none" data-sky="morning" hidden>
     <h1 tabindex="-1" data-t="none_title"></h1>
     <div class="actions">
       <button class="main" id="none-again" data-t="none_again"></button>

@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const LANGUAGES = { 'ta-IN': 'Tamil', 'hi-IN': 'Hindi', 'en-IN': 'English' };
-const THEMES = { exam: 'exam', job: 'job', money: 'money', other: 'something else' };
+const THEMES = { exam: 'exam', job: 'job', money: 'money', confidence: 'confidence', other: 'something else' };
 const STATUS = {
   draft: 'Waiting for the storyteller’s approval', review: 'Approved by the storyteller, waiting for you',
   published: 'On the public site', declined: 'Declined',
@@ -62,7 +62,7 @@ function tick(text, { checked = false, disabled = false } = {}) {
 async function load() {
   const { stories, prompts: asked, feelings } = await call('/stories');
   prompts = asked;
-  $('totals').textContent = `“Do you feel less alone?” Yes ${feelings.yes}, a little ${feelings.little}, no ${feelings.no}.`;
+  $('totals').textContent = `“Did this give you courage?” Yes ${feelings.yes}, a little ${feelings.little}, no ${feelings.no}.`;
   $('stories').replaceChildren(...stories.map(drawStory));
 }
 
