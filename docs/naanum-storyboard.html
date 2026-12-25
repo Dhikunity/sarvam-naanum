@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naanum demo story</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anek+Devanagari:wght@400;600&family=Anek+Latin:wght@400;500;600;700&family=Anek+Tamil:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --night:#1d2857; --small-hours:#2c3a78; --blue-hour:#4d5fa8; --dawn:#f3c3b4; --morning:#fde9bf; --afternoon:#d7e6dc;
+  --ink:#1b2148; --paper:#fffdf8;
+  --kadal:#f6b23c; --raahi:#38b8a6; --alert:#c8443c;
+  --face:"Anek Latin","Anek Tamil","Anek Devanagari","Tamil Sangam MN","Kohinoor Devanagari",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:var(--face);font-size:1.125rem;line-height:1.5;color:var(--ink);background:var(--night)}
+h1,h2,p,figure{margin:0}
+.scene{padding:clamp(3rem,8vw,6rem) clamp(1.25rem,6vw,6rem)}
+.inner{max-width:68rem;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:clamp(2rem,6vw,6rem);align-items:center}
+.scene.dark{color:#f4f3ff}
+.scene.light{color:var(--ink)}
+.when{font-size:1rem;font-weight:500;opacity:.85;margin-bottom:.5rem}
+h2{font-size:clamp(1.75rem,3.6vw,2.6rem);line-height:1.12;font-weight:600;margin-bottom:1rem;text-wrap:balance}
+.tale{max-width:34rem}
+.tale p+p{margin-top:.8rem}
+.behind{margin-top:1.4rem;padding-left:1rem;border-left:3px solid currentColor;font-size:1rem;opacity:.9;max-width:32rem}
+
+.open{min-height:88vh;display:flex;align-items:center;background:var(--night)}
+.open .inner{grid-template-columns:1fr;width:100%}
+h1{font-family:"Anek Tamil","Tamil Sangam MN",var(--face);font-size:clamp(4.5rem,17vw,12rem);line-height:1.3;font-weight:700;color:var(--kadal)}
+.open .lead{font-size:clamp(1.3rem,2.6vw,1.9rem);line-height:1.35;max-width:32ch;margin-top:1.2rem}
+.open .note{margin-top:2rem;font-size:1rem;max-width:46ch;opacity:.85}
+
+.phones{display:flex;gap:1.25rem;flex-wrap:wrap;justify-content:center}
+.phone{width:18.5rem;min-height:34rem;border-radius:2.4rem;border:.55rem solid #0e1430;background:#26336b;color:#f4f3ff;padding:1.5rem 1.2rem 1.2rem;display:flex;flex-direction:column;gap:.9rem;font-size:1rem;line-height:1.4}
+.phone.day{background:var(--paper);color:var(--ink)}
+.phones.two .phone{width:16.5rem;min-height:35rem}
+.phone figcaption{font-size:.9rem;opacity:.85}
+.ask{font-size:1.65rem;line-height:1.15;font-weight:600}
+.grow{flex:1}
+.mic{align-self:center;width:8.6rem;height:8.6rem;border-radius:50%;background:var(--kadal);color:var(--ink);display:grid;place-items:center;text-align:center;font-weight:600;line-height:1.15;padding:1rem}
+.mic.teller{background:var(--raahi)}
+.mic.small{width:6rem;height:6rem;font-size:.95rem}
+.mic.live{box-shadow:0 0 0 .7rem rgba(246,178,60,.28),0 0 0 1.5rem rgba(246,178,60,.14)}
+.chip{border:1.5px solid currentColor;border-radius:.7rem;padding:.45rem .8rem}
+.btn{border-radius:.7rem;padding:.6rem .8rem;background:var(--kadal);color:var(--ink);font-weight:600;text-align:center}
+.btn.teller{background:var(--raahi)}
+.btn.plain{background:none;color:inherit;border:1.5px solid currentColor;font-weight:500}
+.wave{display:block;width:100%;height:3.2rem}
+.who{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}
+.who span{font-weight:400;font-size:.92rem;opacity:.9}
+.big{font-size:1.3rem;line-height:1.4;font-weight:600}
+.orig{font-size:.98rem;opacity:.9}
+.en{font-size:.92rem;font-style:normal;opacity:.82}
+.turn{border-radius:.9rem;padding:.65rem .8rem}
+.turn.raahi{background:var(--raahi);color:#062b27;margin-right:1rem}
+.turn.kadal{background:var(--kadal);color:var(--ink);margin-left:1rem}
+.turn .en{display:block;margin-top:.2rem;opacity:1}
+.reach{font-size:2.3rem;line-height:1.1;font-weight:700}
+.signal{font-weight:600;text-align:center}
+.field{background:var(--paper);color:var(--ink);border-radius:.7rem;padding:.6rem .8rem}
+.field .en{display:block}
+.signer{display:block;width:100%;height:auto}
+.play{display:block;margin-top:.35rem;font-size:.9rem;font-weight:600;text-decoration:underline;text-underline-offset:.2em}
+.beep{background:var(--alert);color:#fff;border-radius:.25rem;padding:0 .35rem;font-size:.9em}
+.foot{display:flex;justify-content:space-between;font-size:.92rem;opacity:.9}
+
+.table svg{width:min(30rem,82vw);height:auto;display:block}
+.end{background:var(--morning)}
+.end .inner{grid-template-columns:1fr}
+.end h2{font-size:clamp(2rem,5vw,3.6rem);max-width:18ch}
+.uses{list-style:none;padding:0;margin:1.8rem 0 0;max-width:42rem}
+.uses li{padding:.8rem 0;border-top:1.5px solid rgba(27,33,72,.25)}
+.uses b{font-weight:600}
+
+@media (max-width:60rem){
+  .inner{grid-template-columns:1fr}
+  .phones{justify-content:flex-start}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="scene dark open">
+  <div class="inner">
+    <div>
+      <h1 lang="ta">நானும்</h1>
+      <p class="lead">Naanum means “me too”. This is one night in the life of someone who needed to hear it.</p>
+      <p class="note">Demo storyboard. Karthik, Imran and Meena are invented for this page. The real demo should use real people who have agreed to share their stories, and will label anyone who is acting. English lines inside the phones are for readers, not part of the app.</p>
+    </div>
+  </div>
+</header>
+
+<main id="story"></main>
+
+<section class="scene light end">
+  <div class="inner">
+    <div>
+      <h2>Everyone shares their success. Naanum shares what came before it.</h2>
+      <ul class="uses">
+        <li><b>Colleges:</b> a first-year hears from a senior who also struggled.</li>
+        <li><b>Hospitals:</b> a patient hears from someone who had the same operation.</li>
+        <li><b>Employers:</b> a parent returning to work hears from a colleague who has done it.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<script>
+const wave = (color, seed, played = 1) => {
+  let bars = '';
+  for (let i = 0; i < 44; i++) {
+    const h = 6 + Math.abs(Math.sin(i * 0.9 + seed) * Math.cos(i * 0.37 + seed * 2)) * 40;
+    bars += `<rect x="${i * 6}" y="${(52 - h) / 2}" width="3.4" height="${h.toFixed(1)}" rx="1.7" fill="${color}" opacity="${i / 44 <= played ? 1 : .35}"/>`;
+  }
+  return `<svg class="wave" viewBox="0 0 264 52" preserveAspectRatio="none" aria-hidden="true">${bars}</svg>`;
+};
+const K = 'var(--kadal)', R = 'var(--raahi)';
+
+const scenes = [
+  { when: '2:07 AM, Chennai', tone: 'dark', bg: 'var(--night)', title: 'Karthik can’t sleep, so he opens Naanum',
+    tale: ['He is 19. His results came nine hours ago. His father is asleep in the next room.', 'There is no sign-up and no form. Just one question and one button.'],
+    behind: 'If the microphone is blocked he can type, or tap an example.',
+    art: `<figure class="phone"><p class="ask">What are you going through?</p><div class="grow"></div><div class="mic">Hold to speak</div><div class="grow"></div><div class="chip">I failed an exam</div><div class="chip">I lost my job</div><div class="chip">I lost money</div><div class="foot"><span>Type instead</span><span>Get help</span></div></figure>` },
+
+  { when: '2:08 AM', tone: 'dark', bg: 'var(--night)', title: 'He says it out loud for the first time',
+    tale: ['He whispers, in Tamil. The app shows his words back to him and asks if they are right.', 'He taps “Yes, that’s it”.'],
+    behind: 'Before looking for a story, Naanum checks whether he may be in danger. If so, it shows the free Tele MANAS helpline instead.',
+    art: `<figure class="phone"><p>You said</p>${wave(K, 1)}<p class="big" lang="ta">எக்ஸாம்ல ஃபெயில் ஆயிட்டேன். அப்பாகிட்ட சொல்ல முடியல.</p><p class="en">I failed my exam. I can’t tell my father.</p><div class="grow"></div><div class="btn">Yes, that’s it</div><div class="btn plain">Say it again</div><div class="foot"><span>Edit</span><span>Get help</span></div></figure>` },
+
+  { when: '2:09 AM', tone: 'dark', bg: 'var(--small-hours)', title: 'Someone has been here before him',
+    tale: ['Not a chatbot and not an article. A man called Raahi, who speaks a language Karthik doesn’t.', 'His real voice fills the dark room, with Tamil captions underneath.'],
+    behind: 'Naanum compares the meaning of what Karthik said with every story. If nothing fits, it says so.',
+    art: `<figure class="phone"><p class="who">Raahi <span>speaks Hindi</span></p>${wave(R, 3, .55)}<p class="big" lang="ta">நானும் ஃபெயில் ஆனேன். பதினோரு நாள் மறைச்சேன்.</p><p class="orig" lang="hi">मैं भी फेल हुआ था। ग्यारह दिन तक छुपाया। रोज़ सुबह बैग लेकर निकलता था, जैसे सब ठीक हो।</p><p class="en">I failed too. I hid it for eleven days. Every morning I left with my bag, as if all was well.</p><div class="grow"></div><p class="en">This is one person’s experience, not advice.</p><div class="btn">Ask Raahi something</div><div class="btn plain">Hear someone else</div><div class="foot"><span></span><span>Get help</span></div></figure>` },
+
+  { when: 'Three weeks earlier, a roadside stop near Nagpur', tone: 'light', bg: 'var(--afternoon)', title: 'How Raahi’s story got here',
+    tale: ['Imran drives a truck. A friend sent him six simple questions, and he answered them between two loads.', 'One word came out rough. Naanum didn’t scold him or quietly change it. It showed him, and he chose the beep.'],
+    behind: 'This is the Kind Filter. It softens the word and keeps the feeling. Nothing is published until the speaker has listened and approved.',
+    art: `<figure class="phone day"><p class="ask">One word may hurt someone</p><p>You said</p><p class="big" lang="hi">उस <span class="beep">बीप</span> प्रिंसिपल ने सबके सामने मेरा मज़ाक उड़ाया।</p><p class="en">That (beep) principal mocked me in front of everyone.</p>${wave('#1b8f80', 5)}<div class="grow"></div><div class="btn teller">Beep the word</div><div class="btn plain">Use a kinder caption</div><div class="btn plain">Record it again</div><div class="foot"><span></span><span>Get help</span></div></figure>` },
+
+  { when: '2:12 AM, Chennai', tone: 'dark', bg: 'var(--small-hours)', title: 'Karthik asks, and the same voice answers',
+    tale: ['“How did you tell your father?”', 'Raahi had already answered that, three weeks ago. A letter, left under a cup of tea.'],
+    behind: 'Only Raahi’s own recordings can answer. AI chooses which one to play and never writes a reply.',
+    art: `<figure class="phone"><div class="turn kadal"><span lang="ta">அப்பாகிட்ட எப்படி சொன்னீங்க?</span><span class="en">How did you tell your father?</span></div><p class="who">Raahi</p>${wave(R, 7)}<p class="big" lang="ta">சொல்ல முடியல. ஒரு லெட்டர் எழுதி, அவர் டீ கப் கீழ வெச்சேன்.</p><p class="orig" lang="hi">बोल नहीं पाया। तो एक चिट्ठी लिखी, और उनकी चाय के नीचे रख दी।</p><p class="en">I couldn’t say it. So I wrote a letter and left it under his tea.</p><div class="grow"></div><div class="btn">Ask something else</div><div class="foot"><span></span><span>Get help</span></div></figure>` },
+
+  { when: '2:13 AM', tone: 'dark', bg: 'var(--small-hours)', title: '“Was he angry?”',
+    tale: ['This is the question that matters most, and there is no recording for it. Naanum says so.', 'But Raahi is parked for the night and has marked himself available.'],
+    behind: 'If he weren’t available, the question would wait for him, and Karthik would hear the reply later.',
+    art: `<figure class="phone"><div class="turn kadal"><span lang="ta">அப்பா கோவப்பட்டாரா?</span><span class="en">Was he angry?</span></div><div class="grow"></div><p class="ask">Raahi hasn’t answered this yet</p><p>He’s available now. You’ll each speak your own language.</p><div class="grow"></div><div class="btn teller">Talk to Raahi</div><div class="btn plain">Send the question instead</div><div class="foot"><span></span><span>Get help</span></div></figure>` },
+
+  { when: '2:15 AM, Chennai and a highway near Nagpur', tone: 'dark', bg: 'var(--blue-hour)', title: 'Two strangers, two languages, one turn at a time', two: true,
+    tale: ['Each holds the button and speaks. The other hears the real voice and reads it in their own language.'],
+    behind: 'Every turn is checked for danger, abuse and personal details before it is delivered. Either person can leave with one tap. In the hackathon version, live talk opens only with a room code.',
+    art: `<figure class="phone"><figcaption>Karthik’s phone, in Tamil. 8 min left</figcaption><div class="turn raahi"><span lang="ta">கோவப்படல. படிச்சிட்டு, “டீ ஆறிடுது, முதல்ல குடி”ன்னார்.</span><span class="en">He wasn’t angry. He read it and said, “The tea’s getting cold, drink it first.”</span><span class="play">Play voice</span></div><div class="turn kadal"><span lang="ta">என் அப்பாவும் டீ தான் குடிப்பார்.</span><span class="en">My father drinks tea too.</span></div><div class="turn raahi"><span lang="ta">அப்போ நாளைக்கு காலைல டீ நீ போடு.</span><span class="en">Then you make the tea tomorrow morning.</span><span class="play">Play voice</span></div><div class="grow"></div><div class="mic small live">Hold to speak</div><div class="foot"><span>Leave</span><span>Get help</span></div></figure>
+    <figure class="phone"><figcaption>Raahi’s phone, in Hindi. 8 min left</figcaption><div class="turn raahi"><span lang="hi">गुस्सा नहीं हुए। चिट्ठी पढ़ी और बोले, चाय ठंडी हो रही है, पहले पी ले।</span></div><div class="turn kadal"><span lang="hi">मेरे पापा भी चाय ही पीते हैं।</span><span class="play">Play voice</span></div><div class="turn raahi"><span lang="hi">तो कल सुबह की चाय तू बना।</span></div><div class="grow"></div><div class="mic small teller">Hold to speak</div><div class="foot"><span>Leave</span><span>Get help</span></div></figure>` },
+
+  { when: '6:40 AM', tone: 'light', bg: 'var(--dawn)', title: 'The app is closed',
+    tale: ['Two cups of tea on the kitchen table. A folded letter under one of them.', 'No screen, no music and no words. In the video, hold this shot for five seconds.'],
+    behind: 'The product worked if the conversation continues without it.',
+    table: true,
+    art: `<svg viewBox="0 0 480 330" role="img" aria-label="Two cups of tea on a table, with a folded letter under one of them"><rect x="0" y="232" width="480" height="98" fill="#a9604f"/><rect x="0" y="232" width="480" height="8" fill="#8d4c3f"/>
+      <g transform="translate(58 214) rotate(-4)"><path d="M0 0h172l16 40H-14z" fill="#fffdf8"/><path d="M-4 12h178M-8 26h188" stroke="#c9b8a8" stroke-width="2"/></g>
+      <g fill="none" stroke="#fffdf8" stroke-width="5" stroke-linecap="round" opacity=".85"><path d="M126 92c-12-16 12-26 0-44"/><path d="M156 92c-12-16 12-26 0-44"/><path d="M336 92c-12-16 12-26 0-44"/><path d="M366 92c-12-16 12-26 0-44"/></g>
+      <g><path d="M88 112h106l-12 108a10 10 0 0 1-10 9h-62a10 10 0 0 1-10-9z" fill="#38b8a6"/><ellipse cx="141" cy="112" rx="53" ry="11" fill="#7c3f22"/><path d="M190 134c38-6 38 56-6 52" fill="none" stroke="#38b8a6" stroke-width="11"/></g>
+      <g><path d="M298 112h106l-12 108a10 10 0 0 1-10 9h-62a10 10 0 0 1-10-9z" fill="#f6b23c"/><ellipse cx="351" cy="112" rx="53" ry="11" fill="#7c3f22"/><path d="M400 134c38-6 38 56-6 52" fill="none" stroke="#f6b23c" stroke-width="11"/></g></svg>` },
+
+  { when: 'A week later, a tea stop near Nagpur', tone: 'light', bg: 'var(--afternoon)', title: 'Imran finds out it helped',
+    tale: ['He opens his private link while his tea cools. For years he never spoke about those eleven days.', 'Now three strangers have heard about them, and that was the point.'],
+    behind: 'There are no likes, followers or comments. He sees only how many people his story reached, never who they were.',
+    art: `<figure class="phone day"><p class="who">Raahi <span>your story</span></p><div class="grow"></div><p class="reach">Your story reached 3 people</p><p>Thank you for leaving it here.</p><div class="grow"></div><div class="btn teller">I’m available to talk</div><div class="btn plain">Answer a question</div><div class="btn plain">Remove my story</div><div class="foot"><span></span><span>Get help</span></div></figure>` },
+
+  { when: 'Weeks later', tone: 'light', bg: 'var(--morning)', title: 'Now someone hears Karthik',
+    tale: ['Naanum asks if he would leave his story for the next person. He says yes.', 'In Patna, a student who also failed hears a Tamil voice at midnight, with Hindi captions.'],
+    behind: 'Listeners become storytellers. That is how Naanum grows.',
+    art: `<figure class="phone day"><p class="who">Kadal <span>speaks Tamil</span></p>${wave('#c9820a', 9, .3)}<p class="big" lang="hi">मैं भी। मुझे लगा था कि मैं अकेला ही हूँ।</p><p class="orig" lang="ta">நானும். நான் மட்டும் தான்னு நினைச்சேன்.</p><p class="en">Me too. I thought I was the only one.</p><div class="grow"></div><div class="btn">Ask Kadal something</div><div class="btn plain">Hear someone else</div><div class="foot"><span></span><span>Get help</span></div></figure>` },
+
+  { when: 'Another night, Madurai', tone: 'dark', bg: 'var(--blue-hour)', title: 'Meena can’t hear Raahi, so she reads him', two: true,
+    tale: ['She is 23 and deaf. She read his story in captions, and now she wants to talk.', 'She types in Tamil and he hears it in Hindi. He speaks in Hindi and she reads it in Tamil.'],
+    behind: 'This is Type and read. Clear signs on screen show whose turn it is, so nothing depends on sound.',
+    art: `<figure class="phone"><figcaption>Meena’s phone, in Tamil</figcaption><div class="turn kadal"><span lang="ta">எனக்கு காது கேட்காது. நான் டைப் பண்றேன்.</span><span class="en">I can’t hear. I’ll type.</span></div><div class="turn raahi"><span lang="ta">பரவாயில்ல. நான் பேசறேன், நீங்க படிங்க.</span><span class="en">No problem. I’ll speak, you read.</span></div><div class="grow"></div><p class="signal">Your turn</p><div class="field"><span lang="ta">நானும் ஃபெயில் ஆனேன்</span><span class="en">I failed too</span></div><div class="btn">Send</div><div class="foot"><span>Leave</span><span>Get help</span></div></figure>
+    <figure class="phone"><figcaption>Raahi’s phone, in Hindi</figcaption><div class="turn kadal"><span lang="hi">मैं सुन नहीं सकती। मैं लिखकर बात करूँगी।</span><span class="play">Play computer voice</span></div><div class="turn raahi"><span lang="hi">कोई बात नहीं। मैं बोलूँगा, तुम पढ़ लेना।</span></div><div class="grow"></div><p class="signal">Meena is typing</p><div class="mic small teller">Hold to speak</div><div class="foot"><span>Leave</span><span>Get help</span></div></figure>` },
+
+  { when: 'Milestone 2, not built yet', tone: 'light', bg: 'var(--dawn)', title: 'Next, Raahi’s story in sign language',
+    tale: ['For many deaf people, sign language comes before Tamil or Hindi. Captions are only a first step.', 'After the hackathon, we want to work with the Sarvam team on a model that turns a voice into Indian Sign Language, signed by an animated character.'],
+    behind: 'This is a concept picture. The hands don’t show a real sign, and Sarvam has not agreed to this yet. Deaf people and fluent signers would help shape it.',
+    art: `<figure class="phone day"><p class="who">Raahi <span>speaks Hindi</span></p><svg class="signer" viewBox="0 0 240 210" role="img" aria-label="Concept drawing of an animated character with raised hands"><rect width="240" height="210" rx="14" fill="#d7e6dc"/><path d="M52 210c0-52 28-74 68-74s68 22 68 74z" fill="#38b8a6"/><rect x="106" y="112" width="28" height="34" rx="12" fill="#8a5236"/><circle cx="120" cy="82" r="38" fill="#a06243"/><path d="M81 80c-4-34 18-50 39-50s44 16 39 50c-8-18-22-26-39-26s-32 8-39 26z" fill="#1b2148"/><circle cx="107" cy="84" r="4" fill="#1b2148"/><circle cx="133" cy="84" r="4" fill="#1b2148"/><path d="M107 100q13 10 26 0" fill="none" stroke="#1b2148" stroke-width="4" stroke-linecap="round"/><g fill="none" stroke-linecap="round"><path d="M66 190Q34 176 50 140" stroke="#38b8a6" stroke-width="24"/><path d="M174 190Q206 176 190 140" stroke="#38b8a6" stroke-width="24"/><g stroke="#a06243" stroke-width="8"><path d="M42 118l-8-22M50 114l-2-28M59 114l5-27M67 120l13-20"/><path d="M198 118l8-22M190 114l2-28M181 114l-5-27M173 120l-13-20"/></g></g><g fill="#a06243"><circle cx="54" cy="126" r="16"/><circle cx="186" cy="126" r="16"/></g></svg><p class="en">Animated sign language</p><p class="big" lang="hi">मैं भी फेल हुआ था। ग्यारह दिन तक छुपाया।</p><p class="en">I failed too. I hid it for eleven days.</p><div class="grow"></div><div class="btn">Hear his voice</div><div class="foot"><span></span><span>Get help</span></div></figure>` }
+];
+
+document.getElementById('story').innerHTML = scenes.map(s => `
+<section class="scene ${s.tone}" style="background:${s.bg}">
+  <div class="inner">
+    <div class="tale"><p class="when">${s.when}</p><h2>${s.title}</h2>${s.tale.map(t => `<p>${t}</p>`).join('')}<p class="behind">${s.behind}</p></div>
+    <div class="${s.table ? 'table' : 'phones' + (s.two ? ' two' : '')}">${s.art}</div>
+  </div>
+</section>`).join('');
+</script>
+</body>
+</html>

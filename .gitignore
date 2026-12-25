@@ -1,0 +1,10 @@
+.env
+data/
+.venv/
+.claude/
+docs/*
+!docs/naanum-storyboard.html
+.superpowers/
+__pycache__/
+.pytest_cache/
+.DS_Store
