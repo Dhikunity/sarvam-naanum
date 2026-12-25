@@ -51,11 +51,11 @@ TOPICS = [
     ("told my", "you tell", "சொன்னீங்க", "बताया"),
     ("helped", "உதவி", "मदद"),
 ]
-VOICES = {"ta-IN": "Vani", "hi-IN": "Lekha", "en-IN": "Rishi"}
+VOICES = {"ta-IN": "Vani", "hi-IN": "Lekha", "en-IN": "Rishi", "te-IN": "Geeta", "kn-IN": "Soumya", "bn-IN": "Piya", "mr-IN": "Ananya"}
 
 
 class StandIn:
-    async def transcribe(self, wav, *, words=False):
+    async def transcribe(self, wav, *, words=False, expected=None):
         await asyncio.sleep(0.8)
         if words:  # a storyteller's recording: a demo line, spread over its real length
             text = next(TOLD)
@@ -93,7 +93,7 @@ class StandIn:
     def _speak(self, text, language):
         with tempfile.TemporaryDirectory() as folder:
             spoken, mp3 = Path(folder, "a.aiff"), Path(folder, "a.mp3")
-            subprocess.run(["say", "-v", VOICES[language], "-o", spoken, text], check=True)
+            subprocess.run(["say", "-v", VOICES.get(language, "Lekha"), "-o", spoken, text], check=True)
             subprocess.run(["ffmpeg", "-v", "error", "-i", spoken, mp3], check=True)
             return mp3.read_bytes()
 

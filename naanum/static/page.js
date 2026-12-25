@@ -1,6 +1,7 @@
 // What the listener's page and the storyteller's page have in common.
 
-import { LANGUAGES, t } from './i18n.js';
+import { AUTOMATIC, WRITTEN, loadTexts, screenLanguage, t } from './i18n.js';
+import { LANGUAGES, fillLanguages, nameOf, htmlLang } from './languages.js';
 import { createRecorder } from './recorder.js';
 
 const $ = (id) => document.getElementById(id);
@@ -36,9 +37,22 @@ export async function call(path, options) {
   return body;
 }
 
-export function drawTexts(language) {
-  document.documentElement.lang = language;
+/** Calls `draw` again when a language's texts arrive, because they are fetched only when needed. */
+export function whenTextsArrive(draw) { addEventListener('texts', draw); }
+
+/** `automatic` may be false for a page with consent on it, which is never translated automatically. */
+export function drawTexts(language, automatic = true) {
+  if (automatic) loadTexts(language).then((arrived) => { if (arrived) dispatchEvent(new Event('texts')); });
+  const texts = screenLanguage(language);
+  document.documentElement.lang = htmlLang(texts);
+  if (!$('language').children[1]) fillLanguages($('language'));
   $('language').value = language;
+  const note = $('screen-note');
+  if (note) {
+    note.hidden = WRITTEN.includes(language);
+    note.textContent = AUTOMATIC.includes(language) && texts === language ? t('screen_automatic', language)
+      : t('screen_english', 'en-IN', { language: nameOf(language, 'en-IN') });
+  }
   for (const part of document.querySelectorAll('[data-t]')) part.textContent = t(part.dataset.t, language);
   for (const part of document.querySelectorAll('[data-t-label]')) part.setAttribute('aria-label', t(part.dataset.tLabel, language));
   for (const part of document.querySelectorAll('.icon [data-t-label], .icon[data-t-label]')) part.title = part.getAttribute('aria-label'); // an icon says what it is when pointed at
@@ -52,7 +66,7 @@ export function drawProblem(problem, language) {
 }
 
 /** The button to hold, and the box to type in. */
-export function createSpeaker(holder, { say, busy, label, onStart, onCancel, onBlob, onText, onError, draw }) {
+export function createSpeaker(holder, { say, busy, label, canType = () => true, onStart, onCancel, onBlob, onText, onError, draw }) {
   holder.append($('speaker').content.cloneNode(true));
   const part = (name) => holder.querySelector(name);
   const mic = part('.mic'), form = part('.typing'), box = part('textarea');
@@ -84,6 +98,7 @@ export function createSpeaker(holder, { say, busy, label, onStart, onCancel, onB
     clear: () => { box.value = ''; },
     draw() {
       const recording = state.phase === 'recording';
+      typing &&= canType();
       mic.dataset.phase = state.phase;
       mic.disabled = busy();
       part('.mic-text').textContent = recording ? say('speak_now') : state.phase === 'starting' ? say('starting') : say('hold_to_speak');
@@ -93,6 +108,7 @@ export function createSpeaker(holder, { say, busy, label, onStart, onCancel, onB
       form.hidden = !typing;
       box.setAttribute('aria-label', label());
       part('.typing .main').disabled = busy();
+      part('.swap').hidden = !canType();
       part('.swap').textContent = typing ? say('speak_instead') : say('type_instead');
     },
   };
@@ -118,7 +134,7 @@ export function createSounds(audio, { fetchSound, say, onError }) {
     for (const button of document.querySelectorAll('.play[data-path]')) {
       const on = button.dataset.path === playing && !audio.paused;
       button.querySelector('path').setAttribute('d', on ? PAUSE : PLAY);
-      button.querySelector('span').textContent = say(on ? 'pause' : button.dataset.name);
+      button.querySelector('span').textContent = on || !button.dataset.words ? say(on ? 'pause' : button.dataset.name) : button.dataset.words;
     }
   }
   for (const event of ['play', 'pause', 'ended']) audio.addEventListener(event, draw);
@@ -126,9 +142,9 @@ export function createSounds(audio, { fetchSound, say, onError }) {
   return {
     draw,
     /** `early` fetches the sound as soon as it is shown, because phones only start one straight after a touch. */
-    button(path, { name = 'listen', early = true } = {}) {
+    button(path, { name = 'listen', words = '', early = true } = {}) {
       const button = $('player').content.firstElementChild.cloneNode(true);
-      Object.assign(button.dataset, { path, name });
+      Object.assign(button.dataset, { path, name, words });
       if (early) sound(path).catch(() => {});
       button.addEventListener('click', async () => {
         if (playing === path && !audio.paused) return audio.pause();

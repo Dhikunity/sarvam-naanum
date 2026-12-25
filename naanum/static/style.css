@@ -80,6 +80,8 @@ textarea { width: 100%; padding: .8rem .9rem; border: 0; border-radius: .7rem; b
 .link { align-self: center; display: inline-flex; align-items: center; color: inherit; min-height: 2.75rem; padding: .3rem .5rem; text-decoration: underline; text-underline-offset: .25em; }
 .call { background: var(--ink); color: var(--paper); font-size: 1.3rem; padding: 1rem; }
 
+/* Urdu and Kashmiri run from right to left, whatever language the page is in. */
+.words, .original, .kinder, textarea, #as-asked-words, #story-question { unicode-bidi: plaintext; text-align: start; }
 .words { font-size: 1.45rem; line-height: 1.5; font-weight: 600; }
 .original { font-size: 1.1rem; opacity: .92; }
 .question { align-self: flex-end; max-width: 88%; padding: .7rem 1rem; border-radius: 1rem 1rem .25rem 1rem; background: var(--me); color: var(--on-me); }
@@ -127,7 +129,7 @@ textarea { width: 100%; padding: .8rem .9rem; border: 0; border-radius: .7rem; b
 .knot { width: 3.4rem; height: 3.4rem; }
 .knot .kolam-line { stroke: var(--ink); stroke-width: 2.5; }
 .knot .kolam-dot { fill: var(--rani); }
-html:not([lang|="en"]) .only-en { display: none; }
+html:is([lang|="ta"], [lang|="hi"]) .only-en { display: none; }
 
 /* Someone, and someone who has been there too */
 .meeting { width: 8.25rem; height: 4.5rem; overflow: visible; }

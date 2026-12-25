@@ -1,7 +1,8 @@
 import { connect } from './connection.js';
-import { languageOf, t } from './i18n.js';
+import { about, t, translatedNote } from './i18n.js';
+import { languageOf, htmlLang } from './languages.js';
 import { arrive, createBridge, createDance, createKolam, createLooking, meet, petals } from './motion.js';
-import { call, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage } from './page.js';
+import { call, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage, whenTextsArrive } from './page.js';
 
 const $ = (id) => document.getElementById(id);
 const PLAY = 'M7 4.5v15l12.5-7.5z', PAUSE = 'M6 4.5h4.5v15H6zM13.5 4.5H18v15h-4.5z';
@@ -25,7 +26,6 @@ const now = {
 let request = 0; // answers to anything the person has moved on from are dropped
 
 const say = (key, blanks) => t(key, now.language, blanks);
-const short = (language) => language.slice(0, 2);
 
 // ---------- talking to the server
 
@@ -84,6 +84,7 @@ addEventListener('popstate', (event) => {
 function hear(blob, use) {
   const form = new FormData();
   form.append('audio', blob, 'speech');
+  form.append('language', now.language);
   work('writing_down', () => call('/hear', { method: 'POST', body: form }), ({ text, language }) => {
     setLanguage(language); // answer people in the language they speak
     use({ text, language });
@@ -319,7 +320,7 @@ function draw() {
   drawProblem(now.problem, now.language);
   speakers.forEach((speaker) => speaker.draw());
 
-  if (now.message) { $('said-words').textContent = now.message.text; $('said-words').lang = now.message.language; }
+  if (now.message) { $('said-words').textContent = now.message.text; $('said-words').lang = htmlLang(now.message.language); }
   if (now.story) drawStory();
   $('replies').hidden = !now.replies.length;
   $('replies').replaceChildren(...now.replies.map(({ id, nickname }) => {
@@ -339,7 +340,7 @@ function drawStory() {
   const name = story.nickname;
   const text = (id, value) => { $(id).textContent = value ?? ''; $(id).hidden = !value; };
   text('story-title', now.different || question ? name : say('been_through', { name }));
-  text('story-speaks', [say(`speaks_${short(story.language)}`), now.different && say('different_story')].filter(Boolean).join('. '));
+  text('story-speaks', [about('speaks', story.language, now.language), now.different && say('different_story')].filter(Boolean).join('. '));
   $('story-sample').hidden = !story.is_sample;
   $('legal-help').hidden = story.theme !== 'legal';
   $('abroad-help').hidden = story.theme !== 'abroad';
@@ -370,15 +371,16 @@ function drawStory() {
   drawProgress();
   text('voice-note', clip.computer_voice && (story.is_sample ? say('computer_voice') : say('computer_voice_real')));
   text('caption', clip.caption?.text ?? say('no_caption'));
+  $('caption').lang = htmlLang(clip.caption ? now.language : document.documentElement.lang);
   const translated = clip.caption && now.language !== story.language;
   text('caption-notes', clip.caption && [
-    translated && clip.caption.automatic && say('automatic'), clip.beeped && (clip.computer_voice ? say('left_out') : say('beeped')), clip.caption.softened && say('softened'),
+    translated && clip.caption.automatic && translatedNote(story.language, now.language, now.language), clip.beeped && (clip.computer_voice ? say('left_out') : say('beeped')), clip.caption.softened && say('softened'),
   ].filter(Boolean).join('. '));
   const canShow = clip.original && now.language !== story.language;
-  text('show-original', canShow && (now.showOriginal ? say('hide_original') : say(`show_${short(story.language)}`)));
+  text('show-original', canShow && (now.showOriginal ? say('hide_original') : about('show', story.language, now.language)));
   $('show-original').setAttribute('aria-expanded', now.showOriginal);
   $('original').hidden = !(canShow && now.showOriginal);
-  if (clip.original) { $('original').textContent = clip.original.text; $('original').lang = clip.original.language; }
+  if (clip.original) { $('original').textContent = clip.original.text; $('original').lang = htmlLang(clip.original.language); }
   $('feeling').hidden = !(now.thanks || (now.played && !now.felt));
   $('feeling-answers').hidden = Boolean(now.thanks);
   $('tell-too').hidden = !now.thanks;
@@ -412,6 +414,7 @@ on('play', () => {
   now.problem = null;
   audio.play().catch(() => {});
 });
+whenTextsArrive(draw);
 $('language').addEventListener('change', (event) => { setLanguage(event.target.value); refreshCaption(); });
 for (const chip of document.querySelectorAll('[data-theme]')) {
   chip.addEventListener('click', () => work('finding', () => call(`/themes/${chip.dataset.theme}?lang=${now.language}`), found));

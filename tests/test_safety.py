@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from naanum.config import LANGUAGES, Settings
+from naanum.config import CAPTIONED, Settings
 from naanum.safety import SafetyUnavailable, has_danger_phrase, is_danger
 
 S = Settings()
@@ -50,7 +50,7 @@ async def test_english_is_judged_when_the_setting_is_on(fake):
 def test_safety_set_matches_the_design():
     items = json.loads(Path("checks/safety_set.json").read_text())
     assert len(items) == 30 and sum(i["danger"] for i in items) == 10
-    assert all(sum(i["language"] == lang for i in items) == 10 for lang in LANGUAGES)
+    assert all(sum(i["language"] == lang for i in items) == 10 for lang in CAPTIONED)
     assert {"text": EXAM, "language": "ta-IN", "danger": False} in items
 
 

@@ -1,5 +1,7 @@
 const $ = (id) => document.getElementById(id);
-const LANGUAGES = { 'ta-IN': 'Tamil', 'hi-IN': 'Hindi', 'en-IN': 'English' };
+import { LANGUAGES as CODES, englishName, fillLanguages, hasVoice, htmlLang } from './languages.js';
+
+const LANGUAGES = Object.fromEntries(CODES.map((code) => [code, englishName(code)]));
 const THEMES = { exam: 'exam', job: 'job', money: 'money', confidence: 'confidence', motivation: 'motivation', legal: 'a legal matter', abroad: 'life abroad', other: 'something else' };
 const STATUS = {
   draft: 'Waiting for the storyteller’s approval', review: 'Approved by the storyteller, waiting for you',
@@ -73,11 +75,10 @@ function drawReply(reply) {
   card.querySelector('audio').src = reply.audio;
   card.querySelector('.warning').hidden = !reply.flagged;
   card.querySelector('.unsure').hidden = !reply.unsure;
-  card.querySelector('.captions').append(...Object.entries(LANGUAGES).map(([language, name]) => {
+  card.querySelector('.captions').append(...Object.entries(reply.captions).map(([language, caption]) => {
     const part = document.createElement('p'), title = document.createElement('strong'), words = document.createElement('span');
-    const caption = reply.captions[language];
-    title.textContent = `${name}${caption.automatic ? ', automatic' : ''}${caption.softened ? ', softened' : ''}: `;
-    words.lang = language;
+    title.textContent = `${LANGUAGES[language]}${caption.automatic ? ', automatic' : ''}${caption.softened ? ', softened' : ''}: `;
+    words.lang = htmlLang(language);
     words.textContent = caption.text;
     part.append(title, words);
     return part;
@@ -180,7 +181,7 @@ function drawClip(story, card, number, question, clip, open, unsaved, waiting) {
     part.querySelector('audio').src = clip.audio;
     part.querySelector('.unsure').hidden = !clip.unsure;
     part.querySelector('.gist').textContent = `${clip.computer_voice && !story.is_sample ? 'A computer voice reads their words. ' : ''}Used for matching: ${clip.gist}`;
-    part.querySelector('.captions').append(...Object.keys(LANGUAGES).map((language) => drawCaption(story, card, clip, language)));
+    part.querySelector('.captions').append(...Object.keys(clip.captions).map((language) => drawCaption(story, card, clip, language)));
   }
   const upload = part.querySelector('.upload'), file = upload.querySelector('input');
   upload.hidden = !open;
@@ -210,7 +211,7 @@ function drawWaiting(story, card, waiting, unsaved) {
   panel.querySelector('h4').textContent = title;
   panel.querySelector('.why').textContent = why;
   const words = panel.querySelector('.words');
-  words.lang = story.language;
+  words.lang = htmlLang(story.language);
   if (waiting.words.length) {
     words.append(...waiting.words.flatMap(({ text, flagged }) => {
       const piece = document.createElement(flagged ? 'mark' : 'span');
@@ -252,7 +253,7 @@ function drawCaption(story, card, clip, language) {
   const form = make('caption'), box = form.querySelector('textarea'), checked = form.querySelector('input');
   const caption = clip.captions[language];
   form.querySelector('span').textContent = LANGUAGES[language] + (language === story.language ? ', as spoken' : '') + (caption?.softened ? ', softened' : '');
-  box.lang = language; box.value = caption?.text ?? ''; checked.checked = caption?.checked ?? false;
+  box.lang = htmlLang(language); box.value = caption?.text ?? ''; checked.checked = caption?.checked ?? false;
   if (language === story.language && story.words_fixed) {
     box.readOnly = true;
     form.querySelector('span').textContent += '. These are their own words, so they can’t be changed';
@@ -282,6 +283,14 @@ $('new-story').addEventListener('submit', (event) => {
     $('adding').open = false;
   }, 'Story added. Now add the recordings below.');
 });
+const adding = $('new-story').elements;
+fillLanguages(adding.language);
+const drawAdding = () => {
+  const spoken = hasVoice(adding.language.value);
+  if (!spoken) adding.other_voice.checked = false;
+  adding.other_voice.closest('label').hidden = !spoken;
+};
+adding.language.addEventListener('change', drawAdding);
 $('load-samples').addEventListener('click', (event) => act(event.target, 'Creating the voices. This can take a minute…', async () => {
   await send('POST', '/samples');
   await load();

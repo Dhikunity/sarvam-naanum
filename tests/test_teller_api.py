@@ -369,7 +369,7 @@ def test_sharing_again_keeps_the_administrators_corrections(api, store, token):
 
 
 def test_a_language_naanum_does_not_know_is_refused(api, fake, token):
-    fake.language = "ml-IN"
+    fake.language = "fr-FR"
     assert record(api, token).json()["code"] == "language" and "translate" not in fake.called()
     fake.language = "en-IN"  # Tamil mixed with English is often heard as English
     assert record(api, token).json()["result"] == "added"

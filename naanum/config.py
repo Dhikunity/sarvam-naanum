@@ -4,11 +4,26 @@ import os
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Literal, get_args
 
-LANGUAGES = ("ta-IN", "hi-IN", "en-IN")
+# Every language Sarvam's Saaras writes down and Sarvam-Translate translates. Sarvam writes Odia as od-IN.
+Language = Literal[
+    "en-IN", "ta-IN", "hi-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "mr-IN", "od-IN", "pa-IN", "te-IN",
+    "as-IN", "brx-IN", "doi-IN", "kok-IN", "ks-IN", "mai-IN", "mni-IN", "ne-IN", "sa-IN", "sat-IN", "sd-IN", "ur-IN",
+]
+LANGUAGES: tuple[str, ...] = get_args(Language)
 
+# Every new clip is translated into these at once, for the people who check it. The rest are made when a listener needs them.
+CAPTIONED = ("ta-IN", "hi-IN", "en-IN")
+
+# The languages Sarvam can also speak. Bulbul and Mayura know the same eleven.
 # Sarvam names voices <name>_<language>_<style>. Chosen by style, and still to be listened to.
-VOICES = {"ta-IN": "meenakshi_ta_narration", "hi-IN": "shilpa_hi_narration", "en-IN": "shubh_en_narration_gentle"}
+VOICES = {
+    "ta-IN": "meenakshi_ta_narration", "hi-IN": "shilpa_hi_narration", "en-IN": "shubh_en_narration_gentle",
+    "bn-IN": "roopa_bn_conversational", "gu-IN": "pooja_gu_conversational", "kn-IN": "chaitra_kn_narration",
+    "ml-IN": "anagha_ml_companion", "mr-IN": "neha_mr_narration", "od-IN": "barsha_or_stories",
+    "pa-IN": "harpreet_pa_narration", "te-IN": "kavitha_te_narration",
+}
 
 DANGER_THRESHOLD = 0.3
 KINDNESS_CONFIDENCE = 0.6

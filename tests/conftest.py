@@ -30,8 +30,9 @@ class FakeSarvam:
         if name in self.fail_on:
             raise SarvamError(f"{name} failed")
 
-    async def transcribe(self, wav, *, words=False):
+    async def transcribe(self, wav, *, words=False, expected=None):
         self._record("transcribe", wav, words)
+        self.expected = expected
         return Transcript(self.transcript, self.language, self.words)
 
     async def translate(self, text, source, target):

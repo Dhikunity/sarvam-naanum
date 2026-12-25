@@ -53,7 +53,7 @@ async def test_hate_silence_and_other_languages_stop(fake):
     assert await check(fake) == Stopped("hate")
     fake.scores, fake.transcript = FINE, ""
     assert await check(fake) == Stopped("silent")
-    fake.transcript, fake.language = "namaskara", "kn-IN"
+    fake.transcript, fake.language = "bonjour", "fr-FR"
     assert await check(fake) == Stopped("language")
 
 

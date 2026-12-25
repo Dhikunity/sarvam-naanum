@@ -1,6 +1,7 @@
 import { arrive, petals } from './motion.js';
 import { connect } from './connection.js';
-import { LANGUAGES, t } from './i18n.js';
+import { about, t, translatedNote } from './i18n.js';
+import { fillLanguages, hasVoice, htmlLang } from './languages.js';
 import { call, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, follow, keepLanguage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
@@ -22,7 +23,6 @@ const now = {
 let request = 0; // answers to anything the person has moved on from are dropped
 
 const say = (key, blanks) => t(key, now.language, blanks);
-const short = (language) => language.slice(0, 2);
 const clipOf = (prompt) => now.story?.clips.find((clip) => clip.prompt === prompt);
 const waitingOf = (prompt) => now.story?.waiting.find((one) => one.prompt === prompt && !one.question);
 const questionOf = (id) => now.story?.questions.find((question) => question.id === id);
@@ -167,6 +167,7 @@ function formWith(name, value, file) {
 const speaker = createSpeaker($('answer-speaker'), {
   say, draw,
   busy: () => Boolean(now.busy),
+  canType: () => !now.story || hasVoice(now.story.language), // a computer voice reads what is typed
   label: () => questionOf(now.asked)?.text ?? say(`prompt_${now.prompt}`),
   onStart: () => { audio.pause(); now.problem = null; },
   onBlob: (blob) => send(formWith('audio', blob, 'speech')),
@@ -249,7 +250,7 @@ function drawTalking() {
   $('wanted').hidden = !now.wanted;
   $('offering').hidden = Boolean(now.wanted);
   if (now.wanted) {
-    $('wanted-title').textContent = say(`wants_${short(now.wanted.language)}`);
+    $('wanted-title').textContent = about('wants', now.wanted.language, now.language);
     drawWantedLeft();
   }
   const note = [now.missed && say('wants_gone'), now.free === 'on' ? say('live_open') : now.free === 'off' ? say('live_closed') : say('live_note')].filter(Boolean).join(' ');
@@ -279,7 +280,7 @@ function element(tag, className, words, language) {
   const made = document.createElement(tag);
   made.className = className;
   made.textContent = words;
-  if (language) made.lang = language;
+  if (language) made.lang = htmlLang(language);
   return made;
 }
 
@@ -296,10 +297,9 @@ function drawClip(clip, path = `/clips/${clip.id}/audio`) {
   if (notes.length) holder.append(element('p', 'note', notes.join('. ')));
   const others = element('details', '', '');
   others.append(element('summary', '', say('other_languages')));
-  for (const language of LANGUAGES.filter((one) => one !== story.language)) {
-    const caption = clip.captions[language];
+  for (const [language, caption] of Object.entries(clip.captions).filter(([one]) => one !== story.language)) {
     others.append(element('p', '', caption.text, language));
-    if (caption.automatic) others.append(element('p', 'note', say('automatic')));
+    if (caption.automatic) others.append(element('p', 'note', translatedNote(story.language, language, now.language)));
   }
   holder.append(others);
   return holder;
@@ -311,12 +311,12 @@ const drawReply = ({ id, reply }) => drawClip(reply, `/questions/${id}/audio?v=$
 /** The same screen as for the story's own answers, with the question they were asked. */
 function drawAsked(question) {
   const { reply } = question, done = reply && !now.redo;
-  $('count').textContent = [say('asked_by'), question.original.language !== now.story.language && say('automatic')].filter(Boolean).join('. ');
+  $('count').textContent = [say('asked_by'), question.original.language !== now.story.language && translatedNote(question.original.language, now.story.language, now.language)].filter(Boolean).join('. ');
   $('prompt').textContent = question.text;
-  $('prompt').lang = now.story.language;
+  $('prompt').lang = htmlLang(now.story.language);
   $('as-asked').hidden = question.original.language === now.story.language;
   $('as-asked-words').textContent = question.original.text;
-  $('as-asked-words').lang = question.original.language;
+  $('as-asked-words').lang = htmlLang(question.original.language);
   $('prompt-note').hidden = false;
   $('prompt-note').textContent = done && reply.shared ? say('reply_shared') : say('reply_public');
   $('answered').replaceChildren(...(done ? [drawReply(question)] : []));
@@ -357,7 +357,7 @@ function drawChoose() {
   const details = waiting.kind === 'details', possible = waiting.choices.length;
   $('choose-title').textContent = details ? say('choose_details') : say('choose_hurt');
   $('choose-why').textContent = !possible ? say('choose_cannot') : details ? say('choose_details_why') : say('choose_hurt_why');
-  $('choose-words').lang = now.story.language;
+  $('choose-words').lang = htmlLang(now.story.language);
   $('choose-words').replaceChildren(...waiting.words.flatMap((word) => [element(word.flagged ? 'mark' : 'span', '', word.text), ' ']));
   for (const [id, path, shown] of [
     ['as-recorded', `/waiting/${waiting.id}/audio`, !waiting.typed],
@@ -374,14 +374,14 @@ function drawChoose() {
   $('choose-beep').textContent = waiting.typed ? say('leave_out') : say('beep_it');
   $('choose-kinder').hidden = !waiting.choices.includes('kinder');
   $('kinder').textContent = waiting.kinder ?? '';
-  $('kinder').lang = now.story.language;
+  $('kinder').lang = htmlLang(now.story.language);
 }
 
 /** A question in the inbox, and how far its reply has come. */
 function drawQuestion(question) {
   const item = element('li', '', ''), { reply } = question, held = replyWaiting(question.id);
   item.append(element('p', 'words', question.text, now.story.language));
-  if (question.original.language !== now.story.language) item.append(element('p', 'note', say('automatic')));
+  if (question.original.language !== now.story.language) item.append(element('p', 'note', translatedNote(question.original.language, now.story.language, now.language)));
   const note = held ? null : question.returned ? 'reply_returned' : reply && (reply.shared ? 'reply_shared' : 'reply_unshared');
   if (note) item.append(element('p', 'note', t(note, now.language)));
   const next = element('button', 'plain', held ? say('choose_now') : reply ? say('reply_hear') : say('reply_now'));
@@ -424,14 +424,17 @@ function drawStory() {
 }
 
 function draw() {
-  drawTexts(now.language);
+  drawTexts(now.language, false);
   if (now.story && now.screen === 'story') drawStory();
   if (now.story && now.screen === 'answer') drawAnswer();
   if (now.story && now.screen === 'choose') drawChoose();
   $('end-title').textContent = now.end === 'removed' ? say('removed') : say('error_gone');
   $('end-note').textContent = now.end === 'removed' ? say('removed_note') : say('gone_note');
   $('help-kept').hidden = !now.afterDanger;
-  $('know-voice').textContent = $('agree').elements.other_voice.checked ? say('know_other_voice') : say('know_voice');
+  const agree = $('agree').elements, spoken = hasVoice(agree.language.value);
+  if (!spoken) agree.other_voice.checked = false;
+  agree.other_voice.closest('label').hidden = !spoken;
+  $('know-voice').textContent = agree.other_voice.checked ? say('know_other_voice') : say('know_voice');
   for (const section of document.querySelectorAll('[data-screen]')) {
     section.hidden = section.dataset.screen !== now.screen;
     if (!section.hidden) document.body.dataset.sky = section.dataset.sky;
@@ -476,6 +479,7 @@ $('language').addEventListener('change', (event) => {
 });
 addEventListener('hashchange', () => { if (location.hash.slice(1) !== now.key) begin(); });
 
-$('agree').elements.other_voice.addEventListener('change', draw);
+$('agree').addEventListener('change', draw);
+fillLanguages($('agree').elements.language);
 $('agree').elements.language.value = now.language;
 begin();

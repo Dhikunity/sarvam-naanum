@@ -1,7 +1,8 @@
-import { t } from './i18n.js';
+import { about, t, translatedNote } from './i18n.js';
+import { hasVoice, htmlLang } from './languages.js';
 import { connect } from './connection.js';
 import { arrive, speakUp } from './motion.js';
-import { call, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage } from './page.js';
+import { call, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage, whenTextsArrive } from './page.js';
 
 const $ = (id) => document.getElementById(id);
 const framed = window !== window.parent; // one half of the Try both sides page
@@ -19,7 +20,6 @@ const now = {
 };
 
 const say = (key, blanks) => t(key, now.language, blanks);
-const short = (language) => language.slice(0, 2);
 const name = () => now.state.other.name ?? say('other_person');
 const theirTurn = () => now.state?.turn === 'theirs';
 const live = (path, options = {}) => call(`/live${path}`, { ...options, headers: { ...options.headers, 'X-Naanum-Seat': seat } });
@@ -145,7 +145,7 @@ function element(tag, className, words, language) {
   const made = document.createElement(tag);
   made.className = className;
   made.textContent = words;
-  if (language) made.lang = language;
+  if (language) made.lang = htmlLang(language);
   return made;
 }
 
@@ -155,7 +155,7 @@ function drawTurn(turn) {
   const translated = !turn.mine && turn.language !== mine;
   item.append(element('p', 'words', turn.mine ? turn.text : turn.caption, turn.mine ? turn.language : mine));
   const notes = [
-    translated && say('automatic'),
+    translated && translatedNote(turn.language, mine, now.language),
     turn.softened && say('softened'),
     turn.beeped && (!turn.typed ? say('beeped') : !turn.softened && say('left_out')),
   ].filter(Boolean);
@@ -164,11 +164,11 @@ function drawTurn(turn) {
   const listen = element('div', 'row', '');
   if (turn.audio) listen.append(sounds.button(`/audio/${turn.id}`, { name: 'their_voice' }));
   // Made only when someone asks for it.
-  if (turn.typed || translated) listen.append(sounds.button(`/voice/${turn.id}`, { name: `hear_${short(mine)}`, early: false }));
+  if ((turn.typed || translated) && hasVoice(mine)) listen.append(sounds.button(`/voice/${turn.id}`, { words: about('hear', mine, now.language), early: false }));
   if (listen.children.length) item.append(listen);
   if (translated) {
     const original = element('details', '', '');
-    original.append(element('summary', '', say(`show_${short(turn.language)}`)), element('p', 'original', turn.text, turn.language));
+    original.append(element('summary', '', about('show', turn.language, now.language)), element('p', 'original', turn.text, turn.language));
     item.append(original);
   }
   return item;
@@ -233,7 +233,7 @@ function status() {
 function drawTalk() {
   const { state } = now;
   $('other-name').textContent = name();
-  $('other-speaks').textContent = `${say(`speaks_${short(state.other.language)}`)}.`;
+  $('other-speaks').textContent = `${about('speaks', state.other.language, now.language)}.`;
   $('invented').hidden = !state.other.sample;
   $('not-kept').hidden = state.turns.length > 0;
   drawTurns();
@@ -300,6 +300,7 @@ for (const button of document.querySelectorAll('[data-report]')) {
     }
   });
 }
+whenTextsArrive(draw);
 $('language').addEventListener('change', (event) => { now.language = event.target.value; keepLanguage(now.language); draw(); });
 // On the Try both sides page, the language is chosen outside this frame.
 addEventListener('storage', () => { now.language = firstLanguage(); draw(); });

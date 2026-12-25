@@ -7,6 +7,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
+from naanum.config import CAPTIONED
+
 Theme = Literal["exam", "job", "money", "confidence", "motivation", "legal", "abroad", "other"]
 Status = Literal["draft", "review", "published", "declined"]
 Feeling = Literal["yes", "little", "no"]
@@ -217,8 +219,18 @@ class StoryStore:
                 "DELETE FROM story WHERE source = 'visitor' AND created < ? AND id NOT IN"
                 " (SELECT story_id FROM clip UNION SELECT story_id FROM waiting)", (yesterday,))
 
+    def keep_translation(self, clip_id: int, language: str, caption: Caption) -> None:
+        """A translation made for a listener. Nothing anyone approved has changed, so the version stays the same."""
+        with self._conn:
+            if self._conn.execute("SELECT 1 FROM clip WHERE id = ?", (clip_id,)).fetchone():
+                self._write_caption(clip_id, language, caption)
+
     def set_caption(self, clip_id: int, language: str, caption: Caption) -> None:
         with self._conn:
+            own = self._conn.execute("SELECT language FROM story WHERE id = (SELECT story_id FROM clip WHERE id = ?)", (clip_id,)).fetchone()
+            if own and own["language"] == language:  # translations made for listeners came from the old words, and are made again
+                self._conn.execute(f"DELETE FROM caption WHERE clip_id = ? AND language NOT IN ({', '.join('?' * len(CAPTIONED))})",
+                                   (clip_id, *CAPTIONED))
             self._write_caption(clip_id, language, caption)
             self._conn.execute(
                 "UPDATE story SET revision = revision + 1 WHERE id = (SELECT story_id FROM clip WHERE id = ?)", (clip_id,))

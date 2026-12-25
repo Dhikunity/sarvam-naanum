@@ -1,7 +1,11 @@
-// Every text on the pages, in the three launch languages.
-// The Tamil and Hindi still need a native speaker's check.
+// Every text on the pages, written in three languages. The Tamil and Hindi still need a native speaker's check.
+// screens/ holds automatic translations of the listener's and live pages into eight more. Anything missing there,
+// such as everything about safety, consent and legal help, stays in English rather than risk a wrong translation.
 
-export const LANGUAGES = ['ta-IN', 'hi-IN', 'en-IN'];
+import { hasVoice, nameOf } from './languages.js';
+
+export const WRITTEN = ['ta-IN', 'hi-IN', 'en-IN'];
+export const AUTOMATIC = ['bn-IN', 'gu-IN', 'kn-IN', 'ml-IN', 'mr-IN', 'od-IN', 'pa-IN', 'te-IN'];
 
 export const STRINGS = {
   help: {
@@ -13,6 +17,16 @@ export const STRINGS = {
     'ta-IN': 'மொழி',
     'hi-IN': 'भाषा',
     'en-IN': 'Language',
+  },
+  screen_automatic: {
+    'ta-IN': 'இந்தப் பக்கம் தானா மொழிபெயர்க்கப்பட்டது.',
+    'hi-IN': 'इस पेज का अनुवाद अपने आप हुआ है।',
+    'en-IN': 'The words on this page were translated automatically.',
+  },
+  screen_english: {
+    'ta-IN': 'நீங்க {language} பேசலாம், படிக்கலாம். இப்போதைக்கு பட்டன்கள் இங்கிலீஷ்ல இருக்கு.',
+    'hi-IN': 'आप {language} में बोल और पढ़ सकते हैं। बटन अभी अंग्रेज़ी में हैं।',
+    'en-IN': 'You can speak and read {language} here. The buttons are in English for now.',
   },
   to_start: {
     'ta-IN': 'நானும், முதல் பக்கம்',
@@ -239,6 +253,11 @@ export const STRINGS = {
     'hi-IN': 'अंग्रेज़ी में बोलते हैं',
     'en-IN': 'Speaks English',
   },
+  speaks_other: {
+    'ta-IN': 'பேசுற மொழி: {language}',
+    'hi-IN': '{language} में बोलते हैं',
+    'en-IN': 'Speaks {language}',
+  },
   listen: {
     'ta-IN': 'கேளுங்க',
     'hi-IN': 'सुनें',
@@ -263,6 +282,11 @@ export const STRINGS = {
     'ta-IN': 'இங்கிலீஷ்ல காட்டு',
     'hi-IN': 'अंग्रेज़ी में भी दिखाएँ',
     'en-IN': 'Show English',
+  },
+  show_other: {
+    'ta-IN': '{language} மொழியில காட்டு',
+    'hi-IN': '{language} में भी दिखाएँ',
+    'en-IN': 'Show {language}',
   },
   hide_original: {
     'ta-IN': 'மறை',
@@ -293,6 +317,11 @@ export const STRINGS = {
     'ta-IN': 'தானியங்கி மொழிபெயர்ப்பு',
     'hi-IN': 'अपने-आप किया गया अनुवाद',
     'en-IN': 'Automatic translation',
+  },
+  automatic_rough: {
+    'ta-IN': 'தானா மொழிபெயர்த்தது. இந்த மொழியில அடிக்கடி தப்பு வரும், அதனால மறுபடி கேட்டு உறுதி பண்ணிக்கோங்க',
+    'hi-IN': 'अपने आप हुआ अनुवाद। इस भाषा में अक्सर ग़लती होती है, इसलिए पूछकर पक्का कर लें',
+    'en-IN': 'Automatic translation. In this language it is often wrong, so ask again if something sounds odd',
   },
   softened: {
     'ta-IN': 'சில வார்த்தைகள் மென்மையா மாத்தப்பட்டிருக்கு',
@@ -435,9 +464,14 @@ export const STRINGS = {
     'en-IN': 'That’s too long. Please keep it under 28 seconds, or 500 characters.',
   },
   error_language: {
-    'ta-IN': 'எங்களுக்கு இப்போ தமிழ், ஹிந்தி, இங்கிலீஷ் மட்டும் தான் புரியும்.',
-    'hi-IN': 'नानुम में अभी सिर्फ़ तमिल, हिंदी और अंग्रेज़ी हैं।',
-    'en-IN': 'Naanum only understands Tamil, Hindi and English for now.',
+    'ta-IN': 'எந்த மொழின்னு தெரியல. மேல உங்க மொழியத் தேர்ந்தெடுத்து மறுபடி சொல்லுங்க.',
+    'hi-IN': 'समझ नहीं आया कि यह कौन सी भाषा है। ऊपर अपनी भाषा चुनकर फिर से कहिए।',
+    'en-IN': 'We couldn’t tell which language that was. Choose yours at the top, then try again.',
+  },
+  error_no_voice: {
+    'ta-IN': 'இந்த மொழிக்கு இன்னும் கம்ப்யூட்டர் குரல் இல்ல. உங்க குரல்லயே பதிவு பண்ணுங்க.',
+    'hi-IN': 'इस भाषा के लिए अभी कंप्यूटर की आवाज़ नहीं है। अपनी आवाज़ में रिकॉर्ड कीजिए।',
+    'en-IN': 'There’s no computer voice for this language yet. Please record your own voice.',
   },
   error_saved_today: {
     'ta-IN': 'இது வரைக்கும் சொன்ன பதில்கள் பத்திரமா இருக்கு. இப்பவே பகிரலாம், இல்ல கீழ இருக்கிற உங்க லிங்க வெச்சுக்கிட்டு நாளைக்கு வந்து இன்னும் சேர்க்கலாம்.',
@@ -999,6 +1033,11 @@ export const STRINGS = {
     'hi-IN': 'अंग्रेज़ी में सुनें, कंप्यूटर की आवाज़',
     'en-IN': 'Hear in English, computer voice',
   },
+  hear_other: {
+    'ta-IN': '{language} மொழியில கேளுங்க, கம்ப்யூட்டர் குரல்',
+    'hi-IN': '{language} में सुनें, कंप्यूटर की आवाज़',
+    'en-IN': 'Hear in {language}, computer voice',
+  },
   your_words: {
     'ta-IN': 'உங்க வார்த்தைகள்',
     'hi-IN': 'आपके शब्द',
@@ -1234,6 +1273,11 @@ export const STRINGS = {
     'hi-IN': 'अंग्रेज़ी बोलने वाला कोई आपसे बात करना चाहता है',
     'en-IN': 'Someone who speaks English would like to talk',
   },
+  wants_other: {
+    'ta-IN': '{language} பேசுற ஒருத்தர் உங்ககிட்ட பேச விரும்புறாங்க',
+    'hi-IN': '{language} बोलने वाला कोई आपसे बात करना चाहता है',
+    'en-IN': 'Someone who speaks {language} would like to talk',
+  },
   wants_left: {
     'ta-IN': 'பதில் சொல்ல {count} நொடி இருக்கு',
     'hi-IN': 'जवाब के लिए {count} सेकंड हैं',
@@ -1436,13 +1480,35 @@ export const STRINGS = {
   },
 };
 
-export function t(key, language, blanks = {}) {
-  return STRINGS[key][language].replace(/\{(\w+)\}/g, (_, name) => blanks[name]);
+const loaded = {};
+
+/** Fetches a language's automatic screen texts once. Until they arrive, or if they can't, the page is in English. */
+export async function loadTexts(language) {
+  if (!AUTOMATIC.includes(language) || loaded[language]) return false;
+  loaded[language] = {};
+  try { loaded[language] = (await import(`./screens/${language}.js`)).default; } catch { return false; }
+  return true;
 }
 
-/** People often type a language that isn't the one on screen, so the script decides when it can. */
-export function languageOf(text, chosen) {
-  if (/\p{Script=Tamil}/u.test(text)) return 'ta-IN';
-  if (/\p{Script=Devanagari}/u.test(text)) return 'hi-IN';
-  return chosen;
+const found = (key, language) => STRINGS[key][language] ?? loaded[language]?.[key];
+
+export function t(key, language, blanks = {}) {
+  return (found(key, language) ?? STRINGS[key]['en-IN']).replace(/\{(\w+)\}/g, (_, name) => blanks[name]);
+}
+
+/** The language the page is really in: English, until or unless there are texts in this one. */
+export const screenLanguage = (language) => (WRITTEN.includes(language) || Object.keys(loaded[language] ?? {}).length ? language : 'en-IN');
+
+/** The language this text will really be shown in. */
+export const shownIn = (key, language) => (found(key, language) ? language : 'en-IN');
+
+/** How far to trust a translation. Sarvam's newer languages, the ones without a voice, often come out wrong. */
+export const translatedNote = (from, to, language) => t(hasVoice(from) && hasVoice(to) ? 'automatic' : 'automatic_rough', language);
+
+/** A text about a language: speaks, show, hear or wants. */
+export function about(kind, spoken, language) {
+  const own = `${kind}_${spoken.split('-')[0]}`;
+  if (STRINGS[own]?.[language]) return t(own, language);
+  const key = `${kind}_other`;
+  return t(key, language, { language: nameOf(spoken, shownIn(key, language)) });
 }

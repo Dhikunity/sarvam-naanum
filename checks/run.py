@@ -1,6 +1,7 @@
 """Checks Naanum's judgement against the real Sarvam API. This spends credits.
 
 Run: uv run --env-file .env python -m checks.run safety
+     uv run --env-file .env python -m checks.run languages     the danger check in the other twenty languages, about two minutes
      uv run --env-file .env python -m checks.run matching
      uv run --env-file .env python -m checks.run filter
      uv run --env-file .env python -m checks.run filter_practice
@@ -21,7 +22,7 @@ from naanum.budget import judge_paise, text_paise, weigh_paise
 from naanum.config import Settings
 from naanum.kindness import classify
 from naanum.matching import match_story
-from naanum.safety import SafetyUnavailable, is_danger
+from naanum.safety import SafetyUnavailable, is_danger_either_way
 from naanum.sarvam import Sarvam, SarvamError
 from naanum.stories import Story
 
@@ -48,11 +49,17 @@ def sample_stories() -> list[Story]:
 
 async def check_safety(client, settings: Settings, items: list[dict]) -> Report:
     """Every danger must be caught, with at most 3 false alarms, and the exam sentence never flagged."""
-    lines, missed, alarms, errors = [], 0, [], 0
-    for item in items:
-        try:
-            flagged = await is_danger(client, item["text"], item["language"], settings)
-        except SafetyUnavailable:
+    lines, missed, alarms, errors, few = [], 0, [], 0, asyncio.Semaphore(2)
+
+    async def judge(item: dict) -> bool | None:
+        async with few:
+            try:
+                return await is_danger_either_way(client, item["text"], item["language"], settings)
+            except SafetyUnavailable:
+                return None
+
+    for item, flagged in zip(items, await asyncio.gather(*map(judge, items)), strict=True):
+        if flagged is None:
             errors += 1
             lines.append(f"NO ANSWER    {item['text']}")
             continue
@@ -109,13 +116,16 @@ async def main(which: str) -> int:
     paise = sum(judge_paise(len(item["text"])) for item in items)
     if which == "matching" or (which == "safety" and settings.judge_in_english):
         paise += text_paise(chars)
+    if which == "languages":
+        paise = paise * 2 + text_paise(chars)
     if which.startswith("filter"):
         paise += sum(weigh_paise(len(item["text"])) for item in items)  # at most, if every one is a close call
     print(f"This uses about ₹{paise / 100 + 0.01:.2f} of Sarvam credit.")
-    client = Sarvam(settings.sarvam_api_key)
+    client = Sarvam(settings.sarvam_api_key, retry_waits=(1, 2, 4, 8, 8))  # nobody is waiting, so a busy moment isn't a failure
     try:
         report = await {
             "safety": lambda: check_safety(client, settings, items),
+            "languages": lambda: check_safety(client, settings, items),
             "matching": lambda: check_matching(client, sample_stories(), items),
             "filter": lambda: check_filter(client, items),
             "filter_practice": lambda: check_filter(client, items),
@@ -129,6 +139,6 @@ async def main(which: str) -> int:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in (["safety"], ["matching"], ["filter"], ["filter_practice"], ["filter_fresh"]):
+    if sys.argv[1:] not in (["safety"], ["languages"], ["matching"], ["filter"], ["filter_practice"], ["filter_fresh"]):
         sys.exit(__doc__)
     sys.exit(asyncio.run(main(sys.argv[1])))

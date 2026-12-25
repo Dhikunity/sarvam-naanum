@@ -9,7 +9,7 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from naanum.config import KINDNESS_CONFIDENCE
+from naanum.config import KINDNESS_CONFIDENCE, VOICES
 from naanum.sarvam import Sarvam, SarvamError, Word
 
 Kind = Literal["fine", "swearing", "insult", "hate", "details", "unsure"]
@@ -102,10 +102,14 @@ async def _second_opinion(client: Sarvam, text: str) -> Kind:
     return kind if isinstance(kind, str) and kind in KINDS else "unsure"
 
 
-async def check(client: Sarvam, text: str, words: Sequence[Word]) -> Verdict:
+async def check(client: Sarvam, text: str, words: Sequence[Word], language: str) -> Verdict:
     kind = await classify(client, text)
     if kind in ("fine", "hate", "unsure"):
         return Verdict(kind, (), None)
+    if language not in VOICES:
+        # 105B was made for the same eleven languages Bulbul speaks. In Urdu it chose "principal" instead of the insult,
+        # and beeping the wrong word would let the right one through.
+        return Verdict("unsure", (), None)
     said = json.dumps({"words": " ".join(word.text for word in words)}, ensure_ascii=False)
     for _ in range(2):  # it sometimes names nothing the first time
         answer = await client.complete_json(_FIND_TASK, said, "rough_words", _FIND_SHAPE, max_tokens=FIND_TOKENS)

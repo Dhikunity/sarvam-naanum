@@ -3,7 +3,7 @@ from dataclasses import replace
 
 import pytest
 
-from naanum.config import LANGUAGES, Settings
+from naanum.config import CAPTIONED, Settings
 from naanum.publishing import Prepared, finish_clip, make_captions, make_gist, prepare_clip
 from naanum.sarvam import Word
 from naanum.stories import Caption
@@ -12,7 +12,7 @@ from tests.helpers import FINE, rough_if, rough_word, wav
 
 async def test_own_words_count_as_checked_and_translations_do_not(fake):
     captions = await make_captions(fake, "नमस्ते", "hi-IN")
-    assert set(captions) == set(LANGUAGES)
+    assert set(captions) == set(CAPTIONED)
     assert captions["hi-IN"] == Caption("नमस्ते", False, True)
     assert captions["ta-IN"] == Caption("[ta-IN] नमस्ते", False, False)
 

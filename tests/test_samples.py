@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from naanum.config import LANGUAGES
+from naanum.config import CAPTIONED
 from naanum.db import connect
 from naanum.publishing import load_samples
 from naanum.sarvam import SarvamError
@@ -24,7 +24,7 @@ async def test_samples_are_published_and_always_labelled(fake, store):
     assert sorted((s.theme, s.language) for s in stories) == [(t, l) for t in ("abroad", "confidence", "exam", "job", "legal", "money", "motivation") for l in ("hi-IN", "ta-IN")]
     assert all(s.is_sample and s.consent_at is None and all(c.computer_voice for c in store.clips(s.id)) for s in stories)
     for clip in (clip for s in stories for clip in store.clips(s.id)):
-        assert set(clip.captions) == set(LANGUAGES)
+        assert set(clip.captions) == set(CAPTIONED)
     assert all([clip.prompt for clip in store.clips(s.id)] == [1, 2, 3, 4, 5, 6] for s in stories)
     assert set(fake.called()) == {"speak"}
 

@@ -4,6 +4,7 @@ _REASONS = {
     "silent": (422, "I didn't hear anything. Please try again."),
     "too_long": (413, "That's too long. Please keep it under 30 seconds, or 500 characters."),
     "language": (422, "Naanum doesn't support this language yet."),
+    "no_voice": (422, "There is no computer voice for this language yet. Please record your own voice."),
     "daily_limit": (429, "Naanum has reached today's limit. You can still listen to stories."),
     "unavailable": (503, "Naanum can't do this right now. Please try again."),
     "gone": (404, "This story is no longer here."),

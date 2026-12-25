@@ -81,16 +81,16 @@ async def both(request: Request, languages: Languages):
 async def turn(request: Request, seat: Seat = "", audio: UploadFile | None = None, text: Annotated[str, Form()] = ""):
     lobby, text = _lobby(request), text.strip()
     with _plainly():
-        lobby.may_speak(seat)
+        speaks = lobby.may_speak(seat)
     if len(text) > MAX_TYPED_CHARS:
         raise ApiError("too_long")
     if text:
-        wav, cost = b"", turn_paise(len(text))
+        wav, cost = b"", turn_paise(len(text), speaks)
     elif audio is None:
         raise ApiError("silent")
     else:
         wav, length = await read_recording(audio)
-        cost = speech_paise(length) + turn_paise(round(length * 15))  # people say about 15 letters a second
+        cost = speech_paise(length) + turn_paise(round(length * 15), speaks)  # people say about 15 letters a second
     with _plainly():
         return await lobby.speak(seat, wav=wav, typed=text, pay=lambda: _spend_on(request, seat, cost))
 

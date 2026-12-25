@@ -7,7 +7,7 @@ from dataclasses import dataclass
 
 import httpx
 
-from naanum.config import VOICES
+from naanum.config import LANGUAGES, VOICES
 
 
 class SarvamError(Exception):
@@ -41,8 +41,13 @@ class Sarvam:
     async def close(self) -> None:
         await self._http.aclose()
 
-    async def transcribe(self, wav: bytes, *, words: bool = False) -> Transcript:
-        fields = {"model": "saaras:v4", "language_code": "unknown", "mode": "transcribe"}
+    async def transcribe(self, wav: bytes, *, words: bool = False, expected: str | None = None) -> Transcript:
+        """Saaras works out the language itself, unless the speaker chose one it tends to take for a bigger neighbour.
+
+        Left to itself it wrote Konkani as Marathi, Dogri as Punjabi and Bodo as English.
+        """
+        told = expected in LANGUAGES and expected not in VOICES
+        fields = {"model": "saaras:v4", "language_code": expected if told else "unknown", "mode": "transcribe"}
         if words:
             fields |= {"timestamp_granularity": "word"}  # this mode keeps rough words, and unlike "verbatim" it keeps full stops
         body = await self._post("/speech-to-text", data=fields, files={"file": ("speech.wav", wav, "audio/wav")})
@@ -53,9 +58,11 @@ class Sarvam:
     async def translate(self, text: str, source: str, target: str) -> str:
         if source == target:
             return text
+        # Mayura sounds the way people talk, in eleven languages. Sarvam-Translate knows them all, but only formally.
+        everyday = source in VOICES and target in VOICES
         body = await self._post("/translate", json={
             "input": text, "source_language_code": source, "target_language_code": target,
-            "model": "mayura:v1", "mode": "modern-colloquial",
+            "model": "mayura:v1" if everyday else "sarvam-translate:v1", "mode": "modern-colloquial" if everyday else "formal",
         })
         with _reading("translate"):
             return body["translated_text"].strip()

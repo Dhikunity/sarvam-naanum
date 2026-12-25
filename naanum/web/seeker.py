@@ -1,20 +1,21 @@
 """What someone looking for a story can do: speak, share, listen and ask."""
 
+from dataclasses import replace
 from datetime import datetime, timezone
-from typing import Literal
+from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from naanum.budget import judge_paise, speech_paise, text_paise, weigh_paise
-from naanum.config import LANGUAGES, MAX_TYPED_CHARS
+from naanum.config import CAPTIONED, LANGUAGES, MAX_TYPED_CHARS
 from naanum.kindness import MASK, classify
 from naanum.matching import match_clip, match_story
 from naanum.questions import PER_NETWORK, QuestionStore, TooMany
 from naanum.safety import SafetyUnavailable, has_danger_phrase, is_danger
 from naanum.sarvam import SarvamError
-from naanum.stories import Clip, Feeling, Story, Theme
+from naanum.stories import Caption, Clip, Feeling, Story, Theme
 from naanum.web.errors import ApiError
 from naanum.web.uploads import read_recording
 
@@ -37,12 +38,22 @@ class FeelingAnswer(BaseModel):
     answer: Feeling
 
 
+async def _known(lang: str) -> str:
+    if lang not in LANGUAGES:
+        raise ApiError("language")
+    return lang
+
+
+Reads = Annotated[str, Depends(_known)]  # the language the listener reads
+
+
 @router.post("/hear")
-async def hear(request: Request, audio: UploadFile):
+async def hear(request: Request, audio: UploadFile, language: Annotated[str, Form()] = ""):
+    """`language` is the one chosen on the page. Saaras is told only when it couldn't work it out by itself."""
     wav, length = await read_recording(audio)
     _spend(request, speech_paise(length))
     try:
-        heard = await request.app.state.client.transcribe(wav)
+        heard = await request.app.state.client.transcribe(wav, expected=language)
     except SarvamError:
         raise ApiError("unavailable") from None
     if not heard.text:
@@ -63,16 +74,16 @@ async def share(request: Request, message: Message):
     except SarvamError:
         raise ApiError("unavailable") from None
     if match.best is not None:
-        return {"result": "story", "story": _story_view(request, stories[match.best], message.language),
+        return {"result": "story", "story": await _story_view(request, stories[match.best], message.language),
                 "others": list(match.others)}
     if match.closest is not None:
-        return {"result": "none", "closest": _story_view(request, stories[match.closest], message.language)}
+        return {"result": "none", "closest": await _story_view(request, stories[match.closest], message.language)}
     return {"result": "none"}
 
 
 @router.get("/stories/{story_id}")
-async def story(request: Request, story_id: int, lang: str):
-    return _story_view(request, _published(request, story_id), lang)
+async def story(request: Request, story_id: int, lang: Reads):
+    return await _story_view(request, _published(request, story_id), lang)
 
 
 @router.post("/stories/{story_id}/ask")
@@ -91,7 +102,7 @@ async def ask(request: Request, story_id: int, message: Message):
     clip = request.app.state.stories.clip(found) if found is not None else None
     if clip is None:
         return {"result": "unanswered"}
-    return {"result": "clip", "clip": _clip_view(current, clip, message.language)}
+    return {"result": "clip", "clip": await _clip_view(request, current, clip, message.language)}
 
 
 @router.post("/stories/{story_id}/questions")
@@ -118,6 +129,8 @@ async def send_question(request: Request, story_id: int, asked: NewQuestion):
         teller = _published(request, story_id)
         heard = await state.client.translate(text, asked.language, teller.language)
         text_en = await state.client.translate(text, asked.language, "en-IN")
+        if await _worrying_in_english(request, text_en, asked.language):
+            return {"result": "help"}
         _published(request, story_id)  # it may have been removed meanwhile
         _network_room(request, story_id)  # or others may have asked. Nothing waits from here on, so the count holds.
         questions.ask(story_id, request.state.browser_id, text, asked.language, heard=heard, text_en=text_en)
@@ -138,30 +151,31 @@ async def replies(request: Request):
 
 
 @router.post("/replies/{question_id}/open")
-async def open_reply(request: Request, question_id: int, lang: str):
+async def open_reply(request: Request, question_id: int, lang: Reads):
     questions = request.app.state.questions
     question = next((q for q in questions.replies(request.state.browser_id) if q.id == question_id), None)
     if question is None:
         raise ApiError("gone")
     story, clip = _published_clip(request, question.clip_id)
-    opened = {"question": question.text, "story": _story_view(request, story, lang), "clip": _clip_view(story, clip, lang)}
+    opened = {"question": question.text, "story": await _story_view(request, story, lang),
+              "clip": await _clip_view(request, story, clip, lang)}
     questions.opened(question_id)
     return opened
 
 
 @router.get("/themes/{theme}")
-async def theme(request: Request, theme: Theme, lang: str):
-    """The example prompts on the first screen. They cost nothing. Real people come before samples, and then someone who speaks another language."""
+async def theme(request: Request, theme: Theme, lang: Reads):
+    """The example prompts on the first screen. They cost nothing, unless a story is new in this language. Real people come before samples, and then someone who speaks another language."""
     found = sorted((s for s in request.app.state.stories.published() if s.theme == theme), key=lambda s: (s.is_sample, s.language == lang))
     if not found:
         return {"result": "none"}
-    return {"result": "story", "story": _story_view(request, found[0], lang), "others": [s.id for s in found[1:]]}
+    return {"result": "story", "story": await _story_view(request, found[0], lang), "others": [s.id for s in found[1:]]}
 
 
 @router.get("/clips/{clip_id}")
-async def clip(request: Request, clip_id: int, lang: str):
+async def clip(request: Request, clip_id: int, lang: Reads):
     story, found = _published_clip(request, clip_id)
-    return _clip_view(story, found, lang)
+    return await _clip_view(request, story, found, lang)
 
 
 @router.get("/clips/{clip_id}/audio")
@@ -195,7 +209,10 @@ async def _checked_english(request: Request, message: Message) -> str | None:
         if not message.safe_once and await _worrying(request, text, message.language):
             return None
         _spend(request, text_paise(len(text)) + MATCHING_PAISE)
-        return await request.app.state.client.translate(text, message.language, "en-IN")
+        text_en = await request.app.state.client.translate(text, message.language, "en-IN")
+        if not message.safe_once and await _worrying_in_english(request, text_en, message.language):
+            return None
+        return text_en
     except (SafetyUnavailable, SarvamError):
         raise ApiError("unavailable") from None
 
@@ -216,11 +233,16 @@ async def _worrying(request: Request, text: str, language: str) -> bool:
     state = request.app.state
     if has_danger_phrase(text):
         return True
-    translated = state.settings.judge_in_english and language != "en-IN"
+    translated = state.settings.judge_in_english and language in CAPTIONED and language != "en-IN"
     cost = judge_paise(len(text)) + (text_paise(len(text)) if translated else 0)
     if not state.budget.allow_safety(request.state.network, cost, datetime.now(timezone.utc)):
         raise ApiError("daily_limit")
     return await is_danger(state.client, text, language, state.settings)
+
+
+async def _worrying_in_english(request: Request, text_en: str, language: str) -> bool:
+    """A second look, in the languages we have tested least. It needs a translation, which is only made once the first look found nothing."""
+    return language not in CAPTIONED and await _worrying(request, text_en, "en-IN")
 
 
 def _spend(request: Request, paise: float) -> None:
@@ -248,18 +270,39 @@ def _published_clip(request: Request, clip_id: int) -> tuple[Story, Clip]:
     return _published(request, found.story_id), found
 
 
-def _story_view(request: Request, story: Story, language: str) -> dict:
+async def _story_view(request: Request, story: Story, language: str) -> dict:
     first = next((clip for clip in request.app.state.stories.clips(story.id) if clip.prompt == 1), None)
     if first is None:
         raise ApiError("gone")
     return {
         "id": story.id, "nickname": story.nickname, "language": story.language, "theme": story.theme, "is_sample": story.is_sample,
         "show_help": story.show_help, "takes_questions": QuestionStore.can_ask(story),
-        "clip": _clip_view(story, first, language),
+        "clip": await _clip_view(request, story, first, language),
     }
 
 
-def _clip_view(story: Story, clip: Clip, language: str) -> dict:
+async def _translated(request: Request, story: Story, clip: Clip, language: str) -> Clip:
+    """The clip with a caption in this language. The first listener who needs one pays for it, and it is kept for the next.
+
+    Without money or an answer from Sarvam the story still opens, with the storyteller's own words.
+    """
+    own, store = clip.captions.get(story.language), request.app.state.stories
+    said = " ".join(own.text.replace(MASK, " ").split()) if own else ""
+    if language in clip.captions or not said:
+        return clip
+    try:
+        _spend(request, text_paise(len(said)))
+        caption = Caption(await request.app.state.client.translate(said, story.language, language), own.softened, False)
+    except (ApiError, SarvamError):
+        return clip
+    _, now = _published_clip(request, clip.id)  # it may have been removed or corrected while we were waiting
+    if now.captions.get(story.language) == own:
+        store.keep_translation(clip.id, language, caption)
+    return replace(clip, captions=clip.captions | {language: caption})
+
+
+async def _clip_view(request: Request, story: Story, clip: Clip, language: str) -> dict:
+    clip = await _translated(request, story, clip, language)
     # The transcript is never sent: it may hold a word the speaker chose to beep.
     original, caption = clip.captions.get(story.language), clip.captions.get(language)
     return {

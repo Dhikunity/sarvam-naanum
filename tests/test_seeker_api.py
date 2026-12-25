@@ -35,7 +35,7 @@ def test_huge_upload_is_refused(api, fake):
     assert hear(api, b"x" * 6_000_000).json()["code"] == "too_long" and fake.calls == []
 
 
-@pytest.mark.parametrize("language", ["mr-IN", None])
+@pytest.mark.parametrize("language", ["fr-FR", None])
 def test_other_language_is_refused(api, fake, language):
     fake.language = language
     answer = hear(api).json()
@@ -161,7 +161,7 @@ def test_feeling_is_counted(api, store):
     assert store.feelings()["yes"] == 1
 
 
-@pytest.mark.parametrize("change,code", [({"text": "x" * 501}, "too_long"), ({"text": "  "}, "silent"), ({"language": "mr-IN"}, "language"), ({"text": None}, "invalid")])
+@pytest.mark.parametrize("change,code", [({"text": "x" * 501}, "too_long"), ({"text": "  "}, "silent"), ({"language": "fr-FR"}, "language"), ({"text": None}, "invalid")])
 def test_bad_messages_get_a_plain_reason(api, fake, change, code):
     reply = api.post("/api/share", json=SHARE | change)
     assert reply.json()["code"] == code and reply.status_code in (400, 413, 422) and fake.calls == []

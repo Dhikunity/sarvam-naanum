@@ -7,9 +7,9 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from naanum.audio import beep, seconds, to_mp3
-from naanum.config import LANGUAGES, Settings
+from naanum.config import CAPTIONED, LANGUAGES, Settings
 from naanum.kindness import MASK, Choice, Verdict, beep_spans, check, choices, classify, masked, without
-from naanum.safety import is_danger
+from naanum.safety import is_danger_either_way
 from naanum.sarvam import Sarvam, Word
 from naanum.stories import Caption, Clip, StoryStore
 
@@ -33,7 +33,7 @@ _GIST_SHAPE = {
 
 async def make_captions(client: Sarvam, text: str, source: str, *, softened: bool = False) -> dict[str, Caption]:
     """The person's own words count as checked. Translations wait for a speaker of that language."""
-    others = [language for language in LANGUAGES if language != source]
+    others = [language for language in CAPTIONED if language != source]
     translated = await asyncio.gather(*(client.translate(text, source, language) for language in others))
     captions = {language: Caption(words, softened, False) for language, words in zip(others, translated, strict=True)}
     return captions | {source: Caption(text, softened, True)}
@@ -90,7 +90,7 @@ async def prepare_clip(client: Sarvam, wav: bytes, language: str, settings: Sett
 
     With another voice, only the words are used from here on, just as if they had been typed.
     """
-    heard = await client.transcribe(wav, words=True)
+    heard = await client.transcribe(wav, words=True, expected=language)
     if not heard.text:
         return None
     if heard.language and heard.language not in LANGUAGES:
@@ -105,8 +105,8 @@ async def prepare_typed(client: Sarvam, text: str, language: str, settings: Sett
 
 async def _checked(client: Sarvam, text: str, words: tuple[Word, ...], language: str, settings: Settings,
                    length: float | None) -> Prepared:
-    danger = await is_danger(client, text, language, settings)
-    verdict = await check(client, text, words)
+    danger = await is_danger_either_way(client, text, language, settings)
+    verdict = await check(client, text, words, language)
     offered, kinds = choices(verdict, words, length), {}
     if verdict.word_indexes:
         # An administrator listens to every story, so one that is only a close call may still go to them.
@@ -191,7 +191,7 @@ async def load_samples(client: Sarvam, store: StoryStore, path: Path) -> int:
         for clip, voice in zip(sample["clips"], voices, strict=True):
             words = clip["words"]
             # The words in the sample's own language are what is read out. The rest wait for a speaker to check them.
-            captions = {lang: Caption(words[lang], False, lang == sample["language"]) for lang in LANGUAGES}
+            captions = {lang: Caption(words[lang], False, lang == sample["language"]) for lang in CAPTIONED}
             store.add_clip(story.id, clip["prompt"], voice, words[sample["language"]],
                            with_prompt(clip["prompt"], words["en-IN"]), captions, computer_voice=True)
         revision = store.get(story.id).revision

@@ -6,14 +6,14 @@ so it does not end up in anybody's address logs.
 
 import asyncio
 from datetime import datetime, timezone
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import APIRouter, Depends, Form, Header, HTTPException, Path, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, StringConstraints
 
 from naanum.budget import IST, answer_paise, speech_paise
-from naanum.config import MAX_TYPED_CHARS
+from naanum.config import MAX_TYPED_CHARS, VOICES, Language
 from naanum.kindness import MASK, Choice
 from naanum.publishing import Prepared, beeped, describe
 from naanum.questions import Question
@@ -40,7 +40,7 @@ Mine = Annotated[Story, Depends(_mine)]
 
 class Agreement(BaseModel):
     nickname: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
-    language: Literal["ta-IN", "hi-IN", "en-IN"]
+    language: Language
     theme: Theme
     adult: bool = False
     consent: bool = False
@@ -61,6 +61,8 @@ async def begin(request: Request, agreed: Agreement, key: Key = ""):
     store = request.app.state.stories
     if not (agreed.adult and agreed.consent):
         raise HTTPException(400, "You have to be 18 or over and agree before you start.")
+    if agreed.other_voice and agreed.language not in VOICES:
+        raise ApiError("no_voice")
     if key and store.by_token(key):
         return {"token": key}  # pressed twice, or opened again on another phone
     if key and not store.is_invited(key):
@@ -120,13 +122,15 @@ async def _answer(request: Request, story: Story, audio: UploadFile | None, text
     if len(text) > MAX_TYPED_CHARS:
         raise ApiError("too_long")
     if text:
-        _spend(request, story, answer_paise(len(text), typed=True))
+        if story.language not in VOICES:
+            raise ApiError("no_voice")
+        _spend(request, story, answer_paise(len(text), story.language, typed=True))
         return await answers.take(request, story.id, typed=text, **where)
     if audio is None:
         raise ApiError("silent")
     wav, length = await read_recording(audio)
     # Everything is paid for at once, so a story never stops half way. People say about 15 letters a second.
-    _spend(request, story, speech_paise(length) + answer_paise(round(length * 15), typed=story.other_voice))
+    _spend(request, story, speech_paise(length) + answer_paise(round(length * 15), story.language, typed=story.other_voice))
     return await answers.take(request, story.id, wav=wav, **where)
 
 

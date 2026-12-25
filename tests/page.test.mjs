@@ -38,3 +38,12 @@ test('every page has the same two icons on top, each with a name to read out, an
   assert.match(first, /<select id="language" data-t-label="language_label">\s*<option value="en-IN"/);
   assert.match(first, /<button class="icon help" id="get-help" data-t-label="help"><svg[^>]*aria-hidden="true"/);
 });
+
+test('no function on a page reuses a name the page imports, which would hide it', () => {
+  for (const page of ['app', 'live', 'teller', 'both', 'admin', 'page']) {
+    const code = readFileSync(new URL(`../naanum/static/${page}.js`, import.meta.url), 'utf8');
+    const names = [...code.matchAll(/^import \{([^}]+)\}/gm)].flatMap(([, list]) => list.split(',').map((one) => one.trim().split(' as ').pop()));
+    const taken = [...code.matchAll(/function \w+\(([^)]*)\)/g)].flatMap(([, list]) => list.match(/\w+/g) ?? []);
+    assert.deepEqual(names.filter((name) => taken.includes(name)), [], page);
+  }
+});

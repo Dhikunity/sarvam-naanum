@@ -4,7 +4,7 @@ import asyncio
 import secrets
 from datetime import date, datetime
 from pathlib import Path
-from typing import Annotated, Literal
+from typing import Annotated
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, Response, UploadFile
@@ -13,6 +13,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel, Field, StringConstraints
 
 from naanum.budget import IST
+from naanum.config import VOICES, Language
 from naanum.kindness import Choice
 from naanum.publishing import PROMPTS, Prepared, beeped, load_samples
 from naanum.questions import Question
@@ -40,7 +41,6 @@ async def admin_only(request: Request, given: Annotated[HTTPBasicCredentials | N
 
 router = APIRouter(prefix="/admin", dependencies=[Depends(admin_only)])
 
-Language = Literal["ta-IN", "hi-IN", "en-IN"]
 Words = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
 Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
@@ -100,6 +100,8 @@ async def add_story(request: Request, new: NewStory):
         raise HTTPException(400, "The storyteller has to agree before their story is added.")
     if new.consent_date > datetime.now(IST).date():
         raise HTTPException(400, "The consent date is in the future.")
+    if new.other_voice and new.language not in VOICES:
+        raise ApiError("no_voice")
     story = _store(request).add_story(
         nickname=new.nickname, language=new.language, theme=new.theme, title_en=new.title_en,
         summary_en=new.summary_en, video_ok=new.video_ok, other_voice=new.other_voice, consent_at=new.consent_date.isoformat())

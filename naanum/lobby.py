@@ -12,7 +12,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from naanum.config import LANGUAGES, Settings
+from naanum.config import LANGUAGES, VOICES, Settings
 from naanum.kindness import Choice
 from naanum.live import END_AFTER, Role, Room
 from naanum.publishing import Prepared
@@ -239,9 +239,10 @@ class Lobby:
     def busy(self) -> bool:
         return bool(self._seats)
 
-    def may_speak(self, seat: str) -> None:
-        """Raises Refused for anyone who isn't in a talk that is still going."""
-        self._seat(seat)
+    def may_speak(self, seat: str) -> str:
+        """The language they usually speak. Raises Refused for anyone who isn't in a talk that is still going."""
+        talk, role = self._seat(seat)
+        return talk.people[role].language
 
     def whose_money(self, seat: str) -> str | None:
         """The talk's id when it was opened with a room code, or None when one visitor is trying both sides."""
@@ -324,6 +325,8 @@ class Lobby:
         turn = self._turn(seat, turn_id)
         if turn.role == role:
             raise Refused("changed")
+        if talk.people[role].language not in VOICES:
+            raise Refused("no_voice")
         async with turn.making:
             if turn.voice is None:
                 pay(len(turn.said.caption))

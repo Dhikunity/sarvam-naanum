@@ -1,7 +1,7 @@
 """One turn of a live talk: written down, checked, and only then translated for the other person."""
 
 import asyncio
-import re
+from collections import Counter
 from dataclasses import dataclass, field
 from typing import Literal
 
@@ -9,7 +9,7 @@ from naanum.audio import seconds, to_mp3
 from naanum.config import LANGUAGES, Settings
 from naanum.kindness import Choice, check, choices, classify, masked
 from naanum.publishing import Prepared, beeped, instead, still_fine
-from naanum.safety import SafetyUnavailable, is_danger
+from naanum.safety import SafetyUnavailable, is_danger, is_danger_either_way
 from naanum.sarvam import Sarvam, SarvamError, Word
 
 
@@ -38,18 +38,18 @@ async def check_turn(client: Sarvam, *, wav: bytes, typed: str, source: str, set
     """
     try:
         if typed:
-            text, language, length = typed, _written_in(typed, source), None
+            text, language, length = typed, written_in(typed, source), None
             words = tuple(Word(word, None, None) for word in typed.split())
         else:
-            heard = await client.transcribe(wav, words=True)
+            heard = await client.transcribe(wav, words=True, expected=source)
             if not heard.text:
                 return Stopped("silent")
             text, words, language, length = heard.text, heard.words, heard.language or source, None if other_voice else seconds(wav)
             if language not in LANGUAGES:
                 return Stopped("language")
-        if await is_danger(client, text, language, settings):
+        if await is_danger_either_way(client, text, language, settings):
             return Stopped("danger")
-        verdict = await check(client, text, words)
+        verdict = await check(client, text, words, language)
         # Nobody listens before a live turn goes out, so one the filter isn't sure of has to be said another way.
         offered = () if verdict.kind == "unsure" else choices(verdict, words, length)
         if verdict.kind not in ("fine", "unsure"):
@@ -85,10 +85,31 @@ async def deliver_turn(client: Sarvam, prepared: Prepared, wav: bytes, choice: C
     return Delivered(text, prepared.language, caption, sound, prepared.typed, choice != "keep", choice == "kinder")
 
 
-def _written_in(text: str, usual: str) -> str:
-    """People may type a language that isn't their usual one. The script tells, except for Latin letters."""
-    if re.search(r"[\u0B80-\u0BFF]", text):
-        return "ta-IN"
-    if re.search(r"[\u0900-\u097F]", text):
-        return "hi-IN"
-    return usual
+# Which languages are written in each script. The first is the usual guess. The same list is in static/languages.js.
+_SCRIPTS = (
+    ("\u0B80", "\u0BFF", ("ta-IN",)),
+    ("\u0900", "\u097F", ("hi-IN", "mr-IN", "ne-IN", "kok-IN", "mai-IN", "doi-IN", "brx-IN", "sa-IN", "sd-IN", "ks-IN", "sat-IN")),
+    ("\u0980", "\u09FF", ("bn-IN", "as-IN", "mni-IN", "sat-IN")),
+    ("\u0A00", "\u0A7F", ("pa-IN",)),
+    ("\u0A80", "\u0AFF", ("gu-IN",)),
+    ("\u0B00", "\u0B7F", ("od-IN", "sat-IN")),
+    ("\u0C00", "\u0C7F", ("te-IN",)),
+    ("\u0C80", "\u0CFF", ("kn-IN",)),
+    ("\u0D00", "\u0D7F", ("ml-IN",)),
+    ("\u0600", "\u077F", ("ur-IN", "ks-IN", "sd-IN")),
+    ("\u1C50", "\u1C7F", ("sat-IN",)),
+    ("\uABC0", "\uABFF", ("mni-IN",)),
+)
+
+
+def written_in(text: str, usual: str) -> str:
+    """People may type a language that isn't their usual one. The script tells, except for Latin letters.
+
+    Many languages share a script, so someone who writes in their usual language's script is taken at their word.
+    """
+    # The full stop "।" belongs to Devanagari but is used in many scripts, so only letters and vowel signs count.
+    seen = Counter(languages for c in text if c not in "।॥" for first, last, languages in _SCRIPTS if first <= c <= last)
+    if not seen:
+        return usual
+    languages = seen.most_common(1)[0][0]
+    return usual if usual in languages else languages[0]

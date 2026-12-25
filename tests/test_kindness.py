@@ -18,18 +18,18 @@ def judged(fake, kind, score=0.9):
 
 async def test_fine_text_never_reaches_the_large_model(fake):
     judged(fake, "fine")
-    assert await check(fake, TEXT, WORDS) == Verdict("fine", (), None) and "complete_json" not in fake.called()
+    assert await check(fake, TEXT, WORDS, "en-IN") == Verdict("fine", (), None) and "complete_json" not in fake.called()
 
 
 async def test_an_insult_is_found_with_a_kinder_wording(fake):
     judged(fake, "insult")
-    assert await check(fake, TEXT, WORDS) == Verdict("insult", (1,), "That principal mocked me")
+    assert await check(fake, TEXT, WORDS, "en-IN") == Verdict("insult", (1,), "That principal mocked me")
 
 
 @pytest.mark.parametrize("score,kind", [(0.59, "unsure"), (0.6, "swearing")])
 async def test_low_confidence_is_unsure(fake, score, kind):
     judged(fake, "swearing", score)
-    assert (await check(fake, TEXT, WORDS)).kind == kind
+    assert (await check(fake, TEXT, WORDS, "en-IN")).kind == kind
 
 
 @pytest.mark.parametrize("found", [None, "stupid", [], ["stupid"], [{}], [{"word": 5, "what": "insult", "gentler": ""}],
@@ -38,62 +38,62 @@ async def test_low_confidence_is_unsure(fake, score, kind):
 async def test_when_no_real_rough_word_is_named_it_is_unsure(fake, found):
     judged(fake, "insult")
     fake.json = {"found": found}
-    assert await check(fake, TEXT, WORDS) == Verdict("unsure", (), None)
+    assert await check(fake, TEXT, WORDS, "en-IN") == Verdict("unsure", (), None)
 
 
 async def test_who_the_person_is_is_never_beeped(fake):
     judged(fake, "insult")
     fake.json["found"].append({"word": "principal", "what": "role", "gentler": ""})
-    assert (await check(fake, TEXT, WORDS)).word_indexes == (1,)
+    assert (await check(fake, TEXT, WORDS, "en-IN")).word_indexes == (1,)
 
 
 async def test_a_rough_word_is_found_every_time_it_was_said_whatever_is_around_it(fake):
     judged(fake, "swearing")
     fake.json = rough_word("damn", "sad", "swear word")
     words = [Word(text, 0, 1) for text in "Damn, a damn long damned day".split()]
-    assert await check(fake, "", words) == Verdict("swearing", (0, 2), "sad, a sad long damned day")
+    assert await check(fake, "", words, "en-IN") == Verdict("swearing", (0, 2), "sad, a sad long damned day")
 
 
 async def test_a_rough_phrase_is_marked_only_where_it_is_whole(fake):
     judged(fake, "insult")
     fake.json = rough_word("dog of a man", "cheat")
     words = [Word(text, 0, 1) for text in "A man called him a dog of a man.".split()]
-    assert await check(fake, "", words) == Verdict("insult", (5, 6, 7, 8), "A man called him a cheat.")
+    assert await check(fake, "", words, "en-IN") == Verdict("insult", (5, 6, 7, 8), "A man called him a cheat.")
 
 
 async def test_hate_is_never_reworded(fake):
     judged(fake, "hate")
-    assert await check(fake, TEXT, WORDS) == Verdict("hate", (), None) and "complete_json" not in fake.called()
+    assert await check(fake, TEXT, WORDS, "en-IN") == Verdict("hate", (), None) and "complete_json" not in fake.called()
 
 
 async def test_private_details_are_never_put_in_other_words(fake):
     judged(fake, "details")
-    assert await check(fake, TEXT, WORDS) == Verdict("details", (1,), None)
+    assert await check(fake, TEXT, WORDS, "en-IN") == Verdict("details", (1,), None)
 
 
 @pytest.mark.parametrize("gentler", [None, 5, "stupid", "Stupid", "[REDACTED]", "[ ]", "***", "very unfair", "அநியாய", "x" * 31])
 async def test_a_useless_gentler_word_is_not_offered(fake, gentler):
     judged(fake, "insult")
     fake.json = rough_word("stupid", gentler)
-    assert await check(fake, TEXT, WORDS) == Verdict("insult", (1,), None)
+    assert await check(fake, TEXT, WORDS, "en-IN") == Verdict("insult", (1,), None)
 
 
 async def test_only_the_rough_word_changes(fake):
     judged(fake, "insult")
     fake.json = rough_word("stupid", "unfair")
-    assert (await check(fake, TEXT, WORDS)).kinder == "That unfair principal mocked me"
+    assert (await check(fake, TEXT, WORDS, "en-IN")).kinder == "That unfair principal mocked me"
 
 
 async def test_a_tamil_word_can_take_the_place_of_a_tamil_word(fake):
     judged(fake, "insult")
     fake.json = rough_word("முட்டாள்", "மோசமான")
     words = [Word(text, 0, 1) for text in "அந்த முட்டாள் பிரின்சிபால்".split()]
-    assert (await check(fake, "", words)).kinder == "அந்த மோசமான பிரின்சிபால்"
+    assert (await check(fake, "", words, "en-IN")).kinder == "அந்த மோசமான பிரின்சிபால்"
 
 
 async def test_leaving_the_word_out_must_leave_something(fake):
     judged(fake, "insult")
-    assert (await check(fake, "stupid", WORDS[1:2])).kinder is None
+    assert (await check(fake, "stupid", WORDS[1:2], "en-IN")).kinder is None
 
 
 async def test_a_failure_is_never_treated_as_fine(fake):
@@ -101,7 +101,7 @@ async def test_a_failure_is_never_treated_as_fine(fake):
         judged(fake, "insult")
         fake.fail_on = {broken}
         with pytest.raises(SarvamError):
-            await check(fake, TEXT, WORDS)
+            await check(fake, TEXT, WORDS, "en-IN")
 
 
 def test_padding_is_80ms_and_stays_inside():
@@ -190,13 +190,13 @@ async def test_when_it_names_nothing_it_is_asked_once_more(fake, monkeypatch):
         return answers.pop(0)
 
     monkeypatch.setattr(fake, "complete_json", complete_json)
-    assert (await check(fake, TEXT, WORDS)).word_indexes == (1,) and answers == []
+    assert (await check(fake, TEXT, WORDS, "en-IN")).word_indexes == (1,) and answers == []
 
 
 async def test_it_is_not_asked_again_and_again(fake):
     judged(fake, "insult")
     fake.json = {"found": []}
-    assert (await check(fake, TEXT, WORDS)).kind == "unsure" and fake.called().count("complete_json") == 2
+    assert (await check(fake, TEXT, WORDS, "en-IN")).kind == "unsure" and fake.called().count("complete_json") == 2
 
 
 @pytest.mark.parametrize("what", ["insult", "private detail"])
@@ -204,17 +204,17 @@ async def test_a_rough_word_we_cannot_place_makes_it_unsure(fake, what):
     """It may be there, spelled another way. Beeping only the other one would look finished when it isn't."""
     judged(fake, "insult")
     fake.json["found"].append({"word": "98400 00000", "what": what, "gentler": ""})
-    assert await check(fake, TEXT, WORDS) == Verdict("unsure", (), None)
+    assert await check(fake, TEXT, WORDS, "en-IN") == Verdict("unsure", (), None)
 
 
 async def test_a_private_detail_beside_an_insult_is_beeped_and_never_put_in_other_words(fake):
     judged(fake, "insult")
     fake.json["found"].append({"word": "principal", "what": "private detail", "gentler": "Kumar"})
-    assert await check(fake, TEXT, WORDS) == Verdict("insult", (1, 2), None)
+    assert await check(fake, TEXT, WORDS, "en-IN") == Verdict("insult", (1, 2), None)
 
 
 async def test_a_number_is_found_however_it_was_grouped(fake):
     judged(fake, "details")
     fake.json = rough_word("9000011111", what="private detail")
     words = [Word(text, 0, 1) for text in "Call 90000 11111 now".split()]
-    assert (await check(fake, "", words)).word_indexes == (1, 2)
+    assert (await check(fake, "", words, "en-IN")).word_indexes == (1, 2)

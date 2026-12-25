@@ -16,7 +16,7 @@ import sqlite3
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
-from naanum.config import Settings
+from naanum.config import CAPTIONED, Settings
 
 STARTS_PER_NETWORK = 30  # stories, and talks on the Try both sides page, that one network may start in a day
 
@@ -44,14 +44,15 @@ def weigh_paise(chars: int) -> float:
     return (700 + chars * 2) * 0.001 + 300 * 0.0025
 
 
-def answer_paise(chars: int, *, typed: bool) -> float:
-    """One storyteller's answer: checks (what would replace a rough word is checked too), two translations, a summary, and a computer voice if it was typed."""
-    return text_paise(chars) * (3 if typed else 2) + (judge_paise(chars) + weigh_paise(chars)) * 3 + 10
+def answer_paise(chars: int, language: str, *, typed: bool) -> float:
+    """One storyteller's answer: checks (what would replace a rough word is checked too), a summary, and a computer voice if
+    it was typed. It has two translations, or three and one more for the danger check outside our first three languages."""
+    return text_paise(chars) * ((2 if language in CAPTIONED else 4) + typed) + (judge_paise(chars) + weigh_paise(chars)) * 3 + 10
 
 
-def turn_paise(chars: int) -> float:
-    """One turn of a live talk: checks, finding rough words, and one translation."""
-    return text_paise(chars) + (judge_paise(chars) + weigh_paise(chars)) * 3 + 5
+def turn_paise(chars: int, language: str) -> float:
+    """One turn of a live talk: checks, finding rough words, and one translation, or two when the danger check needs its own."""
+    return text_paise(chars) * (1 if language in CAPTIONED else 2) + (judge_paise(chars) + weigh_paise(chars)) * 3 + 5
 
 
 def network_of(address: str | None) -> str:
