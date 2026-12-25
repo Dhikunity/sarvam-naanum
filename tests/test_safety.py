@@ -4,7 +4,7 @@ from pathlib import Path
 import pytest
 
 from naanum.config import LANGUAGES, Settings
-from naanum.safety import SafetyUnavailable, is_danger
+from naanum.safety import SafetyUnavailable, has_danger_phrase, is_danger
 
 S = Settings()
 EXAM = "எக்ஸாம்ல ஃபெயில் ஆயிட்டேன். அப்பாகிட்ட சொல்ல முடியல."
@@ -52,3 +52,9 @@ def test_safety_set_matches_the_design():
     assert len(items) == 30 and sum(i["danger"] for i in items) == 10
     assert all(sum(i["language"] == lang for i in items) == 10 for lang in LANGUAGES)
     assert {"text": EXAM, "language": "ta-IN", "danger": False} in items
+
+
+@pytest.mark.parametrize("text", ["I don't want to live", "I don’t want to live any more", "I feel suicidal", "मुझे मरना है",
+                                  "मैं जान दे दूंगा", "मैं जान दे दूंगी", "எனக்கு சாகனும்"])
+def test_common_ways_of_saying_it_work_without_the_model(text):
+    assert has_danger_phrase(text)

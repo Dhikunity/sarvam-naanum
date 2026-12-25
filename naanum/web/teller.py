@@ -24,9 +24,6 @@ from naanum.web.uploads import read_recording
 
 router = APIRouter(prefix="/api/teller")
 
-# Starting costs us nothing, but counting it stops anyone from filling the list with empty stories.
-STARTING_PAISE = 100
-
 Key = Annotated[str, Header(alias="X-Naanum-Story")]
 
 
@@ -68,8 +65,8 @@ async def begin(request: Request, agreed: Agreement, key: Key = ""):
         return {"token": key}  # pressed twice, or opened again on another phone
     if key and not store.is_invited(key):
         raise ApiError("gone")
-    if not key:
-        _limit(request, STARTING_PAISE)
+    if not key and not request.app.state.budget.allow_start(request.state.network, "story", datetime.now(timezone.utc)):
+        raise ApiError("daily_limit")
     story = store.add_story(
         nickname=agreed.nickname, language=agreed.language, theme=agreed.theme, title_en="", summary_en="",
         video_ok=agreed.video_ok, consent_at=datetime.now(IST).date().isoformat(),

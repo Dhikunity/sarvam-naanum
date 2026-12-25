@@ -141,7 +141,7 @@ def test_both_sides_uses_the_public_limit_for_everything(make, fake, conn):
     web = make(room_codes=frozenset())
     seats = both(web)
     start = spent(conn)
-    assert start > 0
+    assert start == 0  # opening one uses nobody's allowance
     web.post("/api/live/turn", headers=seat(seats["teller"]), data={"text": "ठीक है"})
     after_turn = spent(conn)
     web.post("/api/live/voice/1", headers=seat(seats["seeker"]))
@@ -152,12 +152,20 @@ def test_both_sides_uses_the_public_limit_for_everything(make, fake, conn):
 
 
 def test_nothing_is_sent_to_sarvam_once_the_limit_is_reached(make, fake):
-    web = make(daily_limit_paise=101)
+    web = make(daily_limit_paise=1)
     seats = both(web)
     for sent in ({"data": {"text": "ठीक है"}}, {"files": {"audio": ("a.wav", wav(), "audio/wav")}}):
         reply = web.post("/api/live/turn", headers=seat(seats["teller"]), **sent)
         assert reply.json()["code"] == "daily_limit" and reply.json()["show_help"]
     assert fake.calls == []
+
+
+def test_one_network_cannot_open_talks_all_day(web):
+    from naanum.budget import STARTS_PER_NETWORK
+    lobby = web.app.state.lobby
+    for _ in range(STARTS_PER_NETWORK):
+        both(web)
+        lobby._seats.clear()  # that one is over
     assert web.post("/api/live/both", json={"language": "ta-IN", "other": "hi-IN"}).status_code == 429
 
 

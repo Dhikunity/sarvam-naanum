@@ -18,6 +18,8 @@ from datetime import datetime, timedelta, timezone
 
 from naanum.config import Settings
 
+STARTS_PER_NETWORK = 30  # stories, and talks on the Try both sides page, that one network may start in a day
+
 IST = timezone(timedelta(hours=5, minutes=30))
 
 _SAFETY, _INVITED, _LIVE = _OWN = ("safety", "invited", "live")  # browser ids are 22 characters, so these can never be one
@@ -67,6 +69,7 @@ class Budget:
         self._network_day = ""
         self._networks: dict[tuple[str, str], float] = defaultdict(float)
         self._questions: dict[tuple[int, str], int] = defaultdict(int)
+        self._starts: dict[tuple[str, str], int] = defaultdict(int)
 
     def allow(self, browser_id: str, network: str, paise: float, now: datetime) -> bool:
         """Records the cost and returns True, or returns False and records nothing."""
@@ -75,8 +78,10 @@ class Budget:
                           network_limit=s.network_limit_paise, total=s.daily_limit_paise)
 
     def allow_safety(self, network: str, paise: float, now: datetime) -> bool:
-        limit = self._settings.safety_limit_paise
-        return self._take(_SAFETY, network, paise, now, own=limit, network_limit=limit / 10, total=None)
+        limit, share = self._settings.safety_limit_paise, 0.1
+        if self._settings.judge_in_english:  # each check then pays for a translation, about a hundred times the judging
+            limit, share = limit * 5, 0.2
+        return self._take(_SAFETY, network, paise, now, own=limit, network_limit=limit * share, total=None)
 
     def allow_invited(self, paise: float, now: datetime) -> bool:
         limit = self._settings.invited_limit_paise
@@ -86,6 +91,15 @@ class Budget:
         """One talk may use at most 40% of the day's allowance, so it can't stop everyone else's."""
         limit = self._settings.live_limit_paise
         return self._take(_LIVE, talk, paise, now, own=limit, network_limit=limit * 0.4, total=None)
+
+    def allow_start(self, network: str, what: str, now: datetime) -> bool:
+        """Starting costs us nothing, so it never uses up anyone's money. This stops one network from doing it all day."""
+        self._new_day(now)
+        purse = (what, self._hashed(network))
+        if self._starts[purse] >= STARTS_PER_NETWORK:
+            return False
+        self._starts[purse] += 1
+        return True
 
     def questions_today(self, network: str, story_id: int, now: datetime) -> int:
         """How many questions one network has sent this storyteller today."""
@@ -106,6 +120,7 @@ class Budget:
             self._network_day = day
             self._networks.clear()
             self._questions.clear()
+            self._starts.clear()
         return day
 
     def _take(self, account: str, network: str, paise: float, now: datetime, *,

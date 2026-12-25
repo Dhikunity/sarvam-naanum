@@ -1,8 +1,8 @@
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from naanum.budget import Budget, network_of, speech_paise, text_paise
+from naanum.budget import STARTS_PER_NETWORK, Budget, network_of, speech_paise, text_paise
 from naanum.config import Settings
 from naanum.db import connect
 
@@ -73,3 +73,12 @@ def test_live_talks_share_a_daily_limit_and_none_can_take_it_all(tmp_path):
     budget = Budget(connect(tmp_path), Settings(live_limit_paise=100))
     allowed = {talk: sum(budget.allow_live(talk, 10, NOON) for _ in range(20)) for talk in ("one", "two", "three", "four")}
     assert allowed == {"one": 4, "two": 4, "three": 2, "four": 0}
+
+
+def test_starting_costs_nobody_anything_but_one_network_cannot_go_on_all_day(budget, tmp_path):
+    for _ in range(STARTS_PER_NETWORK):
+        assert budget.allow_start("home", "story", NOON)
+    assert not budget.allow_start("home", "story", NOON)
+    assert budget.allow_start("home", "talk", NOON) and budget.allow_start("elsewhere", "story", NOON)
+    assert budget.allow("someone", "home", 40, NOON)  # the money for everyone is untouched
+    assert budget.allow_start("home", "story", NOON + timedelta(days=1))

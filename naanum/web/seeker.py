@@ -216,7 +216,8 @@ async def _worrying(request: Request, text: str, language: str) -> bool:
     state = request.app.state
     if has_danger_phrase(text):
         return True
-    cost = judge_paise(len(text)) + (text_paise(len(text)) if state.settings.judge_in_english else 0)
+    translated = state.settings.judge_in_english and language != "en-IN"
+    cost = judge_paise(len(text)) + (text_paise(len(text)) if translated else 0)
     if not state.budget.allow_safety(request.state.network, cost, datetime.now(timezone.utc)):
         raise ApiError("daily_limit")
     return await is_danger(state.client, text, language, state.settings)

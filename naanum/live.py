@@ -21,7 +21,7 @@ class Room:
         self._turn_since = now
         self._away: dict[Role, float] = {}
         self._reminded = False
-        self._dangers = 0
+        self.dangers = 0
         self._hates: Counter[Role] = Counter()
 
     def take_turn(self, role: Role, now: float) -> bool:
@@ -41,8 +41,8 @@ class Room:
             self.turn, self.checking = None, False
 
     def flag_danger(self) -> None:
-        self._dangers += 1
-        if self._dangers == 2:
+        self.dangers += 1
+        if self.dangers == 2:
             self.end("help")
 
     def flag_hate(self, role: Role) -> None:

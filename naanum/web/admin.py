@@ -157,7 +157,9 @@ async def clip_audio(request: Request, clip_id: int):
 @router.put("/api/clips/{clip_id}/captions/{language}")
 async def edit_caption(request: Request, clip_id: int, language: Language, edit: CaptionEdit):
     store, clip = _store(request), _clip(request, clip_id)
-    old = clip.captions.get(language)
+    old, story = clip.captions.get(language), _story(request, clip.story_id)
+    if language == story.language and not _may_correct_words(story) and edit.text != (old.text if old else ""):
+        raise HTTPException(409, "These are the speaker’s own words, and they have approved them. Only translations can be corrected.")
     store.set_caption(clip_id, language, Caption(edit.text, bool(old and old.softened), edit.checked))
     return {"revision": store.get(clip.story_id).revision}
 
@@ -262,6 +264,11 @@ def _still_private(story: Story) -> bool:
     return story.source != "admin" and story.status == "draft"
 
 
+def _may_correct_words(story: Story) -> bool:
+    """Until they have approved it, the administrator may correct what the computer misheard. Samples are nobody's words."""
+    return story.is_sample or (story.source == "admin" and story.status == "draft")
+
+
 def _reply_step(move) -> dict:
     try:
         move()
@@ -286,6 +293,7 @@ def _view(store: StoryStore, story: Story, answered: dict[int, Question]) -> dic
     clips = [] if _still_private(story) else store.clips(story.id)
     waiting = [held for held in store.all_waiting(story.id) if held.question_id is None]  # replies have their own list
     return {name: getattr(story, name) for name in shown} | {
+        "words_fixed": not _may_correct_words(story),
         "reach": store.reach(story.id),
         "clips": [{
             "id": clip.id, "prompt": clip.prompt, "gist": clip.gist_en, "unsure": clip.unsure,

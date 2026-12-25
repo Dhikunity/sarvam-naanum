@@ -228,7 +228,7 @@ async def test_danger_shows_help_to_both_and_delivers_nothing(lobby, fake, talk)
     _, inboxes, seats = talk
     fake.yes = 0.9
     assert await say(lobby, seats, "seeker") == {"result": "danger"}
-    assert all("help" in inbox.types() and inbox.last["turns"] == [] for inbox in inboxes.values())
+    assert all(inbox.last["help"] == 1 and inbox.last["turns"] == [] for inbox in inboxes.values())
     await say(lobby, seats, "teller")
     assert inboxes["seeker"].last["ended"] == inboxes["teller"].last["ended"] == "help"
 
@@ -589,3 +589,14 @@ async def test_their_own_voice_never_reaches_the_other_person(lobby, store, fake
     fake.scores = FINE
     await lobby.speak(seats["seeker"], wav=wav())  # the other person still speaks in their own voice
     assert lobby.audio(seats["teller"], inbox.last["turns"][-1]["id"])
+
+
+async def test_a_phone_that_was_away_still_learns_that_help_was_needed(lobby, fake, talk):
+    sessions, inboxes, seats = talk
+    assert inboxes["teller"].last["help"] == 0
+    sessions["teller"].close()
+    fake.yes = 0.9
+    await say(lobby, seats, "seeker")
+    back = Inbox()
+    lobby.join({"as": "seat", "seat": seats["teller"]}, back)
+    assert back.last["help"] == 1

@@ -306,8 +306,7 @@ class Lobby:
 
     def _stop(self, talk: Talk, role: Role, stopped: Stopped) -> dict:
         if stopped.reason == "danger":
-            talk.room.flag_danger()
-            self._tell(talk, {"type": "help"})
+            talk.room.flag_danger()  # the state tells both pages, even one that is away and comes back
         if stopped.reason == "hate":
             talk.room.flag_hate(role)
         self._close_if_ended(talk)
@@ -462,6 +461,7 @@ class Lobby:
             } for turn in talk.turns],
             "returned": _returned_view(talk.returned[role][0]) if role in talk.returned else None,
             "ended": room.ended,
+            "help": room.dangers,  # how many times someone may have needed real help
         }
 
 

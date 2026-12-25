@@ -5,6 +5,7 @@ The app reads the proxy header itself, using PROXY_HOPS, so uvicorn must not cha
 """
 
 import asyncio
+import logging
 import re
 import secrets
 import sqlite3
@@ -113,8 +114,11 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
 async def clear_old_recordings(stories: StoryStore, questions: QuestionStore) -> None:
     """Nobody's unfinished recording is kept for more than about a day, and no unanswered question for more than a month."""
     while True:
-        stories.clear_unfinished(datetime.now(timezone.utc))
-        questions.clear_old(datetime.now(timezone.utc))
+        for clear in (stories.clear_unfinished, questions.clear_old):
+            try:
+                clear(datetime.now(timezone.utc))
+            except Exception:  # one failure must not stop everything after it from being cleared
+                logging.getLogger("naanum").exception("Clearing old recordings failed")
         await asyncio.sleep(60 * 60)
 
 

@@ -29,6 +29,7 @@ Naanum works in Tamil, Hindi and English. It was built for the Sarvam Year-End H
 - **The speaker chooses.** The Kind Filter points out words that may hurt someone or give away private details. The
   speaker then chooses a beep, kinder words or a new recording.
 - **Two approvals.** A story or reply is public only after the storyteller and then the administrator approve that exact version.
+  After that, only translations can be corrected, never the speaker's own words.
 - **Honest labels.** Samples, computer voices, beeps, softened words and automatic translations are always marked.
 - **Little is kept.** What listeners say while looking for a story isn't stored. A question is stored only if they
   choose to send it. Nothing said in a live talk is stored.

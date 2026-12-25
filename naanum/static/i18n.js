@@ -359,6 +359,11 @@ export const STRINGS = {
     'hi-IN': 'नानुम में अभी सिर्फ़ तमिल, हिंदी और अंग्रेज़ी हैं।',
     'en-IN': 'Naanum only understands Tamil, Hindi and English for now.',
   },
+  error_saved_today: {
+    'ta-IN': 'இது வரைக்கும் சொன்ன பதில்கள் பத்திரமா இருக்கு. இப்பவே பகிரலாம், இல்ல நாளைக்கு வந்து இன்னும் சேர்க்கலாம்.',
+    'hi-IN': 'अब तक के आपके जवाब सुरक्षित हैं। आप इन्हें अभी साझा कर सकते हैं, या कल आकर और जोड़ सकते हैं।',
+    'en-IN': 'Your answers so far are safely saved. You can share them now, or come back tomorrow to add more.',
+  },
   error_daily_limit: {
     'ta-IN': 'இன்னிக்கு இருந்த அளவு முடிஞ்சிடுச்சு. முதல் பக்கத்துல இருக்கிற கதைகள இன்னும் கேக்கலாம்.',
     'hi-IN': 'आज की सीमा पूरी हो गई है। पहले पेज की कहानियाँ आप अब भी सुन सकते हैं।',

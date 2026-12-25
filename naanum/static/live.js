@@ -13,6 +13,7 @@ const now = {
   state: null,       // the latest from the server: everything there is to show
   connected: false, sending: false, recording: false,
   ends: 0,           // when the ten minutes are over, by this phone's clock
+  helped: 0,         // how many times the help screen has been shown because of something said
   over: !seat, end: 'over', reported: false, warned: false,
 };
 
@@ -29,7 +30,6 @@ const connection = seat ? connect({ as: 'seat', seat }, {
   onMessage(message) {
     now.connected = true;
     if (message.type === 'state') return update(message);
-    if (message.type === 'help') return needHelp(true);
     if (message.type === 'reminder') { now.warned = true; return draw(); }
     if (message.type === 'moved') return finish('moved');
     if (message.type === 'refused') return finish('over');
@@ -40,10 +40,13 @@ function update(state) {
   const before = now.state?.turns.length ?? 0;
   now.state = state;
   now.ends = Date.now() + state.left * 1000;
-  if (state.ended) return finish(state.ended);
+  const needed = state.help > now.helped; // also true for a phone that was away when it was said
+  now.helped = state.help;
+  if (state.ended) { finish(state.ended); return needed ? needHelp(true) : undefined; }
   // They began at the same moment and were first, so this recording can't be sent.
   if (theirTurn() && now.recording) speaker.cancel();
   if (now.screen === null) go('talk');
+  if (needed) needHelp(true);
   draw();
   if (state.turns.length === before && !state.returned) return;
   const newest = state.turns.at(-1);
@@ -96,8 +99,9 @@ async function send(path, options) {
   }
   now.sending = false;
   if (['delivered', 'danger'].includes(result)) speaker.clear();
+  if (result === 'danger') needHelp(true); // the state says so too, but may not arrive on a poor connection
   if (['hate', 'their_turn', 'silent', 'language', 'unavailable'].includes(result)) {
-    now.problem = { code: result, show_help: result === 'unavailable' };
+    now.problem = { code: result, show_help: ['unavailable', 'language'].includes(result) };
   }
   draw();
 }

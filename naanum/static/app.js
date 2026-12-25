@@ -33,7 +33,7 @@ const post = (path, body) => call(path, { method: 'POST', headers: { 'Content-Ty
 /** Runs one request at a time. Shows what is happening, then either the result or a plain reason. */
 async function work(busy, ask, use) {
   const mine = ++request;
-  audio.pause();
+  hush();
   now.busy = busy; now.problem = null;
   draw();
   let result, problem = null;
@@ -48,13 +48,18 @@ function leave() { // stop caring about anything still on its way
   request += 1;
   now.busy = now.problem = null;
   stopAsking();
-  speakers.forEach((speaker) => speaker.cancel());
+  hush();
+}
+
+function hush() { // nothing plays, and no microphone stays on behind another screen
   audio.pause();
+  speakers.forEach((speaker) => speaker.cancel());
 }
 
 // ---------- moving between screens
 
 function go(screen, { remember = true } = {}) {
+  speakers.forEach((speaker) => speaker.cancel());
   if (screen !== now.screen && remember) history.pushState({ screen }, '');
   now.screen = screen;
   draw();

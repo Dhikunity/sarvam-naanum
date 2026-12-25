@@ -7,8 +7,8 @@ from pathlib import Path
 
 LANGUAGES = ("ta-IN", "hi-IN", "en-IN")
 
-# Provisional: Bulbul's default voice, until the day-one listening test.
-VOICES = {language: "shubh_enhi_ads" for language in LANGUAGES}
+# Sarvam names voices <name>_<language>_<style>. Chosen by style, and still to be listened to.
+VOICES = {"ta-IN": "meenakshi_ta_narration", "hi-IN": "shilpa_hi_narration", "en-IN": "shubh_en_narration_gentle"}
 
 DANGER_THRESHOLD = 0.3
 KINDNESS_CONFIDENCE = 0.6

@@ -365,12 +365,6 @@ def test_a_language_naanum_does_not_know_is_refused(api, fake, token):
     assert record(api, token).json()["result"] == "added"
 
 
-def test_visitors_cannot_start_endless_stories(api, store):
-    codes = [start(api).status_code for _ in range(12)]
-    assert codes[0] == 200 and codes[-1] == 429
-    assert start(api, store.invite()).status_code == 200
-
-
 def test_a_replaced_answer_leaves_nothing_in_the_description(api, fake, store, conn, token):
     fake.json["gist"] = "They named Suresh."
     record(api, token)
@@ -381,3 +375,13 @@ def test_a_replaced_answer_leaves_nothing_in_the_description(api, fake, store, c
     approve(api, token)
     [story] = store.all()
     assert story.title_en == "Someone mocked them." and "Suresh" not in story.summary_en
+
+
+def test_visitors_cannot_start_endless_stories_and_use_nobodys_allowance(api, conn, store):
+    from naanum.budget import STARTS_PER_NETWORK
+    for _ in range(STARTS_PER_NETWORK):
+        api.cookies.clear()
+        assert start(api).status_code == 200
+    assert start(api).json()["code"] == "daily_limit"
+    assert conn.execute("SELECT COUNT(*) FROM spending").fetchone()[0] == 0
+    assert start(api, store.invite()).status_code == 200  # invited people always get in

@@ -38,7 +38,8 @@ def test_huge_upload_is_refused(api, fake):
 @pytest.mark.parametrize("language", ["mr-IN", None])
 def test_other_language_is_refused(api, fake, language):
     fake.language = language
-    assert hear(api).json()["code"] == "language"
+    answer = hear(api).json()
+    assert answer["code"] == "language" and answer["show_help"]  # nobody could check what they said
 
 
 def test_seeker_audio_is_not_kept(api, settings):
@@ -222,3 +223,22 @@ def test_a_beeped_clip_says_so(api, store, story):
     assert api.get(f"/api/clips/{store.clips(story.id)[0].id}?lang=en-IN").json()["beeped"] is True
     plain = add(store, transcript="nothing beeped")
     assert api.get(f"/api/clips/{store.clips(plain.id)[0].id}?lang=en-IN").json()["beeped"] is False
+
+
+def judging_in_english(settings, fake, conn):
+    given = Settings(data_dir=settings.data_dir, judge_in_english=True)
+    return TestClient(create_app(given, fake, conn), base_url="https://testserver")
+
+
+def test_judging_in_english_leaves_room_for_the_longest_messages(settings, fake, conn):
+    with judging_in_english(settings, fake, conn) as client:
+        for _ in range(8):
+            client.cookies.clear()
+            answer = client.post("/api/share", json={"text": "அ" * 500, "language": "ta-IN"})
+            assert answer.status_code == 200, answer.json()
+
+
+def test_english_needs_no_translation_so_it_costs_no_more_to_check(settings, fake, conn):
+    with judging_in_english(settings, fake, conn) as client:
+        client.post("/api/share", json={"text": "x" * 500, "language": "en-IN"})
+    assert conn.execute("SELECT paise FROM spending WHERE browser_id = 'safety'").fetchone()[0] < 1

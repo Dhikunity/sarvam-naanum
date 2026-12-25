@@ -433,7 +433,8 @@ function draw() {
   $('help-back').disabled = false;
   $('get-help').hidden = now.screen === 'help';
   $('busy').textContent = now.busy ? say(now.busy) : '';
-  drawProblem(now.problem, now.language);
+  const saved = now.problem?.code === 'daily_limit' && now.story?.status === 'draft' && now.story.clips.length > 0;
+  drawProblem(saved ? { ...now.problem, code: 'saved_today' } : now.problem, now.language);
   $('problem-retry').hidden = now.screen !== null; // only when the story could not be opened at all
   speaker.draw();
   sounds.draw();

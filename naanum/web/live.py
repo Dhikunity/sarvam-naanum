@@ -23,7 +23,6 @@ from naanum.web.uploads import read_recording
 
 router = APIRouter(prefix="/api/live")
 
-STARTING_PAISE = 100  # costs us nothing, but stops anyone from opening talks all day
 PING_EVERY = 5  # the page answers each one. Its own timers stop when a phone sleeps or a tab is hidden.
 MAX_MESSAGE = 2000
 LAST = {"refused", "moved", "declined", "seat", "unavailable", "dropped"}  # nothing follows these
@@ -72,7 +71,8 @@ async def available(request: Request, room: Room):
 async def both(request: Request, languages: Languages):
     if not _lobby(request).is_on:
         raise ApiError("not_available")
-    _spend(request, STARTING_PAISE)
+    if not request.app.state.budget.allow_start(request.state.network, "talk", datetime.now(timezone.utc)):
+        raise ApiError("daily_limit")
     with _plainly():
         return _lobby(request).open_both(languages.language, languages.other)
 

@@ -253,6 +253,10 @@ function drawCaption(story, card, clip, language) {
   const caption = clip.captions[language];
   form.querySelector('span').textContent = LANGUAGES[language] + (language === story.language ? ', as spoken' : '') + (caption?.softened ? ', softened' : '');
   box.lang = language; box.value = caption?.text ?? ''; checked.checked = caption?.checked ?? false;
+  if (language === story.language && story.words_fixed) {
+    box.readOnly = true;
+    form.querySelector('span').textContent += '. These are their own words, so they can’t be changed';
+  }
   form.addEventListener('input', () => form.classList.add('unsaved'));
   form.addEventListener('submit', (event) => {
     event.preventDefault();

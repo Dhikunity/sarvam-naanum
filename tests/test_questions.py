@@ -466,3 +466,24 @@ def test_room_for_a_network_comes_back_the_next_day(web, story):
     assert budget.questions_today("a network", story.id, now) == PER_NETWORK
     assert budget.questions_today("another", story.id, now) == 0
     assert budget.questions_today("a network", story.id, now + timedelta(days=1)) == 0
+
+
+async def test_one_failure_does_not_stop_the_hourly_cleaning(monkeypatch):
+    from naanum.web import app
+    cleaned = []
+
+    class Broken:
+        def clear_unfinished(self, now):
+            raise OSError("disk")
+
+    class Questions:
+        def clear_old(self, now):
+            cleaned.append(now)
+
+    real = asyncio.sleep
+    monkeypatch.setattr(app.asyncio, "sleep", lambda seconds: real(0))
+    cleaning = asyncio.create_task(app.clear_old_recordings(Broken(), Questions()))
+    for _ in range(5):
+        await real(0)
+    assert len(cleaned) >= 2 and not cleaning.done()
+    cleaning.cancel()

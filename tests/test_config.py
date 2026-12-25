@@ -31,3 +31,8 @@ def test_blank_admin_password_means_no_admin_access():
 
 def test_proxy_hops_must_be_chosen_not_assumed():
     assert Settings.from_env({}).proxy_hops is None and Settings.from_env({"PROXY_HOPS": "0"}).proxy_hops == 0
+
+
+def test_each_voice_is_made_for_its_language():
+    """Sarvam names voices <name>_<language>_<style>."""
+    assert all(voice.split("_")[1] == language[:2] for language, voice in VOICES.items())

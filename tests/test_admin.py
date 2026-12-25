@@ -384,3 +384,16 @@ def test_replacing_a_recording_or_caption_asks_the_administrator_to_check_their_
     assert only(admin)["description_old"] is False
     admin.put(CAPTIONS.format(store.clips(story_id)[0].id, "en-IN"), json={"text": "x", "checked": True})
     assert only(admin)["description_old"] is True
+
+
+@pytest.mark.parametrize("source,published,allowed", [("invited", True, False), ("visitor", True, False), ("admin", True, False), ("admin", False, True)])
+def test_a_speakers_own_words_never_change_once_they_have_approved_them(admin, store, source, published, allowed):
+    s = add(store, language="ta-IN", published=published, source=source)
+    clip = store.clips(s.id)[0]
+    mine = clip.captions["ta-IN"].text
+    edited = admin.put(CAPTIONS.format(clip.id, "ta-IN"), json={"text": "வேற வார்த்தை", "checked": True})
+    assert edited.status_code == (200 if allowed else 409)
+    assert (store.clip(clip.id).captions["ta-IN"].text == mine) is not allowed
+    # Ticking them as checked, and correcting a translation, are still possible.
+    assert admin.put(CAPTIONS.format(clip.id, "ta-IN"), json={"text": store.clip(clip.id).captions["ta-IN"].text, "checked": True}).status_code == 200
+    assert admin.put(CAPTIONS.format(clip.id, "en-IN"), json={"text": "Me too.", "checked": True}).status_code == 200
