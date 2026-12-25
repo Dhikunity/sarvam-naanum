@@ -45,7 +45,15 @@ async def choose(request: Request, held: Waiting, choice: Choice) -> dict:
     prepared = Prepared.from_json(held.prepared)
     if choice not in prepared.choices:
         raise HTTPException(409, "That choice isn't possible for this recording.")
-    await _finish(request, held.story_id, held.prompt, held.wav, prepared, choice, waiting_id=held.id)
+    # Finishing costs money, so pressing again while it is under way does nothing. One worker, so memory is enough.
+    finishing = request.app.state.finishing
+    if held.id in finishing:
+        raise ApiError("changed")
+    finishing.add(held.id)
+    try:
+        await _finish(request, held.story_id, held.prompt, held.wav, prepared, choice, waiting_id=held.id)
+    finally:
+        finishing.discard(held.id)
     return {"result": "added"}
 
 

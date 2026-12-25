@@ -1,5 +1,7 @@
+import asyncio
 from datetime import datetime, timedelta, timezone
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -309,3 +311,38 @@ def test_the_page_opens(api):
     reply = api.get("/tell")
     assert reply.status_code == 200 and "text/html" in reply.headers["content-type"]
     assert "media-src 'self' blob:" in reply.headers["content-security-policy"]
+
+
+async def test_the_same_choice_sent_many_times_is_only_paid_for_once(api, fake, token, monkeypatch):
+    rough(fake)
+    record(api, token)
+    [waiting] = look(api, token).json()["waiting"]
+    translate, started, may_finish = fake.translate, asyncio.Event(), asyncio.Event()
+
+    async def held_up(*args):
+        started.set()
+        await may_finish.wait()
+        return await translate(*args)
+
+    monkeypatch.setattr(fake, "translate", held_up)
+    fake.calls.clear()
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(api.app), base_url="https://testserver", timeout=5) as client:
+        def press():
+            return client.post(f"/api/teller/waiting/{waiting['id']}/choice", headers=key(token), json={"choice": "beep"})
+
+        first = asyncio.create_task(press())
+        await started.wait()
+        assert [(await asyncio.wait_for(press(), 5)).status_code for _ in range(3)] == [409] * 3
+        may_finish.set()
+        assert (await first).status_code == 200
+    assert fake.called().count("translate") == 2 and len(look(api, token).json()["clips"]) == 1
+
+
+def test_a_choice_can_be_tried_again_after_a_failure(api, fake, token):
+    rough(fake)
+    record(api, token)
+    [waiting] = look(api, token).json()["waiting"]
+    fake.fail_on = {"translate"}
+    assert choose(api, token, waiting, "beep").status_code == 503
+    fake.fail_on = set()
+    assert choose(api, token, waiting, "beep").status_code == 200

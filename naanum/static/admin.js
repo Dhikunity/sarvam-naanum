@@ -1,6 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const LANGUAGES = { 'ta-IN': 'Tamil', 'hi-IN': 'Hindi', 'en-IN': 'English' };
-const THEMES = { exam: 'exam', job: 'job', money: 'money' };
+const THEMES = { exam: 'exam', job: 'job', money: 'money', other: 'something else' };
 const STATUS = {
   draft: 'Waiting for the storyteller’s approval', review: 'Approved by the storyteller, waiting for you',
   published: 'On the public site', declined: 'Declined',
@@ -76,7 +76,7 @@ async function reload(old, id) {
 function drawStory(story) {
   const card = make('story');
   const unsaved = () => card.querySelector('.caption.unsaved');
-  card.querySelector('h2').textContent = `${story.nickname}: ${story.title_en}`;
+  card.querySelector('h2').textContent = [story.nickname, story.title_en].filter(Boolean).join(': ');
   card.querySelector('.facts').textContent = [
     STATUS[story.status], `${LANGUAGES[story.language]}, ${THEMES[story.theme]}`,
     story.is_sample ? 'Sample' : `Agreed on ${story.consent_at}, ${story.video_ok ? 'video allowed' : 'not for the video'}`,
@@ -84,7 +84,13 @@ function drawStory(story) {
   ].join('. ') + '.';
   card.querySelector('.warning').hidden = !story.flagged;
 
-  const open = story.status === 'draft' || story.status === 'review';
+  const own = story.source !== 'admin'; // they have a private link and do everything but publish
+  const open = !own && (story.status === 'draft' || story.status === 'review');
+  const theirs = own && (story.status === 'draft' ? 'They’re still working on this with their private link. You can hear it once they share it.'
+    : story.choosing ? 'They’re changing an answer right now. You can publish once they have finished.' : null);
+  card.querySelector('.theirs').hidden = !theirs;
+  card.querySelector('.theirs').textContent = theirs ?? '';
+  drawAbout(story, card, unsaved);
   card.querySelector('.clips').append(...Object.entries(prompts).map(([number, question]) => {
     const clip = story.clips.find((one) => one.prompt === Number(number));
     const waiting = story.waiting.find((one) => one.prompt === Number(number));
@@ -96,7 +102,7 @@ function drawStory(story) {
     act(control, doing, async () => { await send('POST', `/stories/${story.id}/${path}`, body()); await reload(card, story.id); }, done);
   };
   const steps = card.querySelector(':scope > .steps'); // not the choices inside a clip
-  if (story.status === 'draft' && story.clips.some((clip) => clip.prompt === 1)) {
+  if (!own && story.status === 'draft' && story.clips.some((clip) => clip.prompt === 1)) {
     const heard = tick('The storyteller has heard these exact clips and agreed to them');
     const approve = button('Record their approval', 'main', step('approve', () => ({ revision: story.revision }), 'Saving…', 'Approval recorded.'));
     approve.disabled = true;
@@ -107,7 +113,7 @@ function drawStory(story) {
     const help = tick('Show the help link beside this story', { checked: story.flagged, disabled: story.flagged });
     steps.append(
       help.label,
-      button('Publish', 'main', step('publish', () => ({ revision: story.revision, show_help: help.box.checked }), 'Publishing…', `${story.nickname} is on the public site.`)),
+      button('Publish', 'main', story.choosing ? () => tell('They’re still changing an answer.', true) : step('publish', () => ({ revision: story.revision, show_help: help.box.checked }), 'Publishing…', `${story.nickname} is on the public site.`)),
       button('Decline', '', step('decline', () => ({}), 'Saving…', 'Declined.')),
     );
   }
@@ -118,6 +124,18 @@ function drawStory(story) {
   return card;
 }
 
+function drawAbout(story, card, unsaved) {
+  const about = card.querySelector('.about'), form = about.querySelector('form');
+  about.hidden = story.is_sample || !story.title_en;
+  for (const name of ['theme', 'title_en', 'summary_en']) form.elements[name].value = story[name];
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (unsaved()) return tell('Save your caption changes first.', true);
+    const words = Object.fromEntries(new FormData(form));
+    act(form.querySelector('button'), 'Saving…', async () => { await send('PUT', `/stories/${story.id}`, words); await reload(card, story.id); }, 'Saved.');
+  });
+}
+
 function drawClip(story, card, number, question, clip, open, unsaved, waiting) {
   const part = make('clip');
   part.querySelector('h3').textContent = `${number}. ${question}`;
@@ -125,7 +143,8 @@ function drawClip(story, card, number, question, clip, open, unsaved, waiting) {
   if (waiting) part.querySelector('h3').after(drawWaiting(story, card, waiting, unsaved));
   if (clip) {
     part.querySelector('audio').src = clip.audio;
-    part.querySelector('.gist').textContent = `Used for matching: ${clip.gist}`;
+    part.querySelector('.unsure').hidden = !clip.unsure;
+    part.querySelector('.gist').textContent = `${clip.computer_voice && !story.is_sample ? 'They typed this, so a computer voice reads it. ' : ''}Used for matching: ${clip.gist}`;
     part.querySelector('.captions').append(...Object.keys(LANGUAGES).map((language) => drawCaption(story, card, clip, language)));
   }
   const upload = part.querySelector('.upload'), file = upload.querySelector('input');
@@ -230,3 +249,13 @@ $('load-samples').addEventListener('click', (event) => act(event.target, 'Creati
 addEventListener('beforeunload', (event) => { if (document.querySelector('.caption.unsaved')) event.preventDefault(); });
 
 load().catch((error) => tell(error.message, true));
+
+$('invite').addEventListener('click', () => act($('invite'), 'Making a link…', async () => {
+  const { path } = await call('/invites', { method: 'POST' });
+  $('invite-link').value = location.origin + path;
+  $('invited').hidden = false;
+}, 'The link is ready. Send it to one person.'));
+$('copy-invite').addEventListener('click', async () => {
+  $('invite-link').select();
+  try { await navigator.clipboard.writeText($('invite-link').value); tell('Link copied.'); } catch { tell('Press copy on your keyboard. The link is selected.'); }
+});

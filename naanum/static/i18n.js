@@ -379,6 +379,416 @@ export const STRINGS = {
     'hi-IN': 'माइक तैयार है। अब दबाकर बोलिए।',
     'en-IN': 'The microphone is ready. Hold the button and speak.',
   },
+  leave_story: {
+    'ta-IN': 'அடுத்து வர்றவங்களுக்காக உங்க கதையையும் சொல்லுங்க',
+    'hi-IN': 'अगले इंसान के लिए अपनी कहानी भी सुनाइए',
+    'en-IN': 'Leave your story for the next person',
+  },
+  left_out: {
+    'ta-IN': 'சில வார்த்தைகள் விடப்பட்டிருக்கு',
+    'hi-IN': 'कुछ शब्द हटा दिए गए हैं',
+    'en-IN': 'Some words were left out',
+  },
+  tell_title: {
+    'ta-IN': 'உங்க கதை இன்னொருத்தருக்கு துணையா இருக்கும்',
+    'hi-IN': 'आपकी कहानी किसी का सहारा बन सकती है',
+    'en-IN': 'Your story can keep someone company',
+  },
+  tell_lead: {
+    'ta-IN': 'ஆறு சின்ன கேள்விகள். ஒவ்வொண்ணுக்கும் 28 நொடி வரை பேசலாம். முதல் கேள்வி மட்டும் கட்டாயம்.',
+    'hi-IN': 'छह छोटे सवाल। हर जवाब 28 सेकंड तक। सिर्फ़ पहला सवाल ज़रूरी है।',
+    'en-IN': 'Six short questions, up to 28 seconds each. Only the first one is needed.',
+  },
+  tell_name: {
+    'ta-IN': 'உங்கள எப்படி கூப்பிடணும்?',
+    'hi-IN': 'आपको किस नाम से पुकारें?',
+    'en-IN': 'What should we call you?',
+  },
+  tell_name_hint: {
+    'ta-IN': 'உண்மையான பேர் வேண்டாம். ஒரு புனைப்பேர் போதும்.',
+    'hi-IN': 'असली नाम नहीं, कोई भी उपनाम चुनिए।',
+    'en-IN': 'Pick a nickname, not your real name.',
+  },
+  tell_language: {
+    'ta-IN': 'எந்த மொழியில பேசுவீங்க?',
+    'hi-IN': 'आप किस भाषा में बोलेंगे?',
+    'en-IN': 'Which language will you speak?',
+  },
+  tell_theme: {
+    'ta-IN': 'எத பத்தின கதை?',
+    'hi-IN': 'कहानी किस बारे में है?',
+    'en-IN': 'What is it about?',
+  },
+  theme_exam: {
+    'ta-IN': 'பரீட்சை',
+    'hi-IN': 'परीक्षा',
+    'en-IN': 'An exam',
+  },
+  theme_job: {
+    'ta-IN': 'வேலை',
+    'hi-IN': 'नौकरी',
+    'en-IN': 'A job',
+  },
+  theme_money: {
+    'ta-IN': 'பணம்',
+    'hi-IN': 'पैसे',
+    'en-IN': 'Money',
+  },
+  theme_other: {
+    'ta-IN': 'வேற ஏதோ',
+    'hi-IN': 'कुछ और',
+    'en-IN': 'Something else',
+  },
+  know_title: {
+    'ta-IN': 'ஆரம்பிக்கிறதுக்கு முன்னாடி',
+    'hi-IN': 'शुरू करने से पहले',
+    'en-IN': 'Before you start',
+  },
+  know_public: {
+    'ta-IN': 'பொதுவான இணையதளத்துல, முன்பின் தெரியாதவங்க உங்க கதைய கேப்பாங்க.',
+    'hi-IN': 'आपकी कहानी एक सार्वजनिक वेबसाइट पर अनजान लोग सुनेंगे।',
+    'en-IN': 'Strangers will hear your story on a public website.',
+  },
+  know_voice: {
+    'ta-IN': 'உங்களுக்கு தெரிஞ்சவங்க உங்க குரல அடையாளம் கண்டுபிடிக்கலாம்.',
+    'hi-IN': 'आपको जानने वाले लोग आपकी आवाज़ पहचान सकते हैं।',
+    'en-IN': 'People who know you may recognise your voice.',
+  },
+  know_sarvam: {
+    'ta-IN': 'உங்க பதிவ எழுத்தா மாத்தவும் மொழிபெயர்க்கவும் Sarvam சேவைய பயன்படுத்துறோம்.',
+    'hi-IN': 'आपकी रिकॉर्डिंग को लिखने और अनुवाद करने के लिए Sarvam की सेवा इस्तेमाल होती है।',
+    'en-IN': 'Sarvam’s service processes your recording to write it down and translate it.',
+  },
+  know_remove: {
+    'ta-IN': 'உங்க தனிப்பட்ட லிங்க் மூலமா எப்ப வேணாலும் கதைய நீக்கலாம்.',
+    'hi-IN': 'अपने निजी लिंक से आप कहानी कभी भी हटा सकते हैं।',
+    'en-IN': 'You can remove your story at any time with your private link.',
+  },
+  agree_adult: {
+    'ta-IN': 'எனக்கு 18 வயசு முடிஞ்சிடுச்சு.',
+    'hi-IN': 'मेरी उम्र 18 साल या उससे ज़्यादा है।',
+    'en-IN': 'I am 18 or over.',
+  },
+  agree_story: {
+    'ta-IN': 'மேல இருக்கிறத படிச்சேன். என் கதைய பகிர சம்மதம்.',
+    'hi-IN': 'मैंने ऊपर लिखी बातें पढ़ ली हैं और कहानी साझा करने के लिए सहमति है।',
+    'en-IN': 'I’ve read this and agree to share my story.',
+  },
+  agree_video: {
+    'ta-IN': 'எங்க ஹேக்கத்தான் வீடியோவுலயும் பயன்படுத்தலாம். (கட்டாயம் இல்ல)',
+    'hi-IN': 'इसे हमारे हैकाथॉन वीडियो में भी दिखाया जा सकता है। (ज़रूरी नहीं)',
+    'en-IN': 'It may also appear in our hackathon video. (Optional)',
+  },
+  tell_start: {
+    'ta-IN': 'ஆரம்பிக்கலாம்',
+    'hi-IN': 'शुरू करें',
+    'en-IN': 'Start',
+  },
+  count: {
+    'ta-IN': '{total} கேள்வில {number}',
+    'hi-IN': '{total} में से {number}',
+    'en-IN': '{number} of {total}',
+  },
+  prompt_1: {
+    'ta-IN': 'என்ன நடந்துச்சு?',
+    'hi-IN': 'क्या हुआ था?',
+    'en-IN': 'What happened?',
+  },
+  prompt_2: {
+    'ta-IN': 'முதல்ல யார்கிட்ட சொன்னீங்க, எப்படி சொன்னீங்க?',
+    'hi-IN': 'सबसे पहले किसे बताया, और कैसे?',
+    'en-IN': 'Who did you tell first, and how?',
+  },
+  prompt_3: {
+    'ta-IN': 'ரொம்ப கஷ்டமான நாள் எது?',
+    'hi-IN': 'सबसे मुश्किल दिन कौन सा था?',
+    'en-IN': 'What was the hardest day?',
+  },
+  prompt_4: {
+    'ta-IN': 'எது உதவியா இருந்துச்சு?',
+    'hi-IN': 'किस बात से मदद मिली?',
+    'en-IN': 'What helped?',
+  },
+  prompt_5: {
+    'ta-IN': 'அப்புறம் என்ன மாறுச்சு?',
+    'hi-IN': 'उसके बाद क्या बदला?',
+    'en-IN': 'What changed afterwards?',
+  },
+  prompt_6: {
+    'ta-IN': 'இப்போ இத கடந்து போறவங்களுக்கு என்ன சொல்வீங்க?',
+    'hi-IN': 'जो अभी इससे गुज़र रहा है, उससे क्या कहेंगे?',
+    'en-IN': 'What would you say to someone going through it now?',
+  },
+  first_needed: {
+    'ta-IN': 'பேர், போன் நம்பர், வேலை பாக்குற இடம் சொல்ல வேண்டாம்.',
+    'hi-IN': 'नाम, फ़ोन नंबर या काम की जगह मत बताइए।',
+    'en-IN': 'Please leave out names, phone numbers and workplaces.',
+  },
+  next_question: {
+    'ta-IN': 'அடுத்த கேள்வி',
+    'hi-IN': 'अगला सवाल',
+    'en-IN': 'Next question',
+  },
+  record_again: {
+    'ta-IN': 'மறுபடி சொல்றேன்',
+    'hi-IN': 'फिर से बताएँ',
+    'en-IN': 'Answer again',
+  },
+  skip: {
+    'ta-IN': 'இத விட்டுடலாம்',
+    'hi-IN': 'यह सवाल छोड़ें',
+    'en-IN': 'Skip this one',
+  },
+  see_all: {
+    'ta-IN': 'என் முழு கதைய பாக்குறேன்',
+    'hi-IN': 'मेरी पूरी कहानी देखें',
+    'en-IN': 'See my whole story',
+  },
+  other_languages: {
+    'ta-IN': 'மத்த மொழிகள்ல பாக்க',
+    'hi-IN': 'बाकी भाषाओं में देखें',
+    'en-IN': 'See it in the other languages',
+  },
+  choose_hurt: {
+    'ta-IN': 'ஒரு வார்த்தை யாரையாவது காயப்படுத்தலாம்',
+    'hi-IN': 'एक शब्द किसी को चोट पहुँचा सकता है',
+    'en-IN': 'One word may hurt someone',
+  },
+  choose_hurt_why: {
+    'ta-IN': 'உங்க உணர்வு அப்படியே இருக்கும். அந்த வார்த்தைய மட்டும் என்ன பண்ணலாம்னு நீங்களே முடிவு பண்ணுங்க.',
+    'hi-IN': 'आपकी भावना वैसी ही रहेगी। सिर्फ़ उस शब्द का क्या करना है, यह आप तय करें।',
+    'en-IN': 'Your feeling stays as it is. You decide what happens to that word.',
+  },
+  choose_details: {
+    'ta-IN': 'இதுல தனிப்பட்ட தகவல் இருக்கு',
+    'hi-IN': 'इसमें निजी जानकारी है',
+    'en-IN': 'This gives away private details',
+  },
+  choose_details_why: {
+    'ta-IN': 'பேர், நம்பர், இடம் மூலமா யாரையாவது அடையாளம் கண்டுபிடிக்கலாம்.',
+    'hi-IN': 'नाम, नंबर या जगह से किसी की पहचान हो सकती है।',
+    'en-IN': 'A name, number or place could show who someone is.',
+  },
+  choose_cannot: {
+    'ta-IN': 'இந்த வார்த்தைய மட்டும் எடுக்க முடியல. அது இல்லாம மறுபடி சொல்லுங்க.',
+    'hi-IN': 'सिर्फ़ इस शब्द को हटाना नहीं हो पाया। इसके बिना फिर से बताइए।',
+    'en-IN': 'We couldn’t take out just that word. Please answer again without it.',
+  },
+  as_recorded: {
+    'ta-IN': 'நீங்க சொன்னது',
+    'hi-IN': 'जैसा आपने कहा',
+    'en-IN': 'As you said it',
+  },
+  with_beep: {
+    'ta-IN': 'பீப் போட்டது',
+    'hi-IN': 'बीप के साथ',
+    'en-IN': 'With the beep',
+  },
+  your_choice: {
+    'ta-IN': 'நீங்க சொல்லாம எதுவும் மாறாது.',
+    'hi-IN': 'आपके चुने बिना कुछ नहीं बदलेगा।',
+    'en-IN': 'Nothing changes unless you choose it.',
+  },
+  beep_it: {
+    'ta-IN': 'பீப் போடுங்க',
+    'hi-IN': 'बीप लगाएँ',
+    'en-IN': 'Beep it',
+  },
+  leave_out: {
+    'ta-IN': 'அந்த வார்த்தைய விட்டுடுங்க',
+    'hi-IN': 'उस शब्द को हटा दें',
+    'en-IN': 'Leave the word out',
+  },
+  use_kinder: {
+    'ta-IN': 'மென்மையான வார்த்தைகள்ல காட்டுங்க:',
+    'hi-IN': 'नरम शब्दों में दिखाएँ:',
+    'en-IN': 'Show kinder words instead:',
+  },
+  choose_now: {
+    'ta-IN': 'ஒரு வார்த்தைய பத்தி முடிவு பண்ணணும்',
+    'hi-IN': 'एक शब्द के बारे में तय करना है',
+    'en-IN': 'Decide about a word',
+  },
+  add_answer: {
+    'ta-IN': 'இதுக்கும் பதில் சொல்றேன்',
+    'hi-IN': 'इसका जवाब भी दें',
+    'en-IN': 'Answer this too',
+  },
+  captions_note: {
+    'ta-IN': 'எழுத்து கம்ப்யூட்டர் எழுதினது, தப்பு இருக்கலாம். உங்க வார்த்தைகள் தப்பா இருந்தா மறுபடி சொல்லுங்க.',
+    'hi-IN': 'लिखे हुए शब्द कंप्यूटर ने बनाए हैं, ग़लती हो सकती है। आपके शब्द ग़लत हों तो फिर से बताइए।',
+    'en-IN': 'A computer wrote the captions, so there may be mistakes. If your own words are wrong, answer again.',
+  },
+  story_draft: {
+    'ta-IN': 'ஒரு தடவ கேட்டுப் பாருங்க',
+    'hi-IN': 'एक बार सुन लीजिए',
+    'en-IN': 'Listen to it once',
+  },
+  story_draft_note: {
+    'ta-IN': 'இது சரின்னு தோணினா மட்டும் பகிருங்க. நீங்க பகிர்ற வரைக்கும் இத வேற யாரும் கேக்க முடியாது.',
+    'hi-IN': 'ठीक लगे तभी साझा करें। जब तक आप साझा नहीं करते, इसे कोई और नहीं सुन सकता।',
+    'en-IN': 'Share it only if it feels right. Until you do, nobody else can listen to it.',
+  },
+  story_review: {
+    'ta-IN': 'நன்றி. உங்க கதை வந்து சேர்ந்துடுச்சு.',
+    'hi-IN': 'शुक्रिया। आपकी कहानी मिल गई है।',
+    'en-IN': 'Thank you. We have your story.',
+  },
+  story_review_note: {
+    'ta-IN': 'நாங்க ஒரு தடவ கேட்டுட்டு வெளியிடுவோம். இப்போ ஏதாவது மாத்தினா, மறுபடி பகிரணும்.',
+    'hi-IN': 'हम एक बार सुनकर इसे प्रकाशित करेंगे। अभी कुछ बदला तो फिर से साझा करना होगा।',
+    'en-IN': 'We’ll listen once before it goes out. If you change an answer now, you’ll need to share it again.',
+  },
+  story_declined: {
+    'ta-IN': 'இந்த கதைய வெளியிட முடியல',
+    'hi-IN': 'यह कहानी प्रकाशित नहीं हो पाई',
+    'en-IN': 'We couldn’t publish this story',
+  },
+  story_declined_note: {
+    'ta-IN': 'இத வேற யாரும் கேக்க முடியாது. வேணும்னா கீழ நீக்கிடலாம்.',
+    'hi-IN': 'इसे कोई और नहीं सुन सकता। चाहें तो नीचे से हटा सकते हैं।',
+    'en-IN': 'Nobody else can listen to it. You can remove it below.',
+  },
+  out_now: {
+    'ta-IN': 'உங்க கதை இப்போ வெளிய இருக்கு',
+    'hi-IN': 'आपकी कहानी अब सबके लिए है',
+    'en-IN': 'Your story is out there now',
+  },
+  out_note: {
+    'ta-IN': 'எத்தன பேர் கேட்டாங்கன்னு இங்க பாக்கலாம்.',
+    'hi-IN': 'कितने लोगों ने सुनी, यह यहाँ दिखेगा।',
+    'en-IN': 'Come back here to see how many people it reaches.',
+  },
+  reached_one: {
+    'ta-IN': 'உங்க கதை {count} நபர்கிட்ட போய் சேர்ந்திருக்கு',
+    'hi-IN': 'आपकी कहानी {count} इंसान तक पहुँची',
+    'en-IN': 'Your story reached {count} person',
+  },
+  reached_many: {
+    'ta-IN': 'உங்க கதை {count} பேர்கிட்ட போய் சேர்ந்திருக்கு',
+    'hi-IN': 'आपकी कहानी {count} लोगों तक पहुँची',
+    'en-IN': 'Your story reached {count} people',
+  },
+  reached_note: {
+    'ta-IN': 'அவங்க தனியா இல்லன்னு சொன்னதுக்கு நன்றி.',
+    'hi-IN': 'उन्हें अकेला न छोड़ने के लिए शुक्रिया।',
+    'en-IN': 'Thank you for keeping them company.',
+  },
+  approve: {
+    'ta-IN': 'என் கதைய பகிருங்க',
+    'hi-IN': 'मेरी कहानी साझा करें',
+    'en-IN': 'Share my story',
+  },
+  approve_first: {
+    'ta-IN': 'முதல் கேள்விக்கு பதில் சொன்ன அப்புறம் பகிரலாம்.',
+    'hi-IN': 'पहले सवाल का जवाब देने के बाद साझा कर सकते हैं।',
+    'en-IN': 'You can share it once the first question is answered.',
+  },
+  approve_choose: {
+    'ta-IN': 'முதல்ல அந்த வார்த்தைய பத்தி முடிவு பண்ணுங்க.',
+    'hi-IN': 'पहले उस शब्द के बारे में तय कर लें।',
+    'en-IN': 'Please decide about the marked word first.',
+  },
+  link_title: {
+    'ta-IN': 'இந்த லிங்க பத்திரமா வெச்சுக்கோங்க',
+    'hi-IN': 'यह लिंक सँभालकर रखें',
+    'en-IN': 'Keep this link',
+  },
+  link_note: {
+    'ta-IN': 'கதைய மாத்தவும் நீக்கவும் இந்த லிங்க் வேணும். வேற யாருக்கும் அனுப்ப வேண்டாம்.',
+    'hi-IN': 'कहानी बदलने या हटाने के लिए यही लिंक चाहिए। इसे किसी और को न भेजें।',
+    'en-IN': 'You need it to change or remove your story. Don’t send it to anyone else.',
+  },
+  link_copy: {
+    'ta-IN': 'லிங்க காப்பி பண்ணு',
+    'hi-IN': 'लिंक कॉपी करें',
+    'en-IN': 'Copy my link',
+  },
+  link_copied: {
+    'ta-IN': 'காப்பி ஆயிடுச்சு. உங்களுக்கே அனுப்பி வெச்சுக்கோங்க.',
+    'hi-IN': 'कॉपी हो गया। इसे ख़ुद को भेजकर रख लें।',
+    'en-IN': 'Copied. Send it to yourself so you don’t lose it.',
+  },
+  remove: {
+    'ta-IN': 'என் கதைய நீக்கணும்',
+    'hi-IN': 'मेरी कहानी हटाएँ',
+    'en-IN': 'Remove my story',
+  },
+  remove_sure: {
+    'ta-IN': 'உங்க கதை, பதிவுகள் எல்லாம் நிரந்தரமா நீக்கப்படும். திரும்ப கொண்டுவர முடியாது. நீக்கலாமா?',
+    'hi-IN': 'आपकी कहानी और सारी रिकॉर्डिंग हमेशा के लिए हट जाएँगी। इन्हें वापस नहीं लाया जा सकता। हटा दें?',
+    'en-IN': 'Your story and all its recordings will be removed for good. This can’t be undone. Remove it?',
+  },
+  removed: {
+    'ta-IN': 'உங்க கதை நீக்கப்பட்டுடுச்சு',
+    'hi-IN': 'आपकी कहानी हटा दी गई है',
+    'en-IN': 'Your story has been removed',
+  },
+  removed_note: {
+    'ta-IN': 'பதிவுகள், எழுத்து எல்லாம் எங்ககிட்ட இருந்து நீக்கப்பட்டுடுச்சு.',
+    'hi-IN': 'रिकॉर्डिंग और लिखे हुए शब्द, सब हमारे यहाँ से हट गए हैं।',
+    'en-IN': 'The recordings and captions are gone from Naanum.',
+  },
+  gone_note: {
+    'ta-IN': 'லிங்க் முழுசா இருக்கான்னு பாருங்க. பழைய அழைப்பா இருந்தா, அனுப்பினவங்ககிட்ட புது லிங்க் கேளுங்க.',
+    'hi-IN': 'देखिए कि लिंक पूरा है या नहीं। पुराना न्योता हो तो भेजने वाले से नया लिंक माँगिए।',
+    'en-IN': 'Check that you have the whole link. If it’s an old invitation, ask the person who sent it for a new one.',
+  },
+  to_listening: {
+    'ta-IN': 'கதைகள கேக்கலாம்',
+    'hi-IN': 'कहानियाँ सुनें',
+    'en-IN': 'Listen to stories',
+  },
+  help_kept: {
+    'ta-IN': 'நீங்க சொன்னது பத்திரமா இருக்கு. தயாரா இருக்கும்போது தொடரலாம்.',
+    'hi-IN': 'आपने जो कहा वह सुरक्षित है। जब ठीक लगे तब आगे बढ़ें।',
+    'en-IN': 'What you said is safe. You can carry on when you’re ready.',
+  },
+  try_again: {
+    'ta-IN': 'மறுபடி முயற்சி பண்ணு',
+    'hi-IN': 'फिर कोशिश करें',
+    'en-IN': 'Try again',
+  },
+  opening: {
+    'ta-IN': 'திறக்குது',
+    'hi-IN': 'खुल रहा है',
+    'en-IN': 'Opening',
+  },
+  checking: {
+    'ta-IN': 'கேட்டு எழுதிட்டு இருக்கோம். கொஞ்ச நேரம் ஆகலாம்',
+    'hi-IN': 'सुनकर लिख रहे हैं। थोड़ा समय लग सकता है',
+    'en-IN': 'Listening and writing it down. This can take a little while',
+  },
+  making: {
+    'ta-IN': 'தயார் பண்ணிட்டு இருக்கோம்',
+    'hi-IN': 'तैयार कर रहे हैं',
+    'en-IN': 'Getting it ready',
+  },
+  sending: {
+    'ta-IN': 'அனுப்பிட்டு இருக்கோம்',
+    'hi-IN': 'भेज रहे हैं',
+    'en-IN': 'Sending',
+  },
+  removing: {
+    'ta-IN': 'நீக்கிட்டு இருக்கோம்',
+    'hi-IN': 'हटा रहे हैं',
+    'en-IN': 'Removing',
+  },
+  error_refused: {
+    'ta-IN': 'இத சேர்க்க முடியல, வெச்சுக்கவும் இல்ல. இது யாரையாவது தாக்குற மாதிரியோ மிரட்டுற மாதிரியோ இருக்கு. வேற மாதிரி சொல்லிப் பாருங்க.',
+    'hi-IN': 'यह जोड़ा नहीं गया और रखा भी नहीं गया। इसमें किसी पर हमला या धमकी लगती है। किसी और तरह से बताकर देखिए।',
+    'en-IN': 'We couldn’t add this and haven’t kept it. It seems to attack or threaten someone. Try saying it another way.',
+  },
+  error_closed: {
+    'ta-IN': 'இந்த கதைய இனி மாத்த முடியாது.',
+    'hi-IN': 'यह कहानी अब बदली नहीं जा सकती।',
+    'en-IN': 'This story can no longer be changed.',
+  },
+  error_changed: {
+    'ta-IN': 'ஏதோ மாறியிருக்கு, இல்ல விடுபட்டிருக்கு. கதைய இன்னொரு தடவ பாருங்க.',
+    'hi-IN': 'कुछ बदल गया है या छूट गया है। कहानी एक बार फिर देख लीजिए।',
+    'en-IN': 'Something is missing or has changed. Please look at your story again.',
+  },
 };
 
 export function t(key, language, blanks = {}) {

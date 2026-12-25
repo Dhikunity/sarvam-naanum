@@ -1,5 +1,5 @@
-import { LANGUAGES, languageOf, t } from './i18n.js';
-import { createRecorder } from './recorder.js';
+import { languageOf, t } from './i18n.js';
+import { call, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
 const PLAY = 'M7 4.5v15l12.5-7.5z', PAUSE = 'M6 4.5h4.5v15H6zM13.5 4.5H18v15h-4.5z';
@@ -17,31 +17,11 @@ const now = {
 };
 let request = 0; // answers to anything the person has moved on from are dropped
 
-function firstLanguage() {
-  try {
-    const kept = localStorage.getItem('language');
-    if (LANGUAGES.includes(kept)) return kept;
-  } catch { /* storage can be switched off */ }
-  const spoken = (navigator.languages ?? []).map((name) => name.slice(0, 2));
-  return LANGUAGES.find((name) => name.startsWith(spoken.find((s) => ['ta', 'hi', 'en'].includes(s)) ?? 'en'));
-}
-
 const say = (key, blanks) => t(key, now.language, blanks);
 const short = (language) => language.slice(0, 2);
 
 // ---------- talking to the server
 
-async function call(path, options) {
-  let reply, body = null;
-  try {
-    reply = await fetch(`/api${path}`, options);
-    if (reply.status !== 204) body = await reply.json();
-  } catch {
-    throw { code: 'unavailable', show_help: true };
-  }
-  if (!reply.ok) throw body?.code && body.code !== 'invalid' ? body : { code: 'unavailable', show_help: true };
-  return body;
-}
 const post = (path, body) => call(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
 
 /** Runs one request at a time. Shows what is happening, then either the result or a plain reason. */
@@ -152,7 +132,7 @@ function needHelp(again = null) {
 
 function setLanguage(language) {
   now.language = language;
-  try { localStorage.setItem('language', language); } catch { /* storage can be switched off */ }
+  keepLanguage(language);
   draw();
 }
 
@@ -167,61 +147,23 @@ async function refreshCaption() {
   draw();
 }
 
-// ---------- the button to hold, and the box to type in
+// ---------- the buttons to hold, and the boxes to type in
 
-function createSpeaker(holder, { label, send }) {
-  holder.append($('speaker').content.cloneNode(true));
-  const part = (name) => holder.querySelector(name);
-  const mic = part('.mic'), form = part('.typing'), box = part('textarea');
-  let state = { phase: 'idle' }, typing = false;
-  const recorder = createRecorder({
-    button: mic, maxSeconds: 28,
-    onState: (next) => { state = next; if (next.phase === 'starting') { audio.pause(); now.problem = null; } draw(); },
-    onDone: (blob) => hear(blob, send),
-    onError: (code) => { now.problem = { code }; if (code !== 'mic_ready') typing = true; draw(); },
-  });
-  part('.swap').addEventListener('click', () => {
-    typing = !typing;
-    recorder.cancel();
-    draw();
-    (typing ? box : mic).focus();
-  });
-  const submit = () => {
-    const text = box.value.trim();
-    if (!text || now.busy) return box.focus();
-    send(typed(text), true);
-  };
-  form.addEventListener('submit', (event) => { event.preventDefault(); submit(); });
-  box.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); submit(); }
-  });
-  return {
-    cancel: () => recorder.cancel(),
-    clear: () => { box.value = ''; },
-    draw() {
-      const recording = state.phase === 'recording';
-      mic.dataset.phase = state.phase;
-      mic.disabled = Boolean(now.busy);
-      part('.mic-text').textContent = recording ? say('speak_now') : state.phase === 'starting' ? say('starting') : say('hold_to_speak');
-      part('.mic-left').textContent = recording ? say('seconds_left', { count: state.left }) : '';
-      part('.mic-hint').textContent = !recording ? say('mic_hint') : state.mode === 'tap' ? say('tap_to_stop') : say('let_go');
-      part('.voice').hidden = typing;
-      form.hidden = !typing;
-      box.setAttribute('aria-label', label());
-      part('.typing .main').disabled = Boolean(now.busy);
-      part('.swap').textContent = typing ? say('speak_instead') : say('type_instead');
-    },
-  };
-}
+const speakerFor = (holder, label, send) => createSpeaker(holder, {
+  say, label, draw,
+  busy: () => Boolean(now.busy),
+  onStart: () => { audio.pause(); now.problem = null; },
+  onBlob: (blob) => hear(blob, send),
+  onText: (text) => send(typed(text), true),
+  onError: (code) => { now.problem = { code }; draw(); },
+});
 
 const speakers = [];
 speakers.push(
-  createSpeaker($('home-speaker'), {
-    label: () => say('ask'),
-    // Spoken words are shown first, because the computer may have misheard. Typed words are already theirs.
-    send: (message, sure) => { if (sure) return share(message); now.message = message; editing(false); go('said'); },
-  }),
-  createSpeaker($('ask-speaker'), { label: () => say('your_question'), send: (message) => askPerson(message) }),
+  // Spoken words are shown first, because the computer may have misheard. Typed words are already theirs.
+  speakerFor($('home-speaker'), () => say('ask'),
+    (message, sure) => { if (sure) return share(message); now.message = message; editing(false); go('said'); }),
+  speakerFor($('ask-speaker'), () => say('your_question'), (message) => askPerson(message)),
 );
 
 function editing(on) {
@@ -269,11 +211,8 @@ audio.addEventListener('error', () => {
 // ---------- drawing
 
 function draw() {
-  document.documentElement.lang = now.language;
-  $('language').value = now.language;
+  drawTexts(now.language);
   $('language').disabled = Boolean(now.busy); // an answer on its way is in the language it was asked in
-  for (const part of document.querySelectorAll('[data-t]')) part.textContent = t(part.dataset.t, now.language);
-  for (const part of document.querySelectorAll('[data-t-label]')) part.setAttribute('aria-label', t(part.dataset.tLabel, now.language));
   for (const section of document.querySelectorAll('[data-screen]')) {
     section.hidden = section.dataset.screen !== now.screen;
     if (!section.hidden) document.body.dataset.sky = section.dataset.sky;
@@ -283,11 +222,7 @@ function draw() {
   $('get-help').hidden = now.screen === 'help';
 
   $('busy').textContent = now.busy ? say(now.busy, { name: now.story?.nickname }) : '';
-  $('problem').hidden = !now.problem;
-  if (now.problem) {
-    $('problem-text').textContent = t(`error_${now.problem.code}`, now.language);
-    $('problem-help').hidden = !now.problem.show_help;
-  }
+  drawProblem(now.problem, now.language);
   speakers.forEach((speaker) => speaker.draw());
 
   if (now.message) { $('said-words').textContent = now.message.text; $('said-words').lang = now.message.language; }
@@ -316,11 +251,11 @@ function drawStory() {
   if (!clip) return;
   if ($('wave').dataset.clip !== String(clip.id)) { drawWave(); $('wave').dataset.clip = clip.id; }
   drawProgress();
-  text('voice-note', story.computer_voice && (story.is_sample ? say('computer_voice') : say('computer_voice_real')));
+  text('voice-note', clip.computer_voice && (story.is_sample ? say('computer_voice') : say('computer_voice_real')));
   text('caption', clip.caption?.text ?? say('no_caption'));
   const translated = clip.caption && now.language !== story.language;
   text('caption-notes', clip.caption && [
-    translated && clip.caption.automatic && say('automatic'), clip.beeped && say('beeped'), clip.caption.softened && say('softened'),
+    translated && clip.caption.automatic && say('automatic'), clip.beeped && (clip.computer_voice ? say('left_out') : say('beeped')), clip.caption.softened && say('softened'),
   ].filter(Boolean).join('. '));
   const canShow = clip.original && now.language !== story.language;
   text('show-original', canShow && (now.showOriginal ? say('hide_original') : say(`show_${short(story.language)}`)));
@@ -329,6 +264,7 @@ function drawStory() {
   if (clip.original) { $('original').textContent = clip.original.text; $('original').lang = clip.original.language; }
   $('feeling').hidden = !(now.thanks || (now.played && !now.felt));
   $('feeling-answers').hidden = now.thanks;
+  $('tell-too').hidden = !now.thanks;
   if (now.thanks) $('feeling-text').textContent = say('feeling_thanks');
 }
 

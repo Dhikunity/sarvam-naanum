@@ -18,8 +18,9 @@ test('every text exists in all three languages, with the same blanks', () => {
 
 test('every text the pages ask for exists', () => {
   const used = [
-    ...read('index.html').matchAll(/data-t(?:-label)?="(\w+)"/g),
-    ...read('app.js').matchAll(/\bsay\('(\w+)'/g),
+    ...['index.html', 'teller.html'].flatMap((page) => [...read(page).matchAll(/data-t(?:-label)?="(\w+)"/g)]),
+    ...['app.js', 'page.js', 'teller.js'].flatMap((code) => [...read(code).matchAll(/\bsay\('(\w+)'/g)]),
+    ...read('teller.js').matchAll(/\bwork\('(\w+)'/g),
   ].map((found) => found[1]);
   assert.ok(used.length > 20);
   for (const key of used) assert.ok(STRINGS[key], key);
@@ -30,6 +31,13 @@ test('every reason the server gives has a text', () => {
   const codes = [...reasons.matchAll(/^ {4}"(\w+)": \(/gm)].map((found) => found[1]);
   assert.ok(codes.length >= 6);
   for (const code of codes) assert.ok(STRINGS[`error_${code}`], code);
+});
+
+test('the storyteller sees the same six questions the server knows', () => {
+  const server = readFileSync(new URL('../naanum/publishing.py', import.meta.url), 'utf8');
+  const asked = [...server.matchAll(/^ {4}(\d): "(.+)",$/gm)].map(([, number, text]) => [STRINGS[`prompt_${number}`]['en-IN'], text]);
+  assert.equal(asked.length, 6);
+  for (const [shown, known] of asked) assert.equal(shown, known);
 });
 
 test('blanks are filled in, even when a name looks like a pattern', () => {

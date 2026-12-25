@@ -16,8 +16,18 @@
   </header>
   <p id="message" role="status"></p>
 
+  <section class="inviting">
+    <button class="main" id="invite">Invite a storyteller</button>
+    <p>Makes a private link for one person. They record, approve and remove their own story with it.</p>
+    <div id="invited" hidden>
+      <label>Send this to one person only. It’s shown once, and works for 14 days until they start.
+        <input id="invite-link" readonly></label>
+      <button id="copy-invite">Copy the link</button>
+    </div>
+  </section>
+
   <details id="adding">
-    <summary>Add a story</summary>
+    <summary>Add a story from recordings someone sent you</summary>
     <form id="new-story">
       <label>Nickname, never their real name <input name="nickname" required maxlength="200" autocomplete="off"></label>
       <label>Language they speak
@@ -27,11 +37,11 @@
       </label>
       <label>Theme
         <select name="theme" required>
-          <option value="exam">Exam</option><option value="job">Job</option><option value="money">Money</option>
+          <option value="exam">Exam</option><option value="job">Job</option><option value="money">Money</option><option value="other">Something else</option>
         </select>
       </label>
       <label>Title in English, used to find the story <input name="title_en" required maxlength="200" placeholder="Failed an exam and hid it for eleven days"></label>
-      <label>One-line summary in English, used to find the story <input name="summary_en" required maxlength="200"></label>
+      <label>One-line summary in English, used to find the story <input name="summary_en" required maxlength="600"></label>
       <fieldset>
         <legend>What they agreed to</legend>
         <label class="tick"><input type="checkbox" name="consent" required> They are 18 or over. They know strangers will hear this on a public website, that Sarvam’s service processes the recording, that people may recognise their voice, and that they can ask for it to be removed at any time.</label>
@@ -56,6 +66,18 @@
     <h2></h2>
     <p class="facts"></p>
     <p class="warning" hidden>The safety check was triggered by this story. If you publish it, the help link is shown beside it.</p>
+    <p class="theirs" hidden></p>
+    <details class="about" hidden>
+      <summary>How this story is found</summary>
+      <form>
+        <label>Theme
+          <select name="theme"><option value="exam">Exam</option><option value="job">Job</option><option value="money">Money</option><option value="other">Something else</option></select>
+        </label>
+        <label>Title in English <input name="title_en" required maxlength="200"></label>
+        <label>Summary in English <textarea name="summary_en" rows="3" required maxlength="600"></textarea></label>
+        <button>Save</button>
+      </form>
+    </details>
     <div class="clips"></div>
     <div class="steps"></div>
   </article>
@@ -66,6 +88,7 @@
     <h3></h3>
     <div class="recorded">
       <audio controls preload="none"></audio>
+      <p class="unsure" hidden>The Kind Filter wasn’t sure about this one. Please listen closely before you publish it.</p>
       <p class="gist"></p>
       <div class="captions"></div>
     </div>

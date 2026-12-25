@@ -48,6 +48,7 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
     app.state.stories = StoryStore(conn, settings.data_dir)
     app.state.budget = Budget(conn, settings)
     app.state.samples_lock = asyncio.Lock()
+    app.state.finishing = set()  # waiting answers being turned into clips right now
     app.include_router(seeker.router)
     app.include_router(teller.router)
     app.include_router(admin.router)

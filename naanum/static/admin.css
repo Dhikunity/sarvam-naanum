@@ -24,6 +24,13 @@ summary { font-size: 1.2rem; font-weight: 600; cursor: pointer; }
 #new-story { display: grid; gap: 1rem; max-width: 40rem; margin-top: 1rem; }
 fieldset { display: grid; gap: .8rem; border: 1.5px solid var(--line); border-radius: .5rem; padding: 1rem; }
 .warning { padding: .6rem .8rem; border: 1.5px solid var(--alert); border-radius: .5rem; color: var(--alert); font-weight: 600; }
+.unsure, .theirs { padding: .6rem .8rem; border: 1.5px solid var(--me); border-radius: .5rem; }
+.inviting { display: grid; gap: .6rem; justify-items: start; margin-top: 1.5rem; }
+#invited { display: grid; gap: .6rem; width: 100%; max-width: 40rem; justify-items: start; }
+#invited label { width: 100%; }
+.about form { display: grid; gap: .8rem; max-width: 40rem; margin-top: .8rem; justify-items: start; }
+.about label { width: 100%; }
+.about summary { font-size: 1rem; }
 .clip { padding: 1rem 0; border-top: 1px solid var(--line); }
 .clip audio { width: 100%; max-width: 26rem; }
 .waiting { display: grid; gap: .7rem; margin: .5rem 0 1rem; padding: 1rem; border: 2px solid var(--me); border-radius: .6rem; }
