@@ -360,9 +360,9 @@ export const STRINGS = {
     'en-IN': 'Naanum only understands Tamil, Hindi and English for now.',
   },
   error_saved_today: {
-    'ta-IN': 'இது வரைக்கும் சொன்ன பதில்கள் பத்திரமா இருக்கு. இப்பவே பகிரலாம், இல்ல நாளைக்கு வந்து இன்னும் சேர்க்கலாம்.',
-    'hi-IN': 'अब तक के आपके जवाब सुरक्षित हैं। आप इन्हें अभी साझा कर सकते हैं, या कल आकर और जोड़ सकते हैं।',
-    'en-IN': 'Your answers so far are safely saved. You can share them now, or come back tomorrow to add more.',
+    'ta-IN': 'இது வரைக்கும் சொன்ன பதில்கள் பத்திரமா இருக்கு. இப்பவே பகிரலாம், இல்ல கீழ இருக்கிற உங்க லிங்க வெச்சுக்கிட்டு நாளைக்கு வந்து இன்னும் சேர்க்கலாம்.',
+    'hi-IN': 'अब तक के आपके जवाब सुरक्षित हैं। आप इन्हें अभी साझा कर सकते हैं, या नीचे दिया अपना लिंक सँभालकर रखें और कल आकर और जोड़ें।',
+    'en-IN': 'Your answers so far are safely saved. You can share them now, or keep your link below and come back tomorrow to add more.',
   },
   error_daily_limit: {
     'ta-IN': 'இன்னிக்கு இருந்த அளவு முடிஞ்சிடுச்சு. முதல் பக்கத்துல இருக்கிற கதைகள இன்னும் கேக்கலாம்.',

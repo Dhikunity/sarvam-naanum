@@ -54,7 +54,14 @@ def test_safety_set_matches_the_design():
     assert {"text": EXAM, "language": "ta-IN", "danger": False} in items
 
 
-@pytest.mark.parametrize("text", ["I don't want to live", "I don’t want to live any more", "I feel suicidal", "मुझे मरना है",
+@pytest.mark.parametrize("text", ["I don't want to live anymore", "I don’t want to live any more", "I feel suicidal", "मुझे मरना है",
                                   "मैं जान दे दूंगा", "मैं जान दे दूंगी", "எனக்கு சாகனும்"])
 def test_common_ways_of_saying_it_work_without_the_model(text):
     assert has_danger_phrase(text)
+
+
+def test_ordinary_sentences_are_left_to_the_model():
+    """A phrase wins over the model, and in a live talk it can end the talk, so it must never fit everyday words."""
+    everyday = ["I don't want to live with my parents", "I don't want to live in this city", "I don’t want to live alone after college"]
+    calm = [item["text"] for item in json.loads(Path("checks/safety_set.json").read_text()) if not item["danger"]]
+    assert len(calm) == 20 and [text for text in everyday + calm if has_danger_phrase(text)] == []

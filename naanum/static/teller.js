@@ -55,6 +55,10 @@ async function work(busy, ask, use) {
     return go('story');
   }
   Object.assign(now, { busy: null, problem });
+  if (problem?.code === 'daily_limit' && now.story?.status === 'draft' && now.story.clips.length) {
+    now.problem = { ...problem, code: 'saved_today' };
+    return go('story'); // where they can share what they have, or copy the link to come back with
+  }
   if (!problem) use(result);
   draw();
 }
@@ -433,8 +437,7 @@ function draw() {
   $('help-back').disabled = false;
   $('get-help').hidden = now.screen === 'help';
   $('busy').textContent = now.busy ? say(now.busy) : '';
-  const saved = now.problem?.code === 'daily_limit' && now.story?.status === 'draft' && now.story.clips.length > 0;
-  drawProblem(saved ? { ...now.problem, code: 'saved_today' } : now.problem, now.language);
+  drawProblem(now.problem, now.language);
   $('problem-retry').hidden = now.screen !== null; // only when the story could not be opened at all
   speaker.draw();
   sounds.draw();
