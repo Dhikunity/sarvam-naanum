@@ -107,11 +107,14 @@ def without(words: Sequence[Word], indexes: Collection[int]) -> str:
     return " ".join(word.text for i, word in enumerate(words) if i not in indexes)
 
 
-def choices(verdict: Verdict, words: Sequence[Word], length: float) -> tuple[Choice, ...]:
-    """What the speaker may choose. Recording again is always possible, so it isn't listed."""
+def choices(verdict: Verdict, words: Sequence[Word], length: float | None) -> tuple[Choice, ...]:
+    """What the speaker may choose. Recording again is always possible, so it isn't listed.
+
+    Typed words have no length. Nothing has been said yet, so any word can still be left out.
+    """
     if verdict.kind in ("fine", "unsure"):
         return ("keep",)  # an administrator listens to every story, and decides when the filter is unsure
-    if verdict.kind == "hate" or not beep_spans(words, verdict.word_indexes, length):
+    if verdict.kind == "hate" or (length is not None and not beep_spans(words, verdict.word_indexes, length)):
         return ()
     offered: list[Choice] = []
     if without(words, verdict.word_indexes):

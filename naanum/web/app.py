@@ -22,7 +22,7 @@ from naanum.config import Settings
 from naanum.db import connect
 from naanum.sarvam import Sarvam
 from naanum.stories import StoryStore
-from naanum.web import admin, seeker
+from naanum.web import admin, seeker, teller
 from naanum.web.errors import ApiError
 from naanum.web.limits import BodyLimit, visitor_address
 
@@ -32,7 +32,9 @@ STATIC = Path(__file__).parent.parent / "static"
 
 # Pages load nothing from other companies, so nobody else learns that someone opened Naanum.
 _HEADERS = {
-    "Content-Security-Policy": "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; object-src 'none'",
+    "Content-Security-Policy": "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; object-src 'none'; "
+                               # A storyteller's own recordings are fetched with their private key, then played from memory.
+                               "media-src 'self' blob:",
     "Permissions-Policy": "microphone=(self), camera=(), geolocation=()",
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
@@ -47,12 +49,17 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
     app.state.budget = Budget(conn, settings)
     app.state.samples_lock = asyncio.Lock()
     app.include_router(seeker.router)
+    app.include_router(teller.router)
     app.include_router(admin.router)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
     @app.get("/")
     async def home():
         return FileResponse(STATIC / "index.html")
+
+    @app.get("/tell")
+    async def tell():
+        return FileResponse(STATIC / "teller.html")
 
     @app.exception_handler(ApiError)
     async def plain_error(_: Request, error: ApiError):
@@ -73,7 +80,7 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
         request.state.network = network_of(visitor_address(connected, forwarded, settings.proxy_hops or 0))
         reply = await call_next(request)
         reply.headers.update(_HEADERS)
-        reply.headers.setdefault("Cache-Control", "no-store" if request.url.path.startswith("/admin") else "no-cache")
+        reply.headers.setdefault("Cache-Control", "no-store" if request.url.path.startswith(("/admin", "/api/teller")) else "no-cache")
         if not known:
             reply.set_cookie(BROWSER_COOKIE, request.state.browser_id, max_age=60 * 60 * 24 * 90,
                              httponly=True, secure=True, samesite="lax")
@@ -86,7 +93,7 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
 async def clear_old_recordings(stories: StoryStore) -> None:
     """Nobody's unfinished recording is kept for more than about a day."""
     while True:
-        stories.clear_waiting(datetime.now(timezone.utc))
+        stories.clear_unfinished(datetime.now(timezone.utc))
         await asyncio.sleep(60 * 60)
 
 

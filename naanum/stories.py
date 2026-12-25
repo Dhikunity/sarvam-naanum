@@ -9,6 +9,9 @@ from typing import Literal
 
 Status = Literal["draft", "review", "published", "declined"]
 Feeling = Literal["yes", "little", "no"]
+Source = Literal["admin", "invited", "visitor"]  # who made the story
+
+INVITE_DAYS = 14
 
 
 class NotApproved(Exception):
@@ -31,11 +34,13 @@ class Clip:
     transcript: str
     gist_en: str
     captions: dict[str, Caption]
+    computer_voice: bool = False
+    unsure: bool = False
 
 
 @dataclass(frozen=True)
 class Waiting:
-    """A recording the speaker still has to choose about. Only they and the administrator can hear it."""
+    """An answer the speaker still has to choose about. Typed answers have no sound."""
     id: int
     story_id: int
     prompt: int
@@ -53,16 +58,17 @@ class Story:
     summary_en: str
     status: Status
     is_sample: bool
-    computer_voice: bool
     show_help: bool
     flagged: bool
     video_ok: bool
     consent_at: str | None
     token: str = field(repr=False)
     revision: int = 0  # approvals name the revision that was heard, so later changes are never approved unseen
+    source: Source = "admin"
+    created: str = ""
 
 
-_FLAGS = ("is_sample", "computer_voice", "show_help", "flagged", "video_ok")
+_FLAGS = ("is_sample", "show_help", "flagged", "video_ok")
 
 
 def _story(row: sqlite3.Row | None) -> Story | None:
@@ -78,19 +84,39 @@ class StoryStore:
         self._audio.mkdir(parents=True, exist_ok=True)
 
     def add_story(self, *, nickname: str, language: str, theme: str, title_en: str, summary_en: str,
-                  is_sample: bool = False, computer_voice: bool = False, video_ok: bool = False,
-                  consent_at: str | None = None) -> Story:
+                  is_sample: bool = False, video_ok: bool = False, consent_at: str | None = None,
+                  source: Source = "admin", token: str | None = None) -> Story:
+        """Uses up the invitation if `token` is one, so the same private link keeps working."""
+        token = token or secrets.token_urlsafe(32)
         with self._conn:
             added = self._conn.execute(
-                "INSERT INTO story (nickname, language, theme, title_en, summary_en, is_sample, computer_voice,"
-                " video_ok, consent_at, token) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (nickname, language, theme, title_en, summary_en, is_sample, computer_voice, video_ok,
-                 consent_at, secrets.token_urlsafe(32)),
+                "INSERT INTO story (nickname, language, theme, title_en, summary_en, is_sample,"
+                " video_ok, consent_at, token, source, created) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (nickname, language, theme, title_en, summary_en, is_sample, video_ok,
+                 consent_at, token, source, datetime.now(timezone.utc).isoformat()),
             )
+            self._conn.execute("DELETE FROM invite WHERE token = ?", (token,))
         return self.get(added.lastrowid)
 
+    def invite(self) -> str:
+        """Makes a private link for someone who will tell their story."""
+        token = secrets.token_urlsafe(32)
+        with self._conn:
+            self._conn.execute("INSERT INTO invite VALUES (?, ?)", (token, datetime.now(timezone.utc).isoformat()))
+        return token
+
+    def is_invited(self, token: str) -> bool:
+        oldest = (datetime.now(timezone.utc) - timedelta(days=INVITE_DAYS)).isoformat()
+        return self._conn.execute("SELECT 1 FROM invite WHERE token = ? AND made > ?", (token, oldest)).fetchone() is not None
+
+    def describe(self, story_id: int, *, theme: str, title_en: str, summary_en: str) -> None:
+        """Changes how the story is found. Nobody hears or reads this, so approvals still stand."""
+        with self._conn:
+            self._conn.execute("UPDATE story SET theme = ?, title_en = ?, summary_en = ? WHERE id = ?",
+                               (theme, title_en, summary_en, story_id))
+
     def add_clip(self, story_id: int, prompt: int, audio: bytes, transcript: str, gist_en: str,
-                 captions: dict[str, Caption]) -> Clip:
+                 captions: dict[str, Caption], *, computer_voice: bool = False, unsure: bool = False) -> Clip:
         """Adds an answer, replacing any earlier answer to the same prompt."""
         story = self.get(story_id)
         if story is None or story.status in ("published", "declined"):
@@ -102,8 +128,8 @@ class StoryStore:
             self._conn.execute("DELETE FROM clip WHERE story_id = ? AND prompt = ?", (story_id, prompt))
             self._conn.execute("DELETE FROM waiting WHERE story_id = ? AND prompt = ?", (story_id, prompt))
             added = self._conn.execute(
-                "INSERT INTO clip (story_id, prompt, audio, transcript, gist_en) VALUES (?, ?, ?, ?, ?)",
-                (story_id, prompt, path.name, transcript, gist_en),
+                "INSERT INTO clip (story_id, prompt, audio, transcript, gist_en, computer_voice, unsure) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (story_id, prompt, path.name, transcript, gist_en, computer_voice, unsure),
             )
             for language, caption in captions.items():
                 self._write_caption(added.lastrowid, language, caption)
@@ -153,9 +179,14 @@ class StoryStore:
             "SELECT id, story_id, prompt, wav, prepared FROM waiting WHERE story_id = ? ORDER BY prompt", (story_id,))
         return [Waiting(**dict(row)) for row in rows.fetchall()]
 
-    def clear_waiting(self, now: datetime) -> None:
+    def clear_unfinished(self, now: datetime) -> None:
+        """Forgets day-old recordings nobody chose about, and visitors' stories with nothing in them."""
+        yesterday = (now - timedelta(hours=24)).isoformat()
         with self._conn:
-            self._conn.execute("DELETE FROM waiting WHERE since < ?", ((now - timedelta(hours=24)).isoformat(),))
+            self._conn.execute("DELETE FROM waiting WHERE since < ?", (yesterday,))
+            self._conn.execute(
+                "DELETE FROM story WHERE source = 'visitor' AND created < ? AND id NOT IN"
+                " (SELECT story_id FROM clip UNION SELECT story_id FROM waiting)", (yesterday,))
 
     def set_caption(self, clip_id: int, language: str, caption: Caption) -> None:
         with self._conn:
@@ -228,4 +259,4 @@ class StoryStore:
             for c in self._conn.execute("SELECT * FROM caption WHERE clip_id = ? ORDER BY language", (row["id"],))
         }
         return Clip(row["id"], row["story_id"], row["prompt"], self._audio / row["audio"],
-                    row["transcript"], row["gist_en"], captions)
+                    row["transcript"], row["gist_en"], captions, bool(row["computer_voice"]), bool(row["unsure"]))

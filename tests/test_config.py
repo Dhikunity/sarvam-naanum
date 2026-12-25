@@ -10,12 +10,12 @@ def test_defaults():
 
 
 def test_codes_are_split_and_blanks_ignored():
-    s = Settings.from_env({"ROOM_CODES": "tea, letter,,", "INVITE_CODES": ""})
-    assert s.room_codes == {"tea", "letter"} and s.invite_codes == frozenset()
+    s = Settings.from_env({"ROOM_CODES": "tea, letter,,"})
+    assert s.room_codes == {"tea", "letter"}
 
 
 def test_secrets_are_not_shown_when_printed():
-    s = Settings.from_env({"SARVAM_API_KEY": "secret-key", "ADMIN_PASSWORD": "secret-pw", "INVITE_CODES": "secret-code"})
+    s = Settings.from_env({"SARVAM_API_KEY": "secret-key", "ADMIN_PASSWORD": "secret-pw", "ROOM_CODES": "secret-code"})
     assert "secret" not in repr(s)
 
 

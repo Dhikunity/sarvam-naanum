@@ -13,13 +13,14 @@ CREATE TABLE IF NOT EXISTS story (
     summary_en TEXT NOT NULL,
     status TEXT NOT NULL DEFAULT 'draft' CHECK (status IN ('draft', 'review', 'published', 'declined')),
     is_sample INTEGER NOT NULL,
-    computer_voice INTEGER NOT NULL,
     show_help INTEGER NOT NULL DEFAULT 0,
     flagged INTEGER NOT NULL DEFAULT 0,
     video_ok INTEGER NOT NULL,
     consent_at TEXT,
     token TEXT NOT NULL UNIQUE,
-    revision INTEGER NOT NULL DEFAULT 0  -- goes up whenever the content changes
+    revision INTEGER NOT NULL DEFAULT 0,  -- goes up whenever the content changes
+    source TEXT NOT NULL DEFAULT 'admin' CHECK (source IN ('admin', 'invited', 'visitor')),
+    created TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS clip (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -27,7 +28,13 @@ CREATE TABLE IF NOT EXISTS clip (
     prompt INTEGER NOT NULL,
     audio TEXT NOT NULL,
     transcript TEXT NOT NULL,
-    gist_en TEXT NOT NULL
+    gist_en TEXT NOT NULL,
+    computer_voice INTEGER NOT NULL,
+    unsure INTEGER NOT NULL  -- the Kind Filter could not decide, so the administrator should listen closely
+);
+CREATE TABLE IF NOT EXISTS invite (  -- private links that nobody has used yet
+    token TEXT PRIMARY KEY,
+    made TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS caption (
     clip_id INTEGER NOT NULL REFERENCES clip ON DELETE CASCADE,

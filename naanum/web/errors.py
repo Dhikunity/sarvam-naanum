@@ -7,6 +7,8 @@ _REASONS = {
     "daily_limit": (429, "Naanum has reached today's limit. You can still listen to stories."),
     "unavailable": (503, "Naanum can't do this right now. Please try again."),
     "gone": (404, "This story is no longer here."),
+    "closed": (409, "This story can no longer be changed."),
+    "changed": (409, "Something is missing or has changed. Please look at your story again."),
 }
 
 

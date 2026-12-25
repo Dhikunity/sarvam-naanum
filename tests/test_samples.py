@@ -22,7 +22,7 @@ async def test_samples_are_published_and_always_labelled(fake, store):
     stories = store.published()
     assert count == len(stories) == 6
     assert sorted((s.theme, s.language) for s in stories) == [(t, l) for t in ("exam", "job", "money") for l in ("hi-IN", "ta-IN")]
-    assert all(s.is_sample and s.computer_voice and s.consent_at is None for s in stories)
+    assert all(s.is_sample and s.consent_at is None and all(c.computer_voice for c in store.clips(s.id)) for s in stories)
     for clip in (clip for s in stories for clip in store.clips(s.id)):
         assert set(clip.captions) == set(LANGUAGES)
     assert all([clip.prompt for clip in store.clips(s.id)] == [1, 2, 3, 4, 5, 6] for s in stories)

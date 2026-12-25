@@ -38,7 +38,7 @@ def load(name: str) -> list[dict]:
 def sample_stories() -> list[Story]:
     samples = json.loads((HERE.parent / "samples" / "stories.json").read_text("utf-8"))
     return [Story(id=number, nickname=s["nickname"], language=s["language"], theme=s["theme"], title_en=s["title_en"],
-                  summary_en=s["summary_en"], status="published", is_sample=True, computer_voice=True, show_help=False,
+                  summary_en=s["summary_en"], status="published", is_sample=True, show_help=False,
                   flagged=False, video_ok=False, consent_at=None, token="") for number, s in enumerate(samples, 1)]
 
 

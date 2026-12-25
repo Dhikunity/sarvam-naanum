@@ -250,7 +250,7 @@ def test_danger_is_shown_at_once_even_if_nobody_ever_chooses(admin, fake, store,
     fake.yes = 0.9
     assert upload(admin, rough).json() == {"result": "choose"}
     assert store.get(rough).flagged
-    store.clear_waiting(datetime.now(timezone.utc) + timedelta(hours=25))
+    store.clear_unfinished(datetime.now(timezone.utc) + timedelta(hours=25))
     assert store.get(rough).flagged
 
 
@@ -274,7 +274,68 @@ def test_removing_a_story_removes_what_is_waiting(admin, conn, rough):
 def test_recordings_nobody_chose_for_are_deleted_after_a_day(admin, store, rough):
     upload(admin, rough)
     now = datetime.now(timezone.utc)
-    store.clear_waiting(now + timedelta(hours=23))
+    store.clear_unfinished(now + timedelta(hours=23))
     assert len(only(admin)["waiting"]) == 1
-    store.clear_waiting(now + timedelta(hours=25))
+    store.clear_unfinished(now + timedelta(hours=25))
     assert only(admin)["waiting"] == []
+
+
+# ---------- stories that storytellers record themselves
+
+@pytest.fixture
+def told(admin, store, fake):
+    path = admin.post("/admin/api/invites").json()["path"]
+    assert path.startswith("/tell#")
+    token = path.removeprefix("/tell#")
+    agreed = {"nickname": "Kadal", "language": "ta-IN", "theme": "other", "adult": True, "consent": True}
+    headers = {"X-Naanum-Story": token}
+    assert admin.post("/api/teller", json=agreed, headers=headers).status_code == 200
+    admin.post("/api/teller/clips/1", headers=headers, data={"text": "நான்"})
+    return store.by_token(token)
+
+
+def send_for_review(store, story):
+    store.teller_approves(story.id, revision=store.get(story.id).revision)
+
+
+def test_the_administrator_cannot_open_a_story_before_the_storyteller_approves(admin, store, told):
+    view = only(admin)
+    clip = store.clips(told.id)[0]
+    assert view["clips"] == view["waiting"] == [] and view["source"] == "invited"
+    assert admin.get(f"/admin/api/clips/{clip.id}/audio").status_code == 404
+    assert admin.put(CAPTIONS.format(clip.id, "ta-IN"), json={"text": "x", "checked": True}).status_code == 404
+    send_for_review(store, told)
+    assert len(only(admin)["clips"]) == 1 and admin.get(f"/admin/api/clips/{clip.id}/audio").status_code == 200
+
+
+def test_the_administrator_cannot_approve_or_record_for_them(admin, store, told):
+    revision = store.get(told.id).revision
+    assert admin.post(f"/admin/api/stories/{told.id}/approve", json={"revision": revision}).status_code == 409
+    assert upload(admin, told.id).status_code == 409
+
+
+def test_the_administrator_never_sees_their_private_link(admin, told):
+    assert told.token not in admin.get("/admin/api/stories").text
+
+
+def test_the_administrator_cannot_hear_what_they_are_still_choosing_about(admin, store, told):
+    store.hold(told.id, 2, b"private", "{}")
+    waiting = store.all_waiting(told.id)[0]
+    assert only(admin)["waiting"] == [] and only(admin)["choosing"]
+    assert admin.get(f"/admin/api/waiting/{waiting.id}/audio").status_code == 404
+    assert admin.post(f"/admin/api/waiting/{waiting.id}/choice", json={"choice": "keep"}).status_code == 404
+
+
+def test_the_description_used_for_matching_can_be_corrected(admin, store, told):
+    send_for_review(store, told)
+    before = store.get(told.id).revision
+    words = {"theme": "exam", "title_en": "Failed an exam", "summary_en": "Told their mother"}
+    assert admin.put(f"/admin/api/stories/{told.id}", json=words).status_code == 200
+    now = store.get(told.id)
+    assert (now.theme, now.title_en, now.summary_en, now.revision) == ("exam", "Failed an exam", "Told their mother", before)
+    assert admin.put(f"/admin/api/stories/{told.id}", json=words | {"title_en": " "}).status_code == 422
+
+
+def test_an_unsure_answer_is_pointed_out(admin, store, told):
+    send_for_review(store, told)
+    assert only(admin)["clips"][0]["unsure"] is False

@@ -10,7 +10,7 @@ from naanum.config import LANGUAGES, Settings
 from naanum.kindness import MASK, Choice, Verdict, beep_spans, check, choices, masked, without
 from naanum.safety import is_danger
 from naanum.sarvam import Sarvam, Word
-from naanum.stories import Caption, StoryStore
+from naanum.stories import Caption, Clip, StoryStore
 
 PROMPTS = {
     1: "What happened?",
@@ -58,6 +58,7 @@ class Prepared:
     verdict: Verdict
     danger: bool
     choices: tuple[Choice, ...]
+    typed: bool = False
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), ensure_ascii=False)
@@ -83,9 +84,19 @@ async def prepare_clip(client: Sarvam, wav: bytes, language: str, settings: Sett
     heard = await client.transcribe(wav, words=True)
     if not heard.text:
         return None
-    danger = await is_danger(client, heard.text, language, settings)
-    verdict = await check(client, heard.text, heard.words)
-    return Prepared(heard.text, language, heard.words, verdict, danger, choices(verdict, heard.words, seconds(wav)))
+    return await _checked(client, heard.text, heard.words, language, settings, seconds(wav))
+
+
+async def prepare_typed(client: Sarvam, text: str, language: str, settings: Settings) -> Prepared:
+    """The same checks for an answer someone typed."""
+    return await _checked(client, text, tuple(Word(word, None, None) for word in text.split()), language, settings, None)
+
+
+async def _checked(client: Sarvam, text: str, words: tuple[Word, ...], language: str, settings: Settings,
+                   length: float | None) -> Prepared:
+    danger = await is_danger(client, text, language, settings)
+    verdict = await check(client, text, words)
+    return Prepared(text, language, words, verdict, danger, choices(verdict, words, length), typed=length is None)
 
 
 def beeped(wav: bytes, prepared: Prepared) -> bytes:
@@ -93,24 +104,37 @@ def beeped(wav: bytes, prepared: Prepared) -> bytes:
 
 
 async def finish_clip(client: Sarvam, wav: bytes, prepared: Prepared, choice: Choice) -> ReadyClip:
-    """Makes the clip the speaker chose. After a beep, the word is in none of the text that is kept."""
+    """Makes the clip the speaker chose. After a beep, the word is in none of the text that is kept.
+
+    Typed answers are read by a computer voice, which never says the word at all.
+    """
     if choice not in prepared.choices:
         raise ValueError("that choice was not offered")
     source, transcript = prepared.language, prepared.transcript
+    say = transcript
     if choice == "keep":
         captions = await make_captions(client, transcript, source)
     else:
         indexes = prepared.verdict.word_indexes
-        wav = await asyncio.to_thread(beeped, wav, prepared)
+        if not prepared.typed:
+            wav = await asyncio.to_thread(beeped, wav, prepared)
         transcript = masked(prepared.words, indexes)
+        say = without(prepared.words, indexes) if choice == "beep" else prepared.verdict.kinder
         if choice == "beep":
-            captions = await make_captions(client, without(prepared.words, indexes), source)
+            captions = await make_captions(client, say, source)
             captions[source] = Caption(transcript, False, True)
         else:
-            captions = await make_captions(client, prepared.verdict.kinder, source, softened=True)
+            captions = await make_captions(client, say, source, softened=True)
     # English speakers' own captions may hold the beep mark, which means nothing when matching.
     gist = await make_gist(client, captions["en-IN"].text.replace(MASK, "").strip())
-    return ReadyClip(await asyncio.to_thread(to_mp3, wav), transcript, captions, gist)
+    audio = await (client.speak(say, source) if prepared.typed else asyncio.to_thread(to_mp3, wav))
+    return ReadyClip(audio, transcript, captions, gist)
+
+
+def describe(clips: list[Clip]) -> dict[str, str]:
+    """A first title and summary for matching, from the clips' own one-line summaries. The administrator can improve them."""
+    first = clips[0].gist_en.removeprefix(with_prompt(clips[0].prompt, ""))
+    return {"title_en": first[:200], "summary_en": " ".join(clip.gist_en for clip in clips[1:])[:600] or first[:600]}
 
 
 async def load_samples(client: Sarvam, store: StoryStore, path: Path) -> int:
@@ -124,13 +148,13 @@ async def load_samples(client: Sarvam, store: StoryStore, path: Path) -> int:
         voices = await asyncio.gather(*(client.speak(clip["words"][sample["language"]], sample["language"]) for clip in sample["clips"]))
         story = store.add_story(
             nickname=sample["nickname"], language=sample["language"], theme=sample["theme"],
-            title_en=sample["title_en"], summary_en=sample["summary_en"], is_sample=True, computer_voice=True)
+            title_en=sample["title_en"], summary_en=sample["summary_en"], is_sample=True)
         for clip, voice in zip(sample["clips"], voices, strict=True):
             words = clip["words"]
             # The words in the sample's own language are what is read out. The rest wait for a speaker to check them.
             captions = {lang: Caption(words[lang], False, lang == sample["language"]) for lang in LANGUAGES}
             store.add_clip(story.id, clip["prompt"], voice, words[sample["language"]],
-                           with_prompt(clip["prompt"], words["en-IN"]), captions)
+                           with_prompt(clip["prompt"], words["en-IN"]), captions, computer_voice=True)
         revision = store.get(story.id).revision
         store.teller_approves(story.id, revision=revision)
         store.publish(story.id, revision=revision)

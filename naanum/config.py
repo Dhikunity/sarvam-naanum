@@ -27,11 +27,11 @@ class Settings:
     admin_password: str | None = field(default=None, repr=False)
     data_dir: Path = Path("data")
     room_codes: frozenset[str] = field(default=frozenset(), repr=False)
-    invite_codes: frozenset[str] = field(default=frozenset(), repr=False)
     daily_limit_paise: int = 5000
     browser_limit_paise: int = 1000
     network_limit_paise: int = 2500
     safety_limit_paise: int = 1000
+    invited_limit_paise: int = 10000
     judge_in_english: bool = False
     # How many proxies the host puts in front of the app. None means nobody has said, so it won't start.
     proxy_hops: int | None = None
@@ -43,11 +43,11 @@ class Settings:
             admin_password=env.get("ADMIN_PASSWORD", "").strip() or None,
             data_dir=Path(env.get("DATA_DIR") or "data"),
             room_codes=_codes(env.get("ROOM_CODES", "")),
-            invite_codes=_codes(env.get("INVITE_CODES", "")),
             daily_limit_paise=int(env.get("DAILY_LIMIT_PAISE") or 5000),
             browser_limit_paise=int(env.get("BROWSER_LIMIT_PAISE") or 1000),
             network_limit_paise=int(env.get("NETWORK_LIMIT_PAISE") or 2500),
             safety_limit_paise=int(env.get("SAFETY_LIMIT_PAISE") or 1000),
+            invited_limit_paise=int(env.get("INVITED_LIMIT_PAISE") or 10000),
             judge_in_english=env.get("JUDGE_IN_ENGLISH", "").lower() == "true",
             proxy_hops=int(env["PROXY_HOPS"]) if env.get("PROXY_HOPS") else None,
         )

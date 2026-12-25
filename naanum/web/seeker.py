@@ -178,7 +178,7 @@ def _story_view(request: Request, story: Story, language: str) -> dict:
         raise ApiError("gone")
     return {
         "id": story.id, "nickname": story.nickname, "language": story.language, "is_sample": story.is_sample,
-        "computer_voice": story.computer_voice, "show_help": story.show_help,
+        "show_help": story.show_help,
         "clip": _clip_view(story, first, language),
     }
 
@@ -188,7 +188,7 @@ def _clip_view(story: Story, clip: Clip, language: str) -> dict:
     original, caption = clip.captions.get(story.language), clip.captions.get(language)
     return {
         "id": clip.id, "audio": f"/api/clips/{clip.id}/audio",
-        "beeped": MASK in clip.transcript,
+        "beeped": MASK in clip.transcript, "computer_voice": clip.computer_voice,
         "original": original and {"text": original.text, "language": story.language},
         "caption": caption and {"text": caption.text, "softened": caption.softened, "automatic": not caption.checked},
     }

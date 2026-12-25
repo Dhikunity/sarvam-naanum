@@ -13,10 +13,10 @@ from pydantic import BaseModel, Field, StringConstraints
 
 from naanum.budget import IST
 from naanum.kindness import Choice
-from naanum.publishing import PROMPTS, Prepared, beeped, finish_clip, load_samples, prepare_clip, with_prompt
-from naanum.safety import SafetyUnavailable
+from naanum.publishing import PROMPTS, Prepared, beeped, load_samples
 from naanum.sarvam import SarvamError
 from naanum.stories import Caption, Clip, NotApproved, Story, StoryStore, Waiting
+from naanum.web import answers
 from naanum.web.errors import ApiError
 from naanum.web.uploads import read_recording
 
@@ -43,12 +43,22 @@ Words = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, ma
 Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 
 
+Summary = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)]
+Theme = Literal["exam", "job", "money", "other"]
+
+
+class Description(BaseModel):
+    theme: Theme
+    title_en: Short
+    summary_en: Summary
+
+
 class NewStory(BaseModel):
     nickname: Short
     language: Language
-    theme: Literal["exam", "job", "money"]
+    theme: Theme
     title_en: Short
-    summary_en: Short
+    summary_en: Summary
     consent: bool = False
     consent_date: date
     video_ok: bool = False
@@ -94,27 +104,25 @@ async def add_story(request: Request, new: NewStory):
     return {"id": story.id}
 
 
+@router.put("/api/stories/{story_id}")
+async def describe(request: Request, story_id: int, about: Description):
+    _story(request, story_id)
+    _store(request).describe(story_id, theme=about.theme, title_en=about.title_en, summary_en=about.summary_en)
+    return {"id": story_id}
+
+
+@router.post("/api/invites")
+async def invite(request: Request):
+    """A private link to send to one storyteller. It is shown once and then belongs to them."""
+    return {"path": f"/tell#{_store(request).invite()}"}
+
+
 @router.post("/api/stories/{story_id}/clips")
 async def add_clip(request: Request, story_id: int, prompt: Annotated[int, Form(ge=1, le=6)], audio: UploadFile):
-    state, store, story = request.app.state, _store(request), _changeable(request, story_id)
+    _ours(request, story_id)
+    answers.changeable(request, story_id)
     wav, _ = await read_recording(audio)
-    try:
-        prepared = await prepare_clip(state.client, wav, story.language, state.settings)
-    except (SarvamError, SafetyUnavailable):
-        raise ApiError("unavailable") from None
-    if prepared is None:
-        raise ApiError("silent")
-    _changeable(request, story_id)  # it may have been removed or published while we were listening
-    if prepared.danger:
-        store.flag(story_id)  # at once, because a choice may never be made
-    if prepared.verdict.kind == "fine":
-        await _finish(request, story_id, prompt, wav, prepared, "keep")
-        return {"result": "added"}
-    if prepared.verdict.kind == "hate":
-        store.drop(story_id, prompt)
-        return {"result": "refused"}
-    store.hold(story_id, prompt, wav, prepared.to_json())
-    return {"result": "choose"}
+    return {"result": (await answers.take(request, story_id, prompt, wav=wav))["result"]}
 
 
 @router.get("/api/waiting/{waiting_id}/audio")
@@ -126,12 +134,7 @@ async def waiting_audio(request: Request, waiting_id: int, beeped_words: Annotat
 
 @router.post("/api/waiting/{waiting_id}/choice")
 async def choose(request: Request, waiting_id: int, chosen: Chosen):
-    held = _waiting(request, waiting_id)
-    prepared = Prepared.from_json(held.prepared)
-    if chosen.choice not in prepared.choices:
-        raise HTTPException(409, "That choice isn't possible for this recording.")
-    await _finish(request, held.story_id, held.prompt, held.wav, prepared, chosen.choice, waiting_id)
-    return {"result": "added"}
+    return await answers.choose(request, _waiting(request, waiting_id), chosen.choice)
 
 
 @router.get("/api/clips/{clip_id}/audio")
@@ -150,6 +153,7 @@ async def edit_caption(request: Request, clip_id: int, language: Language, edit:
 @router.post("/api/stories/{story_id}/approve")
 async def approve(request: Request, story_id: int, seen: Seen):
     """Records that the storyteller heard this version and agreed to it."""
+    _ours(request, story_id)
     return _step(request, story_id, lambda store: store.teller_approves(story_id, revision=seen.revision))
 
 
@@ -180,31 +184,15 @@ async def samples(request: Request):
             raise ApiError("unavailable") from None
 
 
-async def _finish(request: Request, story_id: int, prompt: int, wav: bytes, prepared: Prepared, choice: Choice,
-                  waiting_id: int | None = None) -> None:
-    store = _store(request)
-    try:
-        ready = await finish_clip(request.app.state.client, wav, prepared, choice)
-    except SarvamError:
-        raise ApiError("unavailable") from None
-    if waiting_id is not None:
-        _waiting(request, waiting_id)  # a newer recording may have replaced it
-    try:
-        store.add_clip(story_id, prompt, ready.audio, ready.transcript, with_prompt(prompt, ready.gist_en), ready.captions)
-    except NotApproved as error:
-        raise HTTPException(409, str(error)) from None
-
-
-def _changeable(request: Request, story_id: int) -> Story:
-    story = _story(request, story_id)
-    if story.status in ("published", "declined"):
-        raise HTTPException(409, "This story can no longer be changed.")
-    return story
+def _ours(request: Request, story_id: int) -> None:
+    """Storytellers who have a private link record and approve for themselves."""
+    if _story(request, story_id).source != "admin":
+        raise HTTPException(409, "The storyteller does this with their private link.")
 
 
 def _waiting(request: Request, waiting_id: int) -> Waiting:
     found = _store(request).waiting(waiting_id)
-    if found is None:
+    if found is None or _story(request, found.story_id).source != "admin":
         raise HTTPException(404, "This recording has already been dealt with.")
     return found
 
@@ -222,9 +210,14 @@ def _story(request: Request, story_id: int) -> Story:
 
 def _clip(request: Request, clip_id: int) -> Clip:
     found = _store(request).clip(clip_id)
-    if found is None:
+    if found is None or _still_private(_story(request, found.story_id)):
         raise ApiError("gone")
     return found
+
+
+def _still_private(story: Story) -> bool:
+    """A storyteller's own recordings stay theirs until they approve them."""
+    return story.source != "admin" and story.status == "draft"
 
 
 def _step(request: Request, story_id: int, move) -> dict:
@@ -238,23 +231,18 @@ def _step(request: Request, story_id: int, move) -> dict:
 
 def _view(store: StoryStore, story: Story) -> dict:
     # The storyteller's private link is left out on purpose.
-    shown = ("id", "nickname", "language", "theme", "title_en", "summary_en", "status", "is_sample", "computer_voice",
-             "show_help", "flagged", "video_ok", "consent_at", "revision")
+    shown = ("id", "nickname", "language", "theme", "title_en", "summary_en", "status", "is_sample",
+             "show_help", "flagged", "video_ok", "consent_at", "revision", "source")
+    clips = [] if _still_private(story) else store.clips(story.id)
+    waiting = store.all_waiting(story.id)
     return {name: getattr(story, name) for name in shown} | {
         "reach": store.reach(story.id),
         "clips": [{
-            "id": clip.id, "prompt": clip.prompt, "gist": clip.gist_en, "audio": f"/admin/api/clips/{clip.id}/audio",
+            "id": clip.id, "prompt": clip.prompt, "gist": clip.gist_en, "unsure": clip.unsure,
+            "computer_voice": clip.computer_voice, "audio": f"/admin/api/clips/{clip.id}/audio",
             "captions": {language: {"text": c.text, "softened": c.softened, "checked": c.checked} for language, c in clip.captions.items()},
-        } for clip in store.clips(story.id)],
-        "waiting": [_waiting_view(held) for held in store.all_waiting(story.id)],
-    }
-
-
-def _waiting_view(held: Waiting) -> dict:
-    prepared = Prepared.from_json(held.prepared)
-    verdict = prepared.verdict
-    return {
-        "id": held.id, "prompt": held.prompt, "kind": verdict.kind, "choices": prepared.choices, "kinder": verdict.kinder,
-        "audio": f"/admin/api/waiting/{held.id}/audio", "text": prepared.transcript,
-        "words": [{"text": word.text, "flagged": i in verdict.word_indexes} for i, word in enumerate(prepared.words)],
+        } for clip in clips],
+        "choosing": bool(waiting),
+        "waiting": [answers.waiting_view(held) | {"audio": f"/admin/api/waiting/{held.id}/audio"} for held in waiting]
+                   if story.source == "admin" else [],
     }
