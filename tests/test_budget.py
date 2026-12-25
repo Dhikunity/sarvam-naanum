@@ -67,3 +67,9 @@ def test_ipv6_neighbours_are_one_network():
 
 def test_ipv4_written_as_ipv6_is_still_one_visitor():
     assert network_of("::ffff:203.0.113.7") == "203.0.113.7" != network_of("::ffff:203.0.113.8")
+
+
+def test_live_talks_share_a_daily_limit_and_none_can_take_it_all(tmp_path):
+    budget = Budget(connect(tmp_path), Settings(live_limit_paise=100))
+    allowed = {talk: sum(budget.allow_live(talk, 10, NOON) for _ in range(20)) for talk in ("one", "two", "three", "four")}
+    assert allowed == {"one": 4, "two": 4, "three": 2, "four": 0}

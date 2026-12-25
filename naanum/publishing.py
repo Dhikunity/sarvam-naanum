@@ -106,7 +106,10 @@ async def _checked(client: Sarvam, text: str, words: tuple[Word, ...], language:
 
 
 def beeped(wav: bytes, prepared: Prepared) -> bytes:
-    return beep(wav, beep_spans(prepared.words, prepared.verdict.word_indexes, seconds(wav)) or [])
+    spans = beep_spans(prepared.words, prepared.verdict.word_indexes, seconds(wav))
+    if not spans:
+        raise ValueError("nowhere to beep, and the recording must not go out as it is")
+    return beep(wav, spans)
 
 
 async def finish_clip(client: Sarvam, wav: bytes, prepared: Prepared, choice: Choice) -> ReadyClip:

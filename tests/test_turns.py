@@ -1,6 +1,9 @@
 import pytest
 
+from naanum.audio import beep, to_mp3
 from naanum.config import Settings
+from naanum.kindness import Verdict
+from naanum.publishing import Prepared, beeped
 from naanum.sarvam import SarvamError, Word
 from naanum.turns import Stopped, check_turn, deliver_turn
 from tests.helpers import FINE, rough_if, wav
@@ -122,7 +125,24 @@ async def test_a_recording_that_is_still_rough_after_the_beep_is_never_sent(fake
 async def test_a_recording_that_is_rough_all_through_can_be_fully_beeped(fake):
     fake.scores, fake.transcript, fake.words = rough_if("गधे"), "गधे", (Word("गधे", 0.1, 0.5),)
     fake.json = {"word_indexes": [0], "kinder": "वह आदमी"}
-    assert (await check(fake)).choices == ("kinder",)
+    prepared, sound = await check(fake), wav()
+    assert prepared.choices == ("kinder",)
+    turn = await deliver_turn(fake, prepared, sound, "kinder", "ta-IN")
+    assert turn.audio == to_mp3(beep(sound, [(0.1 - 0.08, 0.5 + 0.08)])) != to_mp3(sound)
+
+
+@pytest.mark.parametrize("words", [(Word("उस", 0, .1), Word("गधे", None, None), Word("ने", .5, .6), Word("डाँटा", .6, .9)), ()])
+async def test_a_recording_with_no_word_times_is_never_sent(fake, words):
+    rough(fake)
+    fake.words = words
+    prepared = await check(fake)
+    assert getattr(prepared, "choices", ()) == ()
+
+
+def test_a_recording_that_cannot_be_beeped_is_not_passed_on_as_it_is():
+    words = (Word("गधे", None, None),)
+    with pytest.raises(ValueError):
+        beeped(wav(), Prepared("गधे", "hi-IN", words, Verdict("insult", (0,), "वह"), False, ("kinder",), typed=False))
 
 
 async def test_a_failed_second_check_stops_the_turn(fake):
