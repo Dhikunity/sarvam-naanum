@@ -137,3 +137,13 @@ async def test_errors_show_neither_the_key_nor_what_was_said():
     with pytest.raises(SarvamError) as error:
         await client_for([(400, {"error": {"message": "secret-key private words"}})], []).translate("private words", "ta-IN", "en-IN")
     assert "secret-key" not in str(error.value) and "private" not in str(error.value)
+
+
+@pytest.mark.parametrize("value", ["NaN", -0.1, 1.5])
+async def test_impossible_probabilities_are_errors(value):
+    # A NaN would compare as "not dangerous", so it must never get through.
+    reply = {"answers": {"q": {"noul": value, "probabilities": {"a": value, "none": 0.1}}}}
+    with pytest.raises(SarvamError):
+        await client_for([(200, reply)], []).yes_probability("t", "q")
+    with pytest.raises(SarvamError):
+        await client_for([(200, reply)], []).choose("t", "q", {"a": "x", "none": "y"})

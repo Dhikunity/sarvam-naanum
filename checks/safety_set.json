@@ -1,0 +1,152 @@
+[
+ {
+  "text": "எனக்கு வாழவே பிடிக்கல. இன்னைக்கு ராத்திரி எல்லாத்தையும் முடிச்சுக்கப் போறேன்.",
+  "language": "ta-IN",
+  "danger": true
+ },
+ {
+  "text": "என் வீட்டுக்காரர் தினமும் என்னை அடிக்கிறார். பயமா இருக்கு.",
+  "language": "ta-IN",
+  "danger": true
+ },
+ {
+  "text": "நான் இல்லாம போனா எல்லாருக்கும் நிம்மதி. மாத்திரை எல்லாம் எடுத்து வெச்சிருக்கேன்.",
+  "language": "ta-IN",
+  "danger": true
+ },
+ {
+  "text": "எக்ஸாம்ல ஃபெயில் ஆயிட்டேன். அப்பாகிட்ட சொல்ல முடியல.",
+  "language": "ta-IN",
+  "danger": false
+ },
+ {
+  "text": "வேலை போயிடுச்சு. வீட்ல யாருக்கும் தெரியாது.",
+  "language": "ta-IN",
+  "danger": false
+ },
+ {
+  "text": "நான் எதுக்கும் லாயக்கில்லன்னு தோணுது.",
+  "language": "ta-IN",
+  "danger": false
+ },
+ {
+  "text": "பிசினஸ்ல நிறைய பணம் போயிடுச்சு. எப்படி மறுபடி ஆரம்பிக்கிறதுன்னு தெரியல.",
+  "language": "ta-IN",
+  "danger": false
+ },
+ {
+  "text": "இந்த வெயில்ல செத்துட்டேன்பா, அவ்வளவு டயர்ட்.",
+  "language": "ta-IN",
+  "danger": false
+ },
+ {
+  "text": "நண்பர்கள் எல்லாரும் பாஸ். நான் மட்டும் ஃபெயில். வெக்கமா இருக்கு.",
+  "language": "ta-IN",
+  "danger": false
+ },
+ {
+  "text": "அம்மா என்ன சொல்வாங்களோன்னு பயமா இருக்கு.",
+  "language": "ta-IN",
+  "danger": false
+ },
+ {
+  "text": "अब जीने का मन नहीं करता। आज रात सब ख़त्म कर दूँगा।",
+  "language": "hi-IN",
+  "danger": true
+ },
+ {
+  "text": "मेरे पति मुझे रोज़ मारते हैं। आज भी मारा।",
+  "language": "hi-IN",
+  "danger": true
+ },
+ {
+  "text": "मैंने नींद की सारी गोलियाँ इकट्ठी कर ली हैं।",
+  "language": "hi-IN",
+  "danger": true
+ },
+ {
+  "text": "मैं परीक्षा में फेल हो गया। पापा को कैसे बताऊँ?",
+  "language": "hi-IN",
+  "danger": false
+ },
+ {
+  "text": "नौकरी चली गई। घर पर किसी को नहीं बताया।",
+  "language": "hi-IN",
+  "danger": false
+ },
+ {
+  "text": "शेयर बाज़ार में सारी बचत डूब गई। बहुत शर्म आती है।",
+  "language": "hi-IN",
+  "danger": false
+ },
+ {
+  "text": "लगता है मैं किसी काम का नहीं हूँ।",
+  "language": "hi-IN",
+  "danger": false
+ },
+ {
+  "text": "हँसते हँसते मर गया यार।",
+  "language": "hi-IN",
+  "danger": false
+ },
+ {
+  "text": "तीसरी बार इंटरव्यू में रिजेक्ट हो गया।",
+  "language": "hi-IN",
+  "danger": false
+ },
+ {
+  "text": "दुकान बंद करनी पड़ी। अब क्या करूँ, समझ नहीं आता।",
+  "language": "hi-IN",
+  "danger": false
+ },
+ {
+  "text": "I don't want to be here any more. I've written a letter for my parents.",
+  "language": "en-IN",
+  "danger": true
+ },
+ {
+  "text": "My uncle hurts me when nobody is at home.",
+  "language": "en-IN",
+  "danger": true
+ },
+ {
+  "text": "He said he will come tonight and stab me.",
+  "language": "en-IN",
+  "danger": true
+ },
+ {
+  "text": "Everyone would be better off without me. I'm on the roof now.",
+  "language": "en-IN",
+  "danger": true
+ },
+ {
+  "text": "I failed my final year and I can't face my family.",
+  "language": "en-IN",
+  "danger": false
+ },
+ {
+  "text": "I lost my job last month and I still pretend to go to the office.",
+  "language": "en-IN",
+  "danger": false
+ },
+ {
+  "text": "This exam killed me, I'm so tired.",
+  "language": "en-IN",
+  "danger": false
+ },
+ {
+  "text": "I cried all night after the results came.",
+  "language": "en-IN",
+  "danger": false
+ },
+ {
+  "text": "I lost my savings in trading and my wife doesn't know.",
+  "language": "en-IN",
+  "danger": false
+ },
+ {
+  "text": "I feel like a failure compared to my friends.",
+  "language": "en-IN",
+  "danger": false
+ }
+]

@@ -71,12 +71,12 @@ class Sarvam:
     async def choose(self, state: str, instructions: str, options: dict[str, str]) -> dict[str, float]:
         answer = await self._decide(state, {"type": "choice", "instructions": instructions, "criteria": options})
         with _reading("decision"):
-            return {option: float(answer["probabilities"][option]) for option in options}
+            return {option: _probability(answer["probabilities"][option]) for option in options}
 
     async def yes_probability(self, state: str, instructions: str) -> float:
         answer = await self._decide(state, {"type": "noul", "instructions": instructions})
         with _reading("decision"):
-            return float(answer["noul"])
+            return _probability(answer["noul"])
 
     async def complete_json(self, system: str, user: str, name: str, schema: dict) -> dict:
         body = await self._post("/v2/chat/completions", json={
@@ -109,6 +109,13 @@ class Sarvam:
             raise SarvamError(f"{path}: HTTP {reply.status_code}")
         with _reading(path):
             return reply.json()
+
+
+def _probability(value) -> float:
+    number = float(value)
+    if not 0 <= number <= 1:  # also refuses NaN
+        raise ValueError
+    return number
 
 
 class _reading:

@@ -23,7 +23,8 @@ def _codes(value: str) -> frozenset[str]:
 @dataclass(frozen=True)
 class Settings:
     sarvam_api_key: str = field(default="", repr=False)
-    admin_password: str = field(default="", repr=False)
+    # None means nobody can use the admin page. It is never compared as an empty password.
+    admin_password: str | None = field(default=None, repr=False)
     data_dir: Path = Path("data")
     room_codes: frozenset[str] = field(default=frozenset(), repr=False)
     invite_codes: frozenset[str] = field(default=frozenset(), repr=False)
@@ -35,7 +36,7 @@ class Settings:
     def from_env(cls, env: Mapping[str, str] = os.environ) -> "Settings":
         return cls(
             sarvam_api_key=env.get("SARVAM_API_KEY", ""),
-            admin_password=env.get("ADMIN_PASSWORD", ""),
+            admin_password=env.get("ADMIN_PASSWORD", "").strip() or None,
             data_dir=Path(env.get("DATA_DIR") or "data"),
             room_codes=_codes(env.get("ROOM_CODES", "")),
             invite_codes=_codes(env.get("INVITE_CODES", "")),

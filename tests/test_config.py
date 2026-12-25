@@ -21,3 +21,9 @@ def test_secrets_are_not_shown_when_printed():
 
 def test_every_language_has_a_voice():
     assert set(VOICES) == set(LANGUAGES)
+
+
+def test_blank_admin_password_means_no_admin_access():
+    for env in ({}, {"ADMIN_PASSWORD": ""}, {"ADMIN_PASSWORD": "   "}):
+        assert Settings.from_env(env).admin_password is None
+    assert Settings.from_env({"ADMIN_PASSWORD": "pw"}).admin_password == "pw"
