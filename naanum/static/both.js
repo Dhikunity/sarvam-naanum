@@ -19,7 +19,7 @@ function draw() {
     section.hidden = section.dataset.screen !== now.screen;
     if (!section.hidden) document.body.dataset.sky = section.dataset.sky;
   }
-  for (const button of document.querySelectorAll('[data-side]')) {
+  for (const button of document.querySelectorAll('button[data-side]')) {
     const { side } = button.dataset, name = say(side === 'seeker' ? 'your_side' : 'raahi_side');
     button.setAttribute('aria-pressed', side === now.side);
     button.textContent = now.fresh.has(side) && side !== now.side ? say('new_there', { side: name }) : name;
@@ -61,7 +61,7 @@ addEventListener('message', ({ origin, source, data }) => {
   if (frame.name !== now.side) { now.fresh.add(frame.name); draw(); }
 });
 
-for (const button of document.querySelectorAll('[data-side]')) {
+for (const button of document.querySelectorAll('button[data-side]')) {
   button.addEventListener('click', () => { now.side = button.dataset.side; now.fresh.delete(now.side); draw(); });
 }
 $('again').addEventListener('click', () => { $('sides').replaceChildren(); go('start'); });

@@ -252,7 +252,7 @@ addEventListener('beforeunload', (event) => { if (document.querySelector('.capti
 
 load().catch((error) => tell(error.message, true));
 
-const ENDED = { left: 'someone left', time: 'the ten minutes were over', help: 'someone may have been in danger', hate: 'hateful words, twice', report: 'reported', lost: 'the connection was lost' };
+const ENDED = { left: 'someone left', time: 'the ten minutes were over', help: 'someone may have been in danger', hate: 'hateful words, twice', report: 'one of them reported it', lost: 'the connection was lost' };
 const REPORTED = { unkind: 'the other person was unkind', unsafe: 'they felt unsafe', personal: 'they were asked for private details', other: 'something else' };
 async function loadTalks() {
   const { talks, links } = await call('/talks');

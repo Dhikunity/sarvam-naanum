@@ -112,8 +112,8 @@ mark { padding: 0 .3rem; border-radius: .3rem; background: var(--me); color: var
 #meet, .starting { display: flex; flex-direction: column; gap: 1.2rem; }
 
 /* A live talk: theirs on the left, mine on the right, and the button always within reach */
-.talk-head { display: flex; align-items: center; gap: .4rem; }
-.talk-head > div { flex: 1; min-width: 0; }
+.talk-head { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.talk-head > div { flex: 1 1 9rem; min-width: 0; }
 .talk-head h1.small { font-size: 1.4rem; font-weight: 600; }
 #time-left { font-variant-numeric: tabular-nums; white-space: nowrap; }
 #time-left.soon { font-weight: 700; color: var(--me); }
