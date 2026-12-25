@@ -24,9 +24,13 @@ def add(store, *, clips=1, **changes):
     return story
 
 
+def approve(store, story):
+    store.teller_approves(story.id, revision=store.get(story.id).revision)
+
+
 def publish(store, story, **options):
-    store.teller_approves(story.id)
-    store.publish(story.id, **options)
+    approve(store, story)
+    store.publish(story.id, revision=store.get(story.id).revision, **options)
 
 
 def test_approved_story_with_consent_is_published(store):
@@ -38,15 +42,15 @@ def test_approved_story_with_consent_is_published(store):
 def test_story_needs_teller_approval(store):
     s = add(store)
     with pytest.raises(NotApproved):
-        store.publish(s.id)
+        store.publish(s.id, revision=store.get(s.id).revision)
     assert store.published() == []
 
 
 def test_real_story_needs_consent(store):
     s = add(store, consent_at=None)
-    store.teller_approves(s.id)
+    approve(store, s)
     with pytest.raises(NotApproved):
-        store.publish(s.id)
+        store.publish(s.id, revision=store.get(s.id).revision)
     assert store.published() == []
 
 
@@ -59,23 +63,23 @@ def test_sample_needs_no_consent(store):
 def test_story_without_the_first_answer_cannot_be_approved(store):
     s = add(store, clips=0)
     with pytest.raises(NotApproved):
-        store.teller_approves(s.id)
+        approve(store, s)
 
 
 def test_declined_story_cannot_be_published(store):
     s = add(store)
-    store.teller_approves(s.id)
+    approve(store, s)
     store.decline(s.id)
     with pytest.raises(NotApproved):
-        store.publish(s.id)
+        store.publish(s.id, revision=store.get(s.id).revision)
 
 
 def test_new_clip_on_a_story_in_review_needs_approval_again(store):
     s = add(store)
-    store.teller_approves(s.id)
+    approve(store, s)
     store.add_clip(s.id, 2, b"new", "x", "x", CAPTIONS)
     with pytest.raises(NotApproved):
-        store.publish(s.id)
+        store.publish(s.id, revision=store.get(s.id).revision)
 
 
 def test_published_story_refuses_unapproved_clips(store):
@@ -168,3 +172,31 @@ def test_stories_survive_a_restart(store, data_dir):
     s = add(store)
     again = StoryStore(connect(data_dir), data_dir)
     assert again.get(s.id) == store.get(s.id) and again.clips(s.id) == store.clips(s.id)
+
+
+def test_admin_cannot_publish_a_version_they_did_not_review(store):
+    s = add(store)
+    approve(store, s)
+    reviewed = store.get(s.id).revision
+    store.add_clip(s.id, 1, b"changed", "x", "x", CAPTIONS)
+    approve(store, s)
+    with pytest.raises(NotApproved):
+        store.publish(s.id, revision=reviewed)
+    assert store.published() == []
+
+
+def test_corrected_caption_must_be_reviewed_again(store):
+    s = add(store)
+    approve(store, s)
+    reviewed = store.get(s.id).revision
+    store.set_caption(store.clips(s.id)[0].id, "hi-IN", Caption("changed", False, True))
+    with pytest.raises(NotApproved):
+        store.publish(s.id, revision=reviewed)
+
+
+def test_teller_cannot_approve_a_version_they_did_not_hear(store):
+    s = add(store)
+    heard = store.get(s.id).revision
+    store.add_clip(s.id, 1, b"changed", "x", "x", CAPTIONS)
+    with pytest.raises(NotApproved):
+        store.teller_approves(s.id, revision=heard)

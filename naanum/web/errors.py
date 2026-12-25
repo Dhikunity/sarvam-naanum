@@ -1,0 +1,17 @@
+"""The reasons the app can give when it can't do something. The pages translate the code."""
+
+_REASONS = {
+    "silent": (422, "I didn't hear anything. Please try again."),
+    "too_long": (413, "That's too long. Please keep it under 30 seconds, or 500 characters."),
+    "language": (422, "Naanum doesn't support this language yet."),
+    "daily_limit": (429, "Naanum has reached today's limit. You can still listen to stories."),
+    "unavailable": (503, "Naanum can't do this right now. Please try again."),
+    "gone": (404, "This story is no longer here."),
+}
+
+
+class ApiError(Exception):
+    def __init__(self, code: str):
+        super().__init__(code)
+        self.code = code
+        self.status, self.message = _REASONS[code]

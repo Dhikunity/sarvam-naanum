@@ -48,6 +48,7 @@ class Story:
     video_ok: bool
     consent_at: str | None
     token: str = field(repr=False)
+    revision: int = 0  # approvals name the revision that was heard, so later changes are never approved unseen
 
 
 _FLAGS = ("is_sample", "computer_voice", "show_help", "flagged", "video_ok")
@@ -95,7 +96,7 @@ class StoryStore:
             for language, caption in captions.items():
                 self._write_caption(added.lastrowid, language, caption)
             # Whatever was approved before has now changed.
-            self._conn.execute("UPDATE story SET status = 'draft' WHERE id = ?", (story_id,))
+            self._conn.execute("UPDATE story SET status = 'draft', revision = revision + 1 WHERE id = ?", (story_id,))
         for clip in old:
             clip.audio.unlink(missing_ok=True)
         return self.clip(added.lastrowid)
@@ -120,27 +121,28 @@ class StoryStore:
     def set_caption(self, clip_id: int, language: str, caption: Caption) -> None:
         with self._conn:
             self._write_caption(clip_id, language, caption)
+            self._conn.execute(
+                "UPDATE story SET revision = revision + 1 WHERE id = (SELECT story_id FROM clip WHERE id = ?)", (clip_id,))
 
     def flag(self, story_id: int) -> None:
         """A danger check triggered on this story, so it must carry the help link."""
         with self._conn:
             self._conn.execute("UPDATE story SET flagged = 1 WHERE id = ?", (story_id,))
 
-    def teller_approves(self, story_id: int) -> None:
+    def teller_approves(self, story_id: int, *, revision: int) -> None:
         if not any(clip.prompt == 1 for clip in self.clips(story_id)):
             raise NotApproved("the first answer is missing")
-        self._move(story_id, "draft", "review")
+        self._move(story_id, "draft", "review", revision)
 
-    def publish(self, story_id: int, *, show_help: bool = False) -> None:
+    def publish(self, story_id: int, *, revision: int, show_help: bool = False) -> None:
         story = self.get(story_id)
         if story is None or not (story.is_sample or story.consent_at):
             raise NotApproved("consent is missing")
-        self._move(story_id, "review", "published")
-        with self._conn:
-            self._conn.execute("UPDATE story SET show_help = ? WHERE id = ?", (show_help or story.flagged, story_id))
+        self._move(story_id, "review", "published", revision, show_help=show_help)
 
     def decline(self, story_id: int) -> None:
-        self._move(story_id, "review", "declined")
+        story = self.get(story_id)
+        self._move(story_id, "review", "declined", story.revision if story else -1)
 
     def remove(self, story_id: int) -> None:
         for clip in self.clips(story_id):
@@ -165,10 +167,11 @@ class StoryStore:
     def feelings(self) -> dict[Feeling, int]:
         return {"yes": 0, "little": 0, "no": 0} | dict(self._conn.execute("SELECT answer, total FROM feeling").fetchall())
 
-    def _move(self, story_id: int, before: Status, after: Status) -> None:
+    def _move(self, story_id: int, before: Status, after: Status, revision: int, *, show_help: bool = False) -> None:
         with self._conn:
             moved = self._conn.execute(
-                "UPDATE story SET status = ? WHERE id = ? AND status = ?", (after, story_id, before))
+                "UPDATE story SET status = ?, show_help = (? OR flagged) WHERE id = ? AND status = ? AND revision = ?",
+                (after, show_help, story_id, before, revision))
         if moved.rowcount != 1:
             raise NotApproved(f"the story is not ready to be {after}")
 

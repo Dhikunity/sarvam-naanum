@@ -18,7 +18,8 @@ CREATE TABLE IF NOT EXISTS story (
     flagged INTEGER NOT NULL DEFAULT 0,
     video_ok INTEGER NOT NULL,
     consent_at TEXT,
-    token TEXT NOT NULL UNIQUE
+    token TEXT NOT NULL UNIQUE,
+    revision INTEGER NOT NULL DEFAULT 0  -- goes up whenever the content changes
 );
 CREATE TABLE IF NOT EXISTS clip (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
