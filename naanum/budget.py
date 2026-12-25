@@ -1,11 +1,24 @@
-"""Keeps public use of Sarvam within a daily amount, counted by the day in India."""
+"""Keeps public use of Sarvam within a daily amount, counted by the day in India.
 
+There are three limits on ordinary use: everyone together, one browser, and one network. A browser can
+drop its cookie, so the network limit is the one that holds. It is higher than the browser limit because
+a college or a mobile company can put many people behind one address.
+
+Safety checks have a separate allowance, so running out of ordinary money never switches them off.
+"""
+
+import hashlib
+import ipaddress
+import secrets
 import sqlite3
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
 from naanum.config import Settings
 
 IST = timezone(timedelta(hours=5, minutes=30))
+
+_SAFETY = "safety"  # browser ids are 22 characters, so this can never be one
 
 
 def speech_paise(seconds: float) -> float:
@@ -17,25 +30,60 @@ def text_paise(chars: int) -> float:
     return chars * 0.2
 
 
+def judge_paise(chars: int) -> float:
+    """A generous estimate for one Prism decision: two tokens a character, plus the question."""
+    return (chars * 2 + 200) * 400 / 1_000_000
+
+
+def network_of(address: str | None) -> str:
+    """One visitor's connection. An IPv6 home or phone owns a whole /64, so it counts as one."""
+    try:
+        ip = ipaddress.ip_address(address or "")
+    except ValueError:
+        return "unknown"
+    return str(ipaddress.ip_network((ip, 64), strict=False)) if ip.version == 6 else str(ip)
+
+
 class Budget:
     def __init__(self, conn: sqlite3.Connection, settings: Settings):
         self._conn = conn
         self._settings = settings
+        # Addresses are personal, so only salted hashes are kept, in memory, for one day.
+        self._salt = secrets.token_bytes(16)
+        self._network_day = ""
+        self._networks: dict[tuple[str, str], float] = defaultdict(float)
 
-    def allow(self, browser_id: str, paise: float, now: datetime) -> bool:
+    def allow(self, browser_id: str, network: str, paise: float, now: datetime) -> bool:
         """Records the cost and returns True, or returns False and records nothing."""
+        s = self._settings
+        return self._take(browser_id, network, paise, now, own=s.browser_limit_paise,
+                          network_limit=s.network_limit_paise, total=s.daily_limit_paise)
+
+    def allow_safety(self, network: str, paise: float, now: datetime) -> bool:
+        limit = self._settings.safety_limit_paise
+        return self._take(_SAFETY, network, paise, now, own=limit, network_limit=limit / 2, total=None)
+
+    def _take(self, account: str, network: str, paise: float, now: datetime, *,
+              own: float, network_limit: float, total: float | None) -> bool:
         day = now.astimezone(IST).date().isoformat()
+        if day != self._network_day:
+            self._network_day = day
+            self._networks.clear()
+        purse = ("safety" if account == _SAFETY else "public", hashlib.sha256(self._salt + network.encode()).hexdigest())
         with self._conn:
             self._conn.execute("DELETE FROM spending WHERE day <> ?", (day,))
-            total, own = self._conn.execute(
-                "SELECT COALESCE(SUM(paise), 0), COALESCE(SUM(paise) FILTER (WHERE browser_id = ?), 0) FROM spending",
-                (browser_id,),
+            spent, spent_by_all = self._conn.execute(
+                "SELECT COALESCE(SUM(paise) FILTER (WHERE browser_id = ?), 0),"
+                " COALESCE(SUM(paise) FILTER (WHERE browser_id <> ?), 0) FROM spending",
+                (account, _SAFETY),
             ).fetchone()
-            if total + paise > self._settings.daily_limit_paise or own + paise > self._settings.browser_limit_paise:
+            if (spent + paise > own or self._networks[purse] + paise > network_limit
+                    or (total is not None and spent_by_all + paise > total)):
                 return False
             self._conn.execute(
                 "INSERT INTO spending VALUES (?, ?, ?)"
                 " ON CONFLICT (day, browser_id) DO UPDATE SET paise = paise + excluded.paise",
-                (day, browser_id, paise),
+                (day, account, paise),
             )
+        self._networks[purse] += paise
         return True

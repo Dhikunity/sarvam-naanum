@@ -30,6 +30,8 @@ class Settings:
     invite_codes: frozenset[str] = field(default=frozenset(), repr=False)
     daily_limit_paise: int = 5000
     browser_limit_paise: int = 1000
+    network_limit_paise: int = 2500
+    safety_limit_paise: int = 1000
     judge_in_english: bool = False
 
     @classmethod
@@ -42,5 +44,7 @@ class Settings:
             invite_codes=_codes(env.get("INVITE_CODES", "")),
             daily_limit_paise=int(env.get("DAILY_LIMIT_PAISE") or 5000),
             browser_limit_paise=int(env.get("BROWSER_LIMIT_PAISE") or 1000),
+            network_limit_paise=int(env.get("NETWORK_LIMIT_PAISE") or 2500),
+            safety_limit_paise=int(env.get("SAFETY_LIMIT_PAISE") or 1000),
             judge_in_english=env.get("JUDGE_IN_ENGLISH", "").lower() == "true",
         )

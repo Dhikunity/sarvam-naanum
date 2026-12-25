@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 
 import pytest
 
-from naanum.budget import Budget, speech_paise, text_paise
+from naanum.budget import Budget, network_of, speech_paise, text_paise
 from naanum.config import Settings
 from naanum.db import connect
 
@@ -11,7 +11,7 @@ NOON = datetime(2026, 12, 26, 6, 30, tzinfo=timezone.utc)  # 12:00 IST
 
 @pytest.fixture
 def budget(tmp_path):
-    return Budget(connect(tmp_path), Settings(daily_limit_paise=100, browser_limit_paise=40))
+    return Budget(connect(tmp_path), Settings(daily_limit_paise=100, browser_limit_paise=40, network_limit_paise=60, safety_limit_paise=10))
 
 
 def test_prices_match_sarvams_list():
@@ -19,21 +19,46 @@ def test_prices_match_sarvams_list():
 
 
 def test_one_browser_stops_at_its_own_limit(budget):
-    assert budget.allow("a", 40, NOON) and not budget.allow("a", 1, NOON)
-    assert budget.allow("b", 40, NOON)
+    assert budget.allow("a", "net-a", 40, NOON) and not budget.allow("a", "net-a", 1, NOON)
+    assert budget.allow("b", "net-b", 40, NOON)
 
 
 def test_everyone_stops_at_the_daily_limit(budget):
-    assert budget.allow("a", 40, NOON) and budget.allow("b", 40, NOON)
-    assert not budget.allow("c", 21, NOON) and budget.allow("c", 20, NOON)
+    assert budget.allow("a", "net-a", 40, NOON) and budget.allow("b", "net-b", 40, NOON)
+    assert not budget.allow("c", "net-c", 21, NOON) and budget.allow("c", "net-c", 20, NOON)
 
 
 def test_refused_requests_are_not_charged(budget):
-    assert not budget.allow("a", 41, NOON) and budget.allow("a", 40, NOON)
+    assert not budget.allow("a", "net-a", 41, NOON) and budget.allow("a", "net-a", 40, NOON)
 
 
 def test_limit_resets_at_midnight_in_india_not_utc(budget):
     before = datetime(2026, 12, 26, 18, 29, tzinfo=timezone.utc)  # 23:59 IST
     after = datetime(2026, 12, 26, 18, 30, tzinfo=timezone.utc)  # 00:00 IST
-    assert budget.allow("a", 40, before) and not budget.allow("a", 1, before)
-    assert budget.allow("a", 40, after)
+    assert budget.allow("a", "net-a", 40, before) and not budget.allow("a", "net-a", 1, before)
+    assert budget.allow("a", "net-a", 40, after)
+
+
+def test_dropping_the_cookie_does_not_reset_the_limit(budget):
+    assert budget.allow("a", "same", 40, NOON) and budget.allow("b", "same", 20, NOON)
+    assert not budget.allow("c", "same", 1, NOON) and budget.allow("d", "other", 1, NOON)
+
+
+def test_safety_checks_have_their_own_allowance(budget):
+    assert budget.allow("a", "n1", 40, NOON) and budget.allow("b", "n2", 40, NOON) and budget.allow("c", "n3", 20, NOON)
+    assert budget.allow_safety("n1", 5, NOON)  # public money is gone, safety still works
+
+
+def test_one_network_cannot_use_up_everyones_safety_checks(budget):
+    assert budget.allow_safety("n1", 5, NOON) and not budget.allow_safety("n1", 1, NOON)
+    assert budget.allow_safety("n2", 5, NOON) and not budget.allow_safety("n3", 1, NOON)
+
+
+def test_addresses_are_not_stored(tmp_path):
+    Budget(connect(tmp_path), Settings()).allow("a", "203.0.113.7", 1, NOON)
+    assert not any(b"203.0.113.7" in f.read_bytes() for f in tmp_path.rglob("*") if f.is_file())
+
+
+def test_ipv6_neighbours_are_one_network():
+    assert network_of("2001:db8:1:2::1") == network_of("2001:db8:1:2:ffff::9") != network_of("2001:db8:1:3::1")
+    assert network_of("203.0.113.7") == "203.0.113.7" and network_of(None) == "unknown"

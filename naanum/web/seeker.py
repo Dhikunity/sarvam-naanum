@@ -8,17 +8,17 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from naanum.audio import BadAudio, seconds, to_wav
-from naanum.budget import speech_paise, text_paise
+from naanum.budget import judge_paise, speech_paise, text_paise
 from naanum.config import LANGUAGES, MAX_SECONDS, MAX_TYPED_CHARS
 from naanum.matching import match_clip, match_story
-from naanum.safety import SafetyUnavailable, is_danger
+from naanum.safety import SafetyUnavailable, has_danger_phrase, is_danger
 from naanum.sarvam import SarvamError
 from naanum.stories import Clip, Feeling, Story
 from naanum.web.errors import ApiError
 
 router = APIRouter(prefix="/api")
 
-MAX_UPLOAD_BYTES = 5_000_000
+MATCHING_PAISE = 2  # a generous estimate for one choice among every story
 
 
 class Message(BaseModel):
@@ -33,11 +33,8 @@ class FeelingAnswer(BaseModel):
 
 @router.post("/hear")
 async def hear(request: Request, audio: UploadFile):
-    data = await audio.read(MAX_UPLOAD_BYTES + 1)
-    if len(data) > MAX_UPLOAD_BYTES:
-        raise ApiError("too_long")
     try:
-        wav = await asyncio.to_thread(to_wav, data)
+        wav = await asyncio.to_thread(to_wav, await audio.read())
     except BadAudio:
         raise ApiError("silent") from None
     length = seconds(wav)
@@ -124,7 +121,9 @@ async def feeling(request: Request, body: FeelingAnswer):
 async def _checked_english(request: Request, message: Message) -> str | None:
     """The message in English, or None when the person needs real help instead.
 
-    The danger check comes before the spending limit: reaching a limit must never hide the help screen.
+    The danger check comes before the ordinary spending limit and has its own allowance, so reaching a
+    limit does not hide the help screen. If even that allowance is gone, clear danger phrases still work
+    and everything else is refused unmatched.
     """
     state, text = request.app.state, message.text.strip()
     if not text:
@@ -134,16 +133,23 @@ async def _checked_english(request: Request, message: Message) -> str | None:
     if message.language not in LANGUAGES:
         raise ApiError("language")
     try:
-        if not message.safe_once and await is_danger(state.client, text, message.language, state.settings):
-            return None
-        _spend(request, text_paise(len(text)))
+        if not message.safe_once:
+            if has_danger_phrase(text):
+                return None
+            cost = judge_paise(len(text)) + (text_paise(len(text)) if state.settings.judge_in_english else 0)
+            if not state.budget.allow_safety(request.state.network, cost, datetime.now(timezone.utc)):
+                raise ApiError("daily_limit")
+            if await is_danger(state.client, text, message.language, state.settings):
+                return None
+        _spend(request, text_paise(len(text)) + MATCHING_PAISE)
         return await state.client.translate(text, message.language, "en-IN")
     except (SafetyUnavailable, SarvamError):
         raise ApiError("unavailable") from None
 
 
 def _spend(request: Request, paise: float) -> None:
-    if not request.app.state.budget.allow(request.state.browser_id, paise, datetime.now(timezone.utc)):
+    state = request.state
+    if not request.app.state.budget.allow(state.browser_id, state.network, paise, datetime.now(timezone.utc)):
         raise ApiError("daily_limit")
 
 

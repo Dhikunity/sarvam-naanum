@@ -9,15 +9,17 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from naanum.budget import Budget
+from naanum.budget import Budget, network_of
 from naanum.config import Settings
 from naanum.db import connect
 from naanum.sarvam import Sarvam
 from naanum.stories import StoryStore
 from naanum.web import seeker
 from naanum.web.errors import ApiError
+from naanum.web.limits import BodyLimit
 
 BROWSER_COOKIE = "naanum_browser"
+MAX_BODY_BYTES = 5_000_000
 
 
 def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> FastAPI:
@@ -42,12 +44,15 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
         browser = request.cookies.get(BROWSER_COOKIE, "")
         known = re.fullmatch(r"[\w-]{22}", browser)
         request.state.browser_id = browser if known else secrets.token_urlsafe(16)
+        # Behind a host's proxy this is only right with uvicorn's --proxy-headers and --forwarded-allow-ips.
+        request.state.network = network_of(request.client.host if request.client else None)
         reply = await call_next(request)
         if not known:
             reply.set_cookie(BROWSER_COOKIE, request.state.browser_id, max_age=60 * 60 * 24 * 90,
                              httponly=True, secure=True, samesite="lax")
         return reply
 
+    app.add_middleware(BodyLimit, max_bytes=MAX_BODY_BYTES)  # added last, so it runs first
     return app
 
 

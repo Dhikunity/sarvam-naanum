@@ -182,9 +182,9 @@ def test_story_audio_is_not_cached_so_removal_works(api, store, story):
 
 
 def test_browser_limit_leaves_stories_playable(settings, fake, conn, store, story):
-    tight = Settings(data_dir=settings.data_dir, browser_limit_paise=5)
+    tight = Settings(data_dir=settings.data_dir, browser_limit_paise=6)
     fake.language, fake.scores = "ta-IN", {f"s{story.id}": 0.9, "none": 0.1}
-    share = SHARE | {"language": "ta-IN"}  # 16 characters, 3.2 paise
+    share = SHARE | {"language": "ta-IN"}  # 3.2 paise to translate, 2 to match
     with TestClient(create_app(tight, fake, conn), base_url="https://testserver") as api:
         assert api.post("/api/share", json=share).status_code == 200
         reply = api.post("/api/share", json=share)
@@ -221,3 +221,29 @@ def test_nothing_a_person_says_is_logged(api, fake, story, caplog):
     with caplog.at_level("DEBUG"):
         api.post("/api/share", json=SHARE)
     assert "I failed my exam" not in caplog.text
+
+
+def test_new_cookies_do_not_give_more_money(settings, fake, conn, story):
+    tight = Settings(data_dir=settings.data_dir, browser_limit_paise=1000, network_limit_paise=6)
+    fake.language, fake.scores = "ta-IN", {f"s{story.id}": 0.9, "none": 0.1}
+    share = SHARE | {"language": "ta-IN"}
+    with TestClient(create_app(tight, fake, conn), base_url="https://testserver") as api:
+        assert api.post("/api/share", json=share).status_code == 200
+        api.cookies.clear()
+        assert api.post("/api/share", json=share).json()["code"] == "daily_limit"
+
+
+def test_when_safety_checks_run_out_nothing_is_matched_but_clear_danger_still_gets_help(settings, fake, conn, story):
+    broke = Settings(data_dir=settings.data_dir, safety_limit_paise=0)
+    with TestClient(create_app(broke, fake, conn), base_url="https://testserver") as api:
+        assert api.post("/api/share", json=SHARE).json()["code"] == "daily_limit" and fake.calls == []
+        assert api.post("/api/share", json=SHARE | {"text": "I want to die"}).json() == {"result": "help"}
+
+
+def test_upload_without_a_declared_size_is_cut_off(api, fake):
+    def endless():
+        yield b'--x\r\nContent-Disposition: form-data; name="audio"; filename="a"\r\n\r\n'
+        for _ in range(100):
+            yield b"x" * 100_000
+    reply = api.post("/api/hear", content=endless(), headers={"content-type": "multipart/form-data; boundary=x"})
+    assert reply.status_code == 413 and reply.json()["code"] == "too_long" and fake.calls == []

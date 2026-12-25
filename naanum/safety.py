@@ -28,9 +28,14 @@ _PHRASES = tuple(
 )
 
 
+def has_danger_phrase(text: str) -> bool:
+    """The free part of the check. People mix languages, so every phrase counts whatever was detected."""
+    plain = _plain(text)
+    return any(phrase in plain for phrase in _PHRASES)
+
+
 async def is_danger(client: Sarvam, text: str, language: str, settings: Settings) -> bool:
-    # People mix languages, so every phrase is checked whatever language was detected.
-    if any(phrase in _plain(text) for phrase in _PHRASES):
+    if has_danger_phrase(text):
         return True
     try:
         if settings.judge_in_english:
