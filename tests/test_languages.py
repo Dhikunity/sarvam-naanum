@@ -10,7 +10,7 @@ from naanum.publishing import make_captions, prepare_typed
 from naanum.safety import SafetyUnavailable, is_danger, is_danger_either_way
 from naanum.sarvam import Sarvam, Word
 from naanum.stories import Caption
-from naanum.turns import check_turn, written_in
+from naanum.turns import Stopped, check_turn, written_in
 from naanum.web.app import create_app
 from tests.helpers import FINE, add, rough_if, rough_word, wav
 
@@ -210,3 +210,50 @@ async def test_a_turn_in_an_unexpected_language_pays_for_its_extra_translation(f
     fake.scores, fake.transcript, fake.language, paid = FINE, "namaskara", heard, []
     await check_turn(fake, wav=wav(), typed="", source=source, settings=settings, pay_more=paid.append)
     assert paid == letters
+
+
+def test_the_script_and_not_the_page_says_which_checks_a_message_gets(api, fake, store):
+    """A Telugu message sent as Tamil must not skip the reading in English."""
+    story, sent = add(store, source="invited"), {"text": "నేను", "language": "ta-IN"}
+    fake.scores = _insult_in_english
+    assert api.post(f"/api/stories/{story.id}/questions", json=sent | {"adult": True}).json() == {"result": "reword"}
+
+    async def judged(text, _):
+        return 0.9 if text.startswith("[en-IN]") else 0.0
+    fake.yes_probability = judged
+    assert api.post("/api/share", json=sent).json() == {"result": "help"}
+    assert ("translate", ("నేను", "te-IN", "en-IN")) in fake.calls
+
+
+def test_paying_for_second_looks_never_uses_up_the_danger_check(settings, fake, conn, store):
+    add(store)
+    broke = Settings(data_dir=settings.data_dir, browser_limit_paise=0, safety_limit_paise=100)
+    long = {"text": "నేను " * 10, "language": "te-IN"}  # each translation takes most of one network's share
+    with TestClient(create_app(broke, fake, conn), base_url="https://testserver") as web:
+        for _ in range(5):
+            assert web.post("/api/share", json=long).json()["code"] == "daily_limit"
+        fake.yes = 0.9
+        assert web.post("/api/share", json=long).json() == {"result": "help"}
+
+
+async def test_kinder_words_are_read_in_english_too(fake, settings):
+    """What replaces a rough word is new, so it gets the same two readings."""
+    fake.json = rough_word("rude", gentler="gentle", gist="x")
+    fake.scores = lambda text: rough_if("rude")(text) if not text.startswith("[en-IN]") else rough_if("[en-IN]")(text)
+    turn = await check_turn(fake, wav=b"", typed="rude నేను", source="te-IN", settings=settings)
+    assert (turn.verdict.kind, turn.choices) == ("insult", ())
+    ready = await prepare_typed(fake, "rude నేను", "te-IN", settings)
+    assert ready.unsure_choices == ready.choices != ()  # an administrator listens to these, and is told
+
+
+async def test_hate_the_english_shows_is_never_only_an_insult(fake, settings):
+    fake.json, fake.scores = rough_word("rude"), lambda text: rough_if("[en-IN]", "hate")(text) if "[en-IN]" in text else rough_if("rude")(text)
+    assert await check_turn(fake, wav=b"", typed="rude నేను", source="te-IN", settings=settings) == Stopped("hate")
+
+
+async def test_danger_in_an_unexpected_language_is_seen_before_any_money_is_asked_for(fake, settings):
+    def refuse(_):
+        raise AssertionError("asked for money first")
+    fake.yes = 0.9
+    turn = await check_turn(fake, wav=b"", typed="నేను", source="ta-IN", settings=settings, pay_more=refuse)
+    assert turn == Stopped("danger")

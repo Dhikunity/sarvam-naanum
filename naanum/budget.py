@@ -22,7 +22,7 @@ STARTS_PER_NETWORK = 30  # stories, and talks on the Try both sides page, that o
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
-_SAFETY, _INVITED, _LIVE = _OWN = ("safety", "invited", "live")  # browser ids are 22 characters, so these can never be one
+_SAFETY, _SECOND_LOOK, _INVITED, _LIVE = _OWN = ("safety", "second look", "invited", "live")  # browser ids are 22 characters, so these can never be one
 
 
 def speech_paise(seconds: float) -> float:
@@ -50,8 +50,9 @@ def _checks_paise(chars: int, language: str) -> float:
 
 def answer_paise(chars: int, language: str, *, typed: bool) -> float:
     """One storyteller's answer: checks (what would replace a rough word is checked too), a summary, and a computer voice if
-    it was typed. It has two translations, or three and one more for the danger check outside our first three languages."""
-    return text_paise(chars) * ((2 if language in CAPTIONED else 4) + typed) + _checks_paise(chars, language) + 10
+    it was typed. It has two translations. Outside our first three languages it has three, one more for the danger check, and two for
+    what would replace a rough word."""
+    return text_paise(chars) * ((2 if language in CAPTIONED else 6) + typed) + _checks_paise(chars, language) + 10
 
 
 def turn_paise(chars: int, language: str) -> float:
@@ -92,6 +93,12 @@ class Budget:
         if self._settings.judge_in_english:  # each check then pays for a translation, about a hundred times the judging
             limit, share = limit * 5, 0.2
         return self._take(_SAFETY, network, paise, now, own=limit, network_limit=limit * share, total=None)
+
+    def allow_second_look(self, network: str, paise: float, now: datetime) -> bool:
+        """Translations for the danger check, once someone's ordinary allowance is gone. They cost far more than the check
+        itself, so they have their own purse and can never use up the check's."""
+        limit = self._settings.safety_limit_paise
+        return self._take(_SECOND_LOOK, network, paise, now, own=limit, network_limit=limit * 0.1, total=None)
 
     def allow_invited(self, paise: float, now: datetime) -> bool:
         limit = self._settings.invited_limit_paise
@@ -141,7 +148,7 @@ class Budget:
             self._conn.execute("DELETE FROM spending WHERE day <> ?", (day,))
             spent, spent_by_all = self._conn.execute(
                 "SELECT COALESCE(SUM(paise) FILTER (WHERE browser_id = ?), 0),"
-                " COALESCE(SUM(paise) FILTER (WHERE browser_id NOT IN (?, ?, ?)), 0) FROM spending",
+                " COALESCE(SUM(paise) FILTER (WHERE browser_id NOT IN (?, ?, ?, ?)), 0) FROM spending",
                 (account, *_OWN),
             ).fetchone()
             if (spent + paise > own or self._networks[purse] + paise > network_limit

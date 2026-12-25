@@ -8,7 +8,7 @@ from pathlib import Path
 
 from naanum.audio import beep, seconds, to_mp3
 from naanum.config import CAPTIONED, LANGUAGES, Settings
-from naanum.kindness import MASK, Choice, Verdict, beep_spans, check, choices, classify, masked, without
+from naanum.kindness import MASK, Choice, Verdict, beep_spans, check, choices, classify_twice, masked, without
 from naanum.safety import read_twice
 from naanum.sarvam import Sarvam, Word
 from naanum.stories import Caption, Clip, StoryStore
@@ -111,7 +111,8 @@ async def _checked(client: Sarvam, text: str, words: tuple[Word, ...], language:
     if verdict.word_indexes:
         # An administrator listens to every story, so one that is only a close call may still go to them.
         async def passes(said: str) -> bool:
-            kinds[said] = await classify(client, said)
+            english = None if language in CAPTIONED else await client.translate(said, language, "en-IN")
+            kinds[said] = await classify_twice(client, said, english)
             return kinds[said] in ("fine", "unsure")
 
         offered = await still_fine(offered, words, verdict, passes, spoken=length is not None)

@@ -104,11 +104,14 @@ async def _second_opinion(client: Sarvam, text: str) -> Kind:
 
 
 async def classify_twice(client: Sarvam, text: str, english: str | None) -> Kind:
-    """The words as they were said decide. In a language we have tested less, the English can still raise a doubt."""
+    """The words as they were said decide. In a language we have tested less, the English can still raise a doubt, or show
+    that something rude is really hate."""
     if english is None:
         return await classify(client, text)
     kind, in_english = await asyncio.gather(classify(client, text), classify(client, english))
-    return "unsure" if kind == "fine" and in_english != "fine" else kind
+    if kind == "fine":
+        return "fine" if in_english == "fine" else "unsure"
+    return "hate" if in_english == "hate" else kind
 
 
 async def check(client: Sarvam, text: str, words: Sequence[Word], language: str, english: str | None = None) -> Verdict:

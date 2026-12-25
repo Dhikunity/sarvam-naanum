@@ -8,7 +8,7 @@ from typing import Literal
 
 from naanum.audio import seconds, to_mp3
 from naanum.config import CAPTIONED, LANGUAGES, Settings
-from naanum.kindness import Choice, check, choices, classify, masked
+from naanum.kindness import Choice, check, choices, classify_twice, masked
 from naanum.publishing import Prepared, beeped, instead, still_fine
 from naanum.safety import SafetyUnavailable, is_danger, read_twice
 from naanum.sarvam import Sarvam, SarvamError, Word
@@ -36,7 +36,7 @@ async def check_turn(client: Sarvam, *, wav: bytes, typed: str, source: str, set
     """The danger check comes first. If any check can't be made, the turn stops.
 
     With another voice, what was said goes on only as words, just as if it had been typed. `pay_more` is told how many
-    letters need a translation nobody expected, because someone spoke another language than their usual one.
+    letters need a translation that wasn't paid for: someone spoke another language than usual, or a rough word is replaced.
     """
     try:
         if typed:
@@ -50,6 +50,8 @@ async def check_turn(client: Sarvam, *, wav: bytes, typed: str, source: str, set
             if language not in LANGUAGES:
                 return Stopped("language")
         if source in CAPTIONED and language not in CAPTIONED:
+            if await is_danger(client, text, language, settings):  # before any money is asked for
+                return Stopped("danger")
             pay_more(len(text))
         danger, english = await read_twice(client, text, language, settings)
         if danger:
@@ -59,7 +61,10 @@ async def check_turn(client: Sarvam, *, wav: bytes, typed: str, source: str, set
         offered = () if verdict.kind == "unsure" else choices(verdict, words, length)
         if verdict.kind not in ("fine", "unsure"):
             async def passes(said: str) -> bool:
-                return not await is_danger(client, said, language, settings) and await classify(client, said) == "fine"
+                if language not in CAPTIONED:
+                    pay_more(len(said))
+                danger, english = await read_twice(client, said, language, settings)
+                return not danger and await classify_twice(client, said, english) == "fine"
 
             offered = await still_fine(offered, words, verdict, passes, spoken=length is not None)
     except (SarvamError, SafetyUnavailable):
