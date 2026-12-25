@@ -70,7 +70,7 @@ textarea { width: 100%; padding: .8rem .9rem; border: 0; border-radius: .7rem; b
 .words { font-size: 1.45rem; line-height: 1.5; font-weight: 600; }
 .original { font-size: 1.1rem; opacity: .92; }
 .question { align-self: flex-end; max-width: 88%; padding: .7rem 1rem; border-radius: 1rem 1rem .25rem 1rem; background: var(--me); color: var(--ink); }
-#clip, #unanswered { display: flex; flex-direction: column; gap: .8rem; }
+#clip, #unanswered, #send { display: flex; flex-direction: column; gap: .8rem; }
 #show-original, #tell-too { align-self: flex-start; padding-left: 0; }
 .player { display: flex; align-items: center; gap: 1rem; }
 .play { flex: none; display: flex; align-items: center; gap: .5rem; min-height: 3.1rem; padding: .6rem 1.1rem .6rem .8rem; border-radius: .7rem; background: var(--them); color: #062b27; font-weight: 600; }
@@ -103,6 +103,8 @@ mark { padding: 0 .3rem; border-radius: .3rem; background: var(--me); color: var
 .answers .words { font-size: 1.2rem; }
 .answers li > .link { align-self: flex-start; padding-left: 0; }
 .keeping { padding: 1.2rem 0; border-top: 1.5px solid rgb(127 130 170 / .45); }
+
+.asked { display: flex; flex-direction: column; gap: .9rem; padding: 1.2rem 1.2rem 0; border-radius: 1rem; background: var(--paper); color: var(--ink); }
 
 /* Someone is free to talk */
 .free { display: flex; flex-direction: column; gap: .8rem; padding: 1.2rem; border-radius: 1rem; background: var(--night); color: var(--moon); }

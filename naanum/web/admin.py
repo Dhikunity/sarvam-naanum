@@ -15,6 +15,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from naanum.budget import IST
 from naanum.kindness import Choice
 from naanum.publishing import PROMPTS, Prepared, beeped, load_samples
+from naanum.questions import Question
 from naanum.sarvam import SarvamError
 from naanum.stories import Caption, Clip, NotApproved, Story, StoryStore, Waiting
 from naanum.web import answers
@@ -67,6 +68,7 @@ class NewStory(BaseModel):
     consent: bool = False
     consent_date: date
     video_ok: bool = False
+    other_voice: bool = False
 
 
 class Publish(Seen):
@@ -90,7 +92,7 @@ async def page():
 @router.get("/api/stories")
 async def stories(request: Request):
     store = _store(request)
-    return {"stories": [_view(store, story) for story in store.all()], "prompts": PROMPTS, "feelings": store.feelings()}
+    return {"stories": [_view(store, story, request.app.state.questions.answered(story.id)) for story in store.all()], "prompts": PROMPTS, "feelings": store.feelings()}
 
 
 @router.post("/api/stories")
@@ -101,7 +103,7 @@ async def add_story(request: Request, new: NewStory):
         raise HTTPException(400, "The consent date is in the future.")
     story = _store(request).add_story(
         nickname=new.nickname, language=new.language, theme=new.theme, title_en=new.title_en,
-        summary_en=new.summary_en, video_ok=new.video_ok, consent_at=new.consent_date.isoformat())
+        summary_en=new.summary_en, video_ok=new.video_ok, other_voice=new.other_voice, consent_at=new.consent_date.isoformat())
     return {"id": story.id}
 
 
@@ -182,6 +184,36 @@ async def remove(request: Request, story_id: int):
     return Response(status_code=204)
 
 
+@router.get("/api/replies")
+async def replies(request: Request):
+    """Replies the storyteller has shared, waiting for the second approval."""
+    store = _store(request)
+    return {"replies": [{
+        "id": question.id, "nickname": store.get(question.story_id).nickname, "revision": question.revision,
+        "question": {"text": question.text, "language": question.language, "english": question.text_en},
+        "audio": f"/admin/api/replies/{question.id}/audio?v={question.revision}", "captions": answers.captions_view(question.reply.captions),
+        "computer_voice": question.reply.computer_voice, "unsure": question.reply.unsure, "flagged": question.reply.flagged,
+    } for question in request.app.state.questions.to_check()]}
+
+
+@router.get("/api/replies/{question_id}/audio")
+async def reply_audio(request: Request, question_id: int):
+    question = request.app.state.questions.get(question_id)
+    if question is None or question.status != "review":  # until they share it, it is theirs alone
+        raise ApiError("gone")
+    return FileResponse(question.reply.audio, media_type="audio/mpeg")
+
+
+@router.post("/api/replies/{question_id}/publish")
+async def publish_reply(request: Request, question_id: int, seen: Seen):
+    return _reply_step(lambda: request.app.state.questions.publish(question_id, revision=seen.revision))
+
+
+@router.post("/api/replies/{question_id}/return")
+async def return_reply(request: Request, question_id: int, seen: Seen):
+    return _reply_step(lambda: request.app.state.questions.send_back(question_id, revision=seen.revision))
+
+
 @router.post("/api/samples")
 async def samples(request: Request):
     state = request.app.state
@@ -228,6 +260,14 @@ def _still_private(story: Story) -> bool:
     return story.source != "admin" and story.status == "draft"
 
 
+def _reply_step(move) -> dict:
+    try:
+        move()
+    except NotApproved as error:
+        raise HTTPException(409, f"Not done: {error}. Please look at it again.") from None
+    return {"done": True}
+
+
 def _step(request: Request, story_id: int, move) -> dict:
     _story(request, story_id)
     try:
@@ -237,17 +277,17 @@ def _step(request: Request, story_id: int, move) -> dict:
     return {"status": _story(request, story_id).status}
 
 
-def _view(store: StoryStore, story: Story) -> dict:
+def _view(store: StoryStore, story: Story, answered: dict[int, Question]) -> dict:
     # The storyteller's private link is left out on purpose.
     shown = ("id", "nickname", "language", "theme", "title_en", "summary_en", "status", "is_sample",
-             "show_help", "flagged", "video_ok", "consent_at", "revision", "source")
+             "show_help", "flagged", "video_ok", "other_voice", "consent_at", "revision", "source")
     clips = [] if _still_private(story) else store.clips(story.id)
-    waiting = store.all_waiting(story.id)
+    waiting = [held for held in store.all_waiting(story.id) if held.question_id is None]  # replies have their own list
     return {name: getattr(story, name) for name in shown} | {
         "reach": store.reach(story.id),
         "clips": [{
             "id": clip.id, "prompt": clip.prompt, "gist": clip.gist_en, "unsure": clip.unsure,
-            "computer_voice": clip.computer_voice, "audio": f"/admin/api/clips/{clip.id}/audio",
+            "question": answered[clip.id].text if clip.id in answered else None, "computer_voice": clip.computer_voice, "audio": f"/admin/api/clips/{clip.id}/audio",
             "captions": {language: {"text": c.text, "softened": c.softened, "checked": c.checked} for language, c in clip.captions.items()},
         } for clip in clips],
         "choosing": bool(waiting),

@@ -59,6 +59,39 @@ function tick(text, { checked = false, disabled = false } = {}) {
   return { label, box };
 }
 
+async function loadReplies() {
+  const { replies } = await call('/replies');
+  $('replies').hidden = !replies.length;
+  $('reply-list').replaceChildren(...replies.map(drawReply));
+}
+
+/** The second approval for a reply. Its captions can be corrected on the story once it is published. */
+function drawReply(reply) {
+  const card = make('reply'), { question } = reply;
+  card.querySelector('h3').textContent = `${reply.nickname} was asked`;
+  card.querySelector('.question').textContent = question.text + (question.language === 'en-IN' ? '' : ` (${question.english})`);
+  card.querySelector('audio').src = reply.audio;
+  card.querySelector('.warning').hidden = !reply.flagged;
+  card.querySelector('.unsure').hidden = !reply.unsure;
+  card.querySelector('.captions').append(...Object.entries(LANGUAGES).map(([language, name]) => {
+    const part = document.createElement('p'), title = document.createElement('strong'), words = document.createElement('span');
+    const caption = reply.captions[language];
+    title.textContent = `${name}${caption.automatic ? ', automatic' : ''}${caption.softened ? ', softened' : ''}: `;
+    words.lang = language;
+    words.textContent = caption.text;
+    part.append(title, words);
+    return part;
+  }));
+  const step = (path, doing, done) => (control) => act(control, doing, async () => {
+    try { await send('POST', `/replies/${reply.id}/${path}`, { revision: reply.revision }); } finally { await loadReplies(); }
+    if (path === 'publish' && !document.querySelector('.caption.unsaved')) await load();
+  }, done);
+  card.querySelector('.steps').append(
+    button('Publish this reply', 'main', step('publish', 'Publishing…', `The reply is part of ${reply.nickname}’s story now.`)),
+    button('Ask for another reply', '', step('return', 'Saving…', `${reply.nickname} can record it again.`)));
+  return card;
+}
+
 async function load() {
   const { stories, prompts: asked, feelings } = await call('/stories');
   prompts = asked;
@@ -79,7 +112,7 @@ function drawStory(story) {
   card.querySelector('h2').textContent = [story.nickname, story.title_en].filter(Boolean).join(': ');
   card.querySelector('.facts').textContent = [
     STATUS[story.status], `${LANGUAGES[story.language]}, ${THEMES[story.theme]}`,
-    story.is_sample ? 'Sample' : `Agreed on ${story.consent_at}, ${story.video_ok ? 'video allowed' : 'not for the video'}`,
+    story.is_sample ? 'Sample' : `Agreed on ${story.consent_at}, ${story.video_ok ? 'video allowed' : 'not for the video'}${story.other_voice ? ', read in another voice' : ''}`,
     `Reached ${story.reach} ${story.reach === 1 ? 'person' : 'people'}`,
   ].join('. ') + '.';
   card.querySelector('.warning').hidden = !story.flagged;
@@ -95,7 +128,7 @@ function drawStory(story) {
     const clip = story.clips.find((one) => one.prompt === Number(number));
     const waiting = story.waiting.find((one) => one.prompt === Number(number));
     return clip || open ? drawClip(story, card, Number(number), question, clip, open, unsaved, waiting) : '';
-  }));
+  }), ...story.clips.filter((clip) => !prompts[clip.prompt]).map((clip) => drawClip(story, card, clip.prompt, clip.question, clip, false, unsaved)));
 
   const step = (path, body, doing, done) => (control) => {
     if (unsaved()) return tell('Save your caption changes first.', true);
@@ -146,7 +179,7 @@ function drawClip(story, card, number, question, clip, open, unsaved, waiting) {
   if (clip) {
     part.querySelector('audio').src = clip.audio;
     part.querySelector('.unsure').hidden = !clip.unsure;
-    part.querySelector('.gist').textContent = `${clip.computer_voice && !story.is_sample ? 'They typed this, so a computer voice reads it. ' : ''}Used for matching: ${clip.gist}`;
+    part.querySelector('.gist').textContent = `${clip.computer_voice && !story.is_sample ? 'A computer voice reads their words. ' : ''}Used for matching: ${clip.gist}`;
     part.querySelector('.captions').append(...Object.keys(LANGUAGES).map((language) => drawCaption(story, card, clip, language)));
   }
   const upload = part.querySelector('.upload'), file = upload.querySelector('input');
@@ -237,7 +270,7 @@ $('new-story').addEventListener('submit', (event) => {
   event.preventDefault();
   const form = event.target, given = Object.fromEntries(new FormData(form));
   act(form.querySelector('button'), 'Adding…', async () => {
-    const { id } = await send('POST', '/stories', { ...given, consent: form.consent.checked, video_ok: form.video_ok.checked });
+    const { id } = await send('POST', '/stories', { ...given, consent: form.consent.checked, video_ok: form.video_ok.checked, other_voice: form.other_voice.checked });
     const { stories } = await call('/stories');
     $('stories').prepend(drawStory(stories.find((story) => story.id === id)));
     form.reset();
@@ -250,7 +283,7 @@ $('load-samples').addEventListener('click', (event) => act(event.target, 'Creati
 }, 'The samples are on the public site.'));
 addEventListener('beforeunload', (event) => { if (document.querySelector('.caption.unsaved')) event.preventDefault(); });
 
-load().catch((error) => tell(error.message, true));
+load().then(loadReplies).catch((error) => tell(error.message, true));
 
 const ENDED = { left: 'someone left', time: 'the ten minutes were over', help: 'someone may have been in danger', hate: 'hateful words, twice', report: 'one of them reported it', lost: 'the connection was lost' };
 const REPORTED = { unkind: 'the other person was unkind', unsafe: 'they felt unsafe', personal: 'they were asked for private details', other: 'something else' };

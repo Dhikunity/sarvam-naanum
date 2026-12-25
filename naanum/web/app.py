@@ -21,6 +21,7 @@ from naanum.budget import Budget, network_of
 from naanum.config import Settings
 from naanum.db import connect
 from naanum.lobby import Lobby
+from naanum.questions import QuestionStore
 from naanum.sarvam import Sarvam
 from naanum.stories import StoryStore
 from naanum.web import admin, live, seeker, teller
@@ -53,6 +54,7 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
     app.state.settings = settings
     app.state.client = client
     app.state.stories = StoryStore(conn, settings.data_dir)
+    app.state.questions = QuestionStore(conn, app.state.stories)
     app.state.budget = Budget(conn, settings)
     app.state.lobby = Lobby(client, app.state.stories, settings)
     app.state.samples_lock = asyncio.Lock()
@@ -108,10 +110,11 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
     return app
 
 
-async def clear_old_recordings(stories: StoryStore) -> None:
-    """Nobody's unfinished recording is kept for more than about a day."""
+async def clear_old_recordings(stories: StoryStore, questions: QuestionStore) -> None:
+    """Nobody's unfinished recording is kept for more than about a day, and no unanswered question for more than a month."""
     while True:
         stories.clear_unfinished(datetime.now(timezone.utc))
+        questions.clear_old(datetime.now(timezone.utc))
         await asyncio.sleep(60 * 60)
 
 
@@ -130,7 +133,7 @@ def production() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
-        cleaning = asyncio.create_task(clear_old_recordings(app.state.stories))
+        cleaning = asyncio.create_task(clear_old_recordings(app.state.stories, app.state.questions))
         async with keep_time(app):
             yield
         cleaning.cancel()

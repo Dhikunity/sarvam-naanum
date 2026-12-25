@@ -25,13 +25,17 @@ class Delivered:
     language: str
     caption: str  # in the listener's language
     audio: bytes | None = field(repr=False)  # None when it was typed
-    typed: bool
+    typed: bool  # or the speaker chose another voice, so there is no sound
     beeped: bool
     softened: bool
 
 
-async def check_turn(client: Sarvam, *, wav: bytes, typed: str, source: str, settings: Settings) -> Prepared | Stopped:
-    """The danger check comes first. If any check can't be made, the turn stops."""
+async def check_turn(client: Sarvam, *, wav: bytes, typed: str, source: str, settings: Settings,
+                     other_voice: bool = False) -> Prepared | Stopped:
+    """The danger check comes first. If any check can't be made, the turn stops.
+
+    With another voice, what was said goes on only as words, just as if it had been typed.
+    """
     try:
         if typed:
             text, language, length = typed, _written_in(typed, source), None
@@ -40,7 +44,7 @@ async def check_turn(client: Sarvam, *, wav: bytes, typed: str, source: str, set
             heard = await client.transcribe(wav, words=True)
             if not heard.text:
                 return Stopped("silent")
-            text, words, language, length = heard.text, heard.words, heard.language or source, seconds(wav)
+            text, words, language, length = heard.text, heard.words, heard.language or source, None if other_voice else seconds(wav)
             if language not in LANGUAGES:
                 return Stopped("language")
         if await is_danger(client, text, language, settings):
@@ -55,7 +59,7 @@ async def check_turn(client: Sarvam, *, wav: bytes, typed: str, source: str, set
         return Stopped("unavailable")
     if verdict.kind == "hate":
         return Stopped("hate")
-    return Prepared(text, language, words, verdict, False, offered, typed=bool(typed))
+    return Prepared(text, language, words, verdict, False, offered, typed=length is None)
 
 
 async def deliver_turn(client: Sarvam, prepared: Prepared, wav: bytes, choice: Choice, target: str) -> Delivered | Stopped:

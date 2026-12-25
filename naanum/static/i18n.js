@@ -205,8 +205,8 @@ export const STRINGS = {
     'en-IN': 'Computer voice',
   },
   computer_voice_real: {
-    'ta-IN': 'இது அவங்க சொன்ன வார்த்தைகள் தான். கம்ப்யூட்டர் குரல் படிக்குது.',
-    'hi-IN': 'ये उन्हीं के शब्द हैं, कंप्यूटर की आवाज़ में।',
+    'ta-IN': 'இது அவங்க சொன்ன வார்த்தைகள் தான். கம்ப்யூட்டர் குரல் படிக்குது',
+    'hi-IN': 'ये उन्हीं के शब्द हैं, कंप्यूटर की आवाज़ में',
     'en-IN': 'These are their real words, read by a computer voice',
   },
   automatic: {
@@ -670,9 +670,9 @@ export const STRINGS = {
     'en-IN': 'Your story is out there now',
   },
   out_note: {
-    'ta-IN': 'எத்தன பேர் கேட்டாங்கன்னு இங்க பாக்கலாம்.',
-    'hi-IN': 'कितने लोगों ने सुनी, यह यहाँ दिखेगा।',
-    'en-IN': 'Come back here to see how many people it reaches.',
+    'ta-IN': 'எத்தன பேர் கேட்டாங்கன்னும், அவங்க கேள்விகளையும் இங்க பாக்கலாம்.',
+    'hi-IN': 'कितने लोगों ने सुनी और उनके सवाल, यहाँ दिखेंगे।',
+    'en-IN': 'Come back here to see how many people it reaches, and what they ask you.',
   },
   reached_one: {
     'ta-IN': 'உங்க கதை {count} நபர்கிட்ட போய் சேர்ந்திருக்கு',
@@ -1218,6 +1218,121 @@ export const STRINGS = {
     'ta-IN': 'இந்த பேச்சு முடிஞ்சிடுச்சு.',
     'hi-IN': 'यह बातचीत ख़त्म हो चुकी है।',
     'en-IN': 'This talk has ended.',
+  },
+  unanswered_send: {
+    'ta-IN': 'நாங்க எப்பவும் பதில கற்பனை பண்ண மாட்டோம். ஆனா உங்க கேள்விய {name}-க்கு அனுப்பலாம்.',
+    'hi-IN': 'नानुम कभी अपनी तरफ़ से जवाब नहीं बनाता। पर आप अपना सवाल {name} को भेज सकते हैं।',
+    'en-IN': 'Naanum never makes up an answer. But you can send your question to {name}.',
+  },
+  send_note: {
+    'ta-IN': 'உங்க கேள்வி மட்டும் தான் போகும், நீங்க யாருன்னு போகாது. பதில் வந்தா, இதே பிரவுசர்ல இங்க கேக்கலாம்.',
+    'hi-IN': 'सिर्फ़ आपका सवाल जाएगा, आप कौन हैं यह नहीं। जवाब आने पर इसी ब्राउज़र में यहीं सुन पाएँगे।',
+    'en-IN': 'Only your question is sent, not who you are. If there’s a reply, you’ll find it here in this same browser.',
+  },
+  send_question: {
+    'ta-IN': '{name}-க்கு அனுப்புங்க',
+    'hi-IN': '{name} को भेजें',
+    'en-IN': 'Send to {name}',
+  },
+  question_sent: {
+    'ta-IN': 'உங்க கேள்வி {name}-க்கு போயிடுச்சு. பதில் வந்தா, முதல் பக்கத்துல காட்டுவோம்.',
+    'hi-IN': 'आपका सवाल {name} तक पहुँच गया है। जवाब आने पर पहले पन्ने पर दिखेगा।',
+    'en-IN': 'Your question is with {name} now. If they reply, you’ll see it on the first page.',
+  },
+  question_reword: {
+    'ta-IN': 'கொஞ்சம் வேற மாதிரி கேளுங்க. யாரையும் புண்படுத்துற வார்த்தை, பேரு, நம்பர், இடம் எதுவும் வேண்டாம்.',
+    'hi-IN': 'इसे थोड़ा और नरमी से पूछिए। चुभने वाले शब्द, नाम, नंबर या जगह न लिखें।',
+    'en-IN': 'Please ask it another way. Leave out words that could hurt, and any names, numbers or places.',
+  },
+  question_refused: {
+    'ta-IN': 'இத அனுப்ப முடியாது. இது மத்தவங்கள புண்படுத்தலாம்.',
+    'hi-IN': 'यह नहीं भेजा जा सकता। इससे लोगों को चोट पहुँच सकती है।',
+    'en-IN': 'This can’t be sent, because it could hurt people.',
+  },
+  question_full: {
+    'ta-IN': '{name}-கிட்ட இப்போ நிறைய கேள்விகள் இருக்கு. இன்னொரு நாள் கேளுங்க.',
+    'hi-IN': '{name} के पास अभी काफ़ी सवाल हैं। किसी और दिन पूछिए।',
+    'en-IN': '{name} has plenty of questions right now. Please try again another day.',
+  },
+  reply_ready: {
+    'ta-IN': '{name} உங்க கேள்விக்கு பதில் சொல்லிருக்காங்க. கேளுங்க',
+    'hi-IN': '{name} ने आपके सवाल का जवाब दिया है। सुनिए',
+    'en-IN': '{name} answered your question. Listen',
+  },
+  other_voice: {
+    'ta-IN': 'என் குரலுக்கு பதிலா கம்ப்யூட்டர் குரல் படிக்கட்டும். (கட்டாயம் இல்ல)',
+    'hi-IN': 'मेरी आवाज़ की जगह कंप्यूटर की आवाज़ मेरे शब्द पढ़े। (ज़रूरी नहीं)',
+    'en-IN': 'Let a computer voice read my words instead of mine. (Optional)',
+  },
+  know_other_voice: {
+    'ta-IN': 'கேக்குறவங்களுக்கு உங்க குரல் கேக்காது. உங்க வார்த்தைகள கம்ப்யூட்டர் குரல் படிக்கும். உங்க பதிவ நாங்க வெச்சுக்க மாட்டோம்.',
+    'hi-IN': 'सुनने वालों को आपकी आवाज़ नहीं सुनाई देगी। कंप्यूटर की आवाज़ आपके शब्द पढ़ेगी, और हम आपकी रिकॉर्डिंग नहीं रखते।',
+    'en-IN': 'Listeners won’t hear your voice. A computer voice reads your words, and we don’t keep your recording.',
+  },
+  asked_title: {
+    'ta-IN': 'உங்க பதிலுக்காக காத்திருக்காங்க',
+    'hi-IN': 'लोग आपसे सुनना चाहते हैं',
+    'en-IN': 'People would love to hear from you',
+  },
+  asked_by: {
+    'ta-IN': 'உங்க கதைய கேட்ட ஒருத்தர் கேக்குறாங்க',
+    'hi-IN': 'आपकी कहानी सुनने वाले किसी ने पूछा है',
+    'en-IN': 'Someone who heard your story asks',
+  },
+  asked_original: {
+    'ta-IN': 'அவங்க எழுதின மாதிரியே பாக்க',
+    'hi-IN': 'जैसा उन्होंने लिखा, वैसा देखें',
+    'en-IN': 'See it as they asked it',
+  },
+  reply_public: {
+    'ta-IN': 'உங்க பதில் உங்க கதையோட சேரும். எல்லாரும் கேக்கலாம்.',
+    'hi-IN': 'आपका जवाब आपकी कहानी में जुड़ेगा, और सब उसे सुन पाएँगे।',
+    'en-IN': 'Your reply becomes part of your story, so everyone can hear it.',
+  },
+  reply_now: {
+    'ta-IN': 'பதில் சொல்லுங்க',
+    'hi-IN': 'जवाब दें',
+    'en-IN': 'Reply',
+  },
+  reply_hear: {
+    'ta-IN': 'உங்க பதில பாருங்க',
+    'hi-IN': 'अपना जवाब देखें',
+    'en-IN': 'See your reply',
+  },
+  reply_share: {
+    'ta-IN': 'இந்த பதில பகிருங்க',
+    'hi-IN': 'यह जवाब साझा करें',
+    'en-IN': 'Share this reply',
+  },
+  reply_shared: {
+    'ta-IN': 'நன்றி. ஒருத்தர் சரிபாத்ததும் உங்க பதில் வெளிய வரும்.',
+    'hi-IN': 'शुक्रिया। जाँच के बाद आपका जवाब सबको सुनाई देगा।',
+    'en-IN': 'Thank you. Your reply goes out once someone has checked it.',
+  },
+  reply_unshared: {
+    'ta-IN': 'இந்த பதில நீங்க இன்னும் பகிரல.',
+    'hi-IN': 'यह जवाब आपने अभी साझा नहीं किया है।',
+    'en-IN': 'You haven’t shared this reply yet.',
+  },
+  reply_returned: {
+    'ta-IN': 'போன பதில பகிர முடியல. இன்னொரு தடவ சொல்ல முடியுமா?',
+    'hi-IN': 'पिछला जवाब साझा नहीं हो पाया। क्या आप एक बार और बता सकते हैं?',
+    'en-IN': 'The last reply couldn’t be shared. Could you record it once more?',
+  },
+  leave_question: {
+    'ta-IN': 'இந்த கேள்விய விட்டுடலாம்',
+    'hi-IN': 'यह सवाल रहने दें',
+    'en-IN': 'Leave this question',
+  },
+  leave_sure: {
+    'ta-IN': 'இந்த கேள்வியும் உங்க பதிலும் நீக்கப்படும். விட்டுடலாமா?',
+    'hi-IN': 'यह सवाल और आपका जवाब हट जाएँगे। रहने दें?',
+    'en-IN': 'This question and your reply to it will be removed. Leave it?',
+  },
+  to_my_story: {
+    'ta-IN': 'என் கதைக்கு திரும்ப',
+    'hi-IN': 'मेरी कहानी पर वापस',
+    'en-IN': 'Back to my story',
   },
 };
 

@@ -16,6 +16,7 @@ from naanum.budget import IST, answer_paise, speech_paise
 from naanum.config import MAX_TYPED_CHARS
 from naanum.kindness import MASK, Choice
 from naanum.publishing import Prepared, beeped, describe
+from naanum.questions import Question
 from naanum.stories import NotApproved, Story, Waiting
 from naanum.web import answers
 from naanum.web.errors import ApiError
@@ -46,6 +47,7 @@ class Agreement(BaseModel):
     adult: bool = False
     consent: bool = False
     video_ok: bool = False
+    other_voice: bool = False  # a computer voice reads their words
 
 
 class Chosen(BaseModel):
@@ -70,24 +72,34 @@ async def begin(request: Request, agreed: Agreement, key: Key = ""):
     story = store.add_story(
         nickname=agreed.nickname, language=agreed.language, theme=agreed.theme, title_en="", summary_en="",
         video_ok=agreed.video_ok, consent_at=datetime.now(IST).date().isoformat(),
-        source="invited" if key else "visitor", token=key or None)
+        source="invited" if key else "visitor", token=key or None, other_voice=agreed.other_voice)
     return {"token": story.token}
 
 
 @router.get("")
 async def look(request: Request, key: Key = ""):
-    store = request.app.state.stories
+    store, questions = request.app.state.stories, request.app.state.questions
     if key and store.is_invited(key):
         return {"status": "invited"}
     story = _mine(request, key)
+    answered = questions.answered(story.id)
     return {
         "nickname": story.nickname, "language": story.language, "status": story.status, "revision": story.revision,
+        "other_voice": story.other_voice,
         "reach": store.reach(story.id), "live": request.app.state.lobby.can_be_available(story),
         "clips": [{
             "id": clip.id, "prompt": clip.prompt, "computer_voice": clip.computer_voice, "beeped": MASK in clip.transcript,
-            "captions": {language: {"text": c.text, "softened": c.softened, "automatic": not c.checked}
-                         for language, c in clip.captions.items()},
+            "captions": answers.captions_view(clip.captions),
+            "question": answered[clip.id].heard if clip.id in answered else None,
         } for clip in store.clips(story.id)],
+        "questions": [{
+            "id": question.id, "text": question.heard, "original": {"text": question.text, "language": question.language},
+            "returned": question.returned, "reply": question.reply and {
+                "revision": question.revision, "shared": question.status == "review",
+                "computer_voice": question.reply.computer_voice, "beeped": MASK in question.reply.transcript,
+                "captions": answers.captions_view(question.reply.captions),
+            },
+        } for question in questions.waiting(story.id)],
         "waiting": [answers.waiting_view(held) for held in store.all_waiting(story.id)],
     }
 
@@ -96,18 +108,28 @@ async def look(request: Request, key: Key = ""):
 async def answer(request: Request, story: Mine, prompt: Annotated[int, Path(ge=1, le=6)],
                  audio: UploadFile | None = None, text: Annotated[str, Form()] = ""):
     answers.changeable(request, story.id)
+    return await _answer(request, story, audio, text, prompt=prompt)
+
+
+@router.post("/questions/{question_id}/answer")
+async def reply(request: Request, story: Mine, question_id: int, audio: UploadFile | None = None, text: Annotated[str, Form()] = ""):
+    _question(request, story, question_id)
+    return await _answer(request, story, audio, text, question_id=question_id)
+
+
+async def _answer(request: Request, story: Story, audio: UploadFile | None, text: str, **where) -> dict:
     text = text.strip()
     if len(text) > MAX_TYPED_CHARS:
         raise ApiError("too_long")
     if text:
         _spend(request, story, answer_paise(len(text), typed=True))
-        return await answers.take(request, story.id, prompt, typed=text)
+        return await answers.take(request, story.id, typed=text, **where)
     if audio is None:
         raise ApiError("silent")
     wav, length = await read_recording(audio)
     # Everything is paid for at once, so a story never stops half way. People say about 15 letters a second.
-    _spend(request, story, speech_paise(length) + answer_paise(round(length * 15), typed=False))
-    return await answers.take(request, story.id, prompt, wav=wav)
+    _spend(request, story, speech_paise(length) + answer_paise(round(length * 15), typed=story.other_voice))
+    return await answers.take(request, story.id, wav=wav, **where)
 
 
 @router.post("/waiting/{waiting_id}/choice")
@@ -145,10 +167,42 @@ async def approve(request: Request, story: Mine, seen: Approval):
     return {"status": "review"}
 
 
+@router.get("/questions/{question_id}/audio")
+async def reply_audio(request: Request, story: Mine, question_id: int):
+    question = _question(request, story, question_id)
+    if question.reply is None:
+        raise ApiError("gone")
+    return FileResponse(question.reply.audio, media_type="audio/mpeg")
+
+
+@router.post("/questions/{question_id}/approve")
+async def approve_reply(request: Request, story: Mine, question_id: int, seen: Approval):
+    _question(request, story, question_id)
+    try:
+        request.app.state.questions.approve(question_id, revision=seen.revision)
+    except NotApproved:
+        raise ApiError("changed") from None
+    return {"status": "review"}
+
+
+@router.delete("/questions/{question_id}", status_code=204)
+async def leave_question(request: Request, story: Mine, question_id: int):
+    _question(request, story, question_id)
+    request.app.state.questions.leave(question_id)
+    return Response(status_code=204)
+
+
 @router.delete("", status_code=204)
 async def remove(request: Request, story: Mine):
     request.app.state.stories.remove(story.id)
     return Response(status_code=204)
+
+
+def _question(request: Request, story: Story, question_id: int) -> Question:
+    found = request.app.state.questions.get(question_id)
+    if found is None or found.story_id != story.id or found.status == "published":
+        raise ApiError("gone")
+    return found
 
 
 def _held(request: Request, story: Story, waiting_id: int) -> Waiting:

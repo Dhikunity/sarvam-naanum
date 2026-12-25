@@ -88,6 +88,7 @@ class _Person:
     name: str | None = None
     session: Session | None = None
     typing_until: float = 0
+    other_voice: bool = False  # their recordings are written down, then dropped
 
 
 @dataclass
@@ -206,7 +207,7 @@ class Lobby:
         if not self.can_be_available(story):
             return self._turn_down(there)
         asking, there.asking = there.asking, None
-        seats = self._open(asking.language, story.language, story.nickname, both=False)
+        seats = self._open(asking.language, story.language, story.nickname, both=False, other_voice=story.other_voice)
         asking.session.tell_and_close({"type": "seat", "seat": seats["seeker"]})
         there.session.tell_and_close({"type": "seat", "seat": seats["teller"]})
 
@@ -220,9 +221,9 @@ class Lobby:
             raise Refused("unavailable")
         return self._open(seeker_language, teller_language, SAMPLE_NAME, both=True)
 
-    def _open(self, seeker_language: str, teller_language: str, name: str, *, both: bool) -> dict[Role, str]:
+    def _open(self, seeker_language: str, teller_language: str, name: str, *, both: bool, other_voice: bool = False) -> dict[Role, str]:
         now = self.clock()
-        talk = Talk(Room(now), {"seeker": _Person(seeker_language), "teller": _Person(teller_language, name)}, both)
+        talk = Talk(Room(now), {"seeker": _Person(seeker_language), "teller": _Person(teller_language, name, other_voice=other_voice)}, both)
         seats: dict[Role, str] = {}
         for role in talk.people:
             talk.room.disconnect(role, now)  # until their page opens
@@ -257,7 +258,10 @@ class Lobby:
             pay()
             talk.returned.pop(role, None)
             self._update(talk)
-            checked = await check_turn(self._client, wav=wav, typed=typed, source=talk.people[role].language, settings=self._settings)
+            person = talk.people[role]
+            checked = await check_turn(self._client, wav=wav, typed=typed, source=person.language, settings=self._settings, other_voice=person.other_voice)
+            if person.other_voice:
+                wav = b""
             if talk.room.ended:
                 return {"result": "ended"}
             if isinstance(checked, Stopped):

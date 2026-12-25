@@ -3,14 +3,15 @@
 from datetime import datetime, timezone
 from typing import Literal
 
-from fastapi import APIRouter, Request, Response, UploadFile
+from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from naanum.budget import judge_paise, speech_paise, text_paise
 from naanum.config import LANGUAGES, MAX_TYPED_CHARS
-from naanum.kindness import MASK
+from naanum.kindness import MASK, classify
 from naanum.matching import match_clip, match_story
+from naanum.questions import QuestionStore, TooMany
 from naanum.safety import SafetyUnavailable, has_danger_phrase, is_danger
 from naanum.sarvam import SarvamError
 from naanum.stories import Clip, Feeling, Story
@@ -26,6 +27,10 @@ class Message(BaseModel):
     text: str
     language: str
     safe_once: bool = False  # "I'm safe, continue", for this message only
+
+
+class NewQuestion(Message):
+    adult: bool = False
 
 
 class FeelingAnswer(BaseModel):
@@ -89,6 +94,59 @@ async def ask(request: Request, story_id: int, message: Message):
     return {"result": "clip", "clip": _clip_view(current, clip, message.language)}
 
 
+@router.post("/stories/{story_id}/questions")
+async def send_question(request: Request, story_id: int, asked: NewQuestion):
+    """Leaves a question for the storyteller. Nothing is stored unless it passes both checks."""
+    state, questions = request.app.state, request.app.state.questions
+    if not asked.adult:
+        raise HTTPException(400, "You have to be 18 or over to send a question.")
+    if not questions.can_ask(_published(request, story_id)):
+        raise ApiError("gone")
+    text = _text(asked)
+    if has_danger_phrase(text):
+        return {"result": "help"}
+    try:
+        if questions.check_room(story_id, request.state.browser_id, text) is not None:
+            return {"result": "sent"}  # pressed twice
+        # Someone real will read this, so "I'm safe, continue" doesn't count here.
+        if await _worrying(request, text, asked.language):
+            return {"result": "help"}
+        _spend(request, judge_paise(len(text)) + text_paise(len(text)) * 2)
+        kind = await classify(state.client, text)
+        if kind != "fine":
+            return {"result": "refused" if kind == "hate" else "reword"}
+        teller = _published(request, story_id)
+        heard = await state.client.translate(text, asked.language, teller.language)
+        text_en = await state.client.translate(text, asked.language, "en-IN")
+        _published(request, story_id)  # it may have been removed meanwhile
+        questions.ask(story_id, request.state.browser_id, text, asked.language, heard=heard, text_en=text_en)
+    except TooMany:
+        return {"result": "full"}
+    except (SafetyUnavailable, SarvamError):
+        raise ApiError("unavailable") from None
+    return {"result": "sent"}
+
+
+@router.get("/replies")
+async def replies(request: Request):
+    """Replies to this browser's own questions that it hasn't opened yet."""
+    stories = request.app.state.stories
+    return {"replies": [{"id": question.id, "nickname": stories.get(question.story_id).nickname}
+                        for question in request.app.state.questions.replies(request.state.browser_id)]}
+
+
+@router.post("/replies/{question_id}/open")
+async def open_reply(request: Request, question_id: int, lang: str):
+    questions = request.app.state.questions
+    question = next((q for q in questions.replies(request.state.browser_id) if q.id == question_id), None)
+    if question is None:
+        raise ApiError("gone")
+    story, clip = _published_clip(request, question.clip_id)
+    opened = {"question": question.text, "story": _story_view(request, story, lang), "clip": _clip_view(story, clip, lang)}
+    questions.opened(question_id)
+    return opened
+
+
 @router.get("/themes/{theme}")
 async def theme(request: Request, theme: Literal["exam", "job", "money", "confidence"], lang: str):
     """The example prompts on the first screen. They cost nothing, and real people come before samples."""
@@ -130,26 +188,36 @@ async def _checked_english(request: Request, message: Message) -> str | None:
     limit does not hide the help screen. If even that allowance is gone, clear danger phrases still work
     and everything else is refused unmatched.
     """
-    state, text = request.app.state, message.text.strip()
+    text = _text(message)
+    try:
+        if not message.safe_once and await _worrying(request, text, message.language):
+            return None
+        _spend(request, text_paise(len(text)) + MATCHING_PAISE)
+        return await request.app.state.client.translate(text, message.language, "en-IN")
+    except (SafetyUnavailable, SarvamError):
+        raise ApiError("unavailable") from None
+
+
+def _text(message: Message) -> str:
+    text = message.text.strip()
     if not text:
         raise ApiError("silent")
     if len(text) > MAX_TYPED_CHARS:
         raise ApiError("too_long")
     if message.language not in LANGUAGES:
         raise ApiError("language")
-    try:
-        if not message.safe_once:
-            if has_danger_phrase(text):
-                return None
-            cost = judge_paise(len(text)) + (text_paise(len(text)) if state.settings.judge_in_english else 0)
-            if not state.budget.allow_safety(request.state.network, cost, datetime.now(timezone.utc)):
-                raise ApiError("daily_limit")
-            if await is_danger(state.client, text, message.language, state.settings):
-                return None
-        _spend(request, text_paise(len(text)) + MATCHING_PAISE)
-        return await state.client.translate(text, message.language, "en-IN")
-    except (SafetyUnavailable, SarvamError):
-        raise ApiError("unavailable") from None
+    return text
+
+
+async def _worrying(request: Request, text: str, language: str) -> bool:
+    """The danger check, paid for from its own allowance."""
+    state = request.app.state
+    if has_danger_phrase(text):
+        return True
+    cost = judge_paise(len(text)) + (text_paise(len(text)) if state.settings.judge_in_english else 0)
+    if not state.budget.allow_safety(request.state.network, cost, datetime.now(timezone.utc)):
+        raise ApiError("daily_limit")
+    return await is_danger(state.client, text, language, state.settings)
 
 
 def _spend(request: Request, paise: float) -> None:
@@ -178,7 +246,7 @@ def _story_view(request: Request, story: Story, language: str) -> dict:
         raise ApiError("gone")
     return {
         "id": story.id, "nickname": story.nickname, "language": story.language, "is_sample": story.is_sample,
-        "show_help": story.show_help,
+        "show_help": story.show_help, "takes_questions": QuestionStore.can_ask(story),
         "clip": _clip_view(story, first, language),
     }
 

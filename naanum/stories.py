@@ -46,6 +46,7 @@ class Waiting:
     prompt: int
     wav: bytes = field(repr=False)
     prepared: str = field(repr=False)
+    question_id: int | None = None  # set when this is a reply to a question
 
 
 @dataclass(frozen=True)
@@ -67,9 +68,10 @@ class Story:
     source: Source = "admin"
     created: str = ""
     described: int | None = None
+    other_voice: bool = False  # a computer voice reads their words, everywhere
 
 
-_FLAGS = ("is_sample", "show_help", "flagged", "video_ok")
+_FLAGS = ("is_sample", "show_help", "flagged", "video_ok", "other_voice")
 
 
 def _story(row: sqlite3.Row | None) -> Story | None:
@@ -86,16 +88,16 @@ class StoryStore:
 
     def add_story(self, *, nickname: str, language: str, theme: str, title_en: str, summary_en: str,
                   is_sample: bool = False, video_ok: bool = False, consent_at: str | None = None,
-                  source: Source = "admin", token: str | None = None) -> Story:
+                  source: Source = "admin", token: str | None = None, other_voice: bool = False) -> Story:
         """Uses up the invitation if `token` is one, so the same private link keeps working."""
         token = token or secrets.token_urlsafe(32)
         described = 0 if source == "admin" and not is_sample else None  # the administrator wrote it
         with self._conn:
             added = self._conn.execute(
                 "INSERT INTO story (nickname, language, theme, title_en, summary_en, is_sample,"
-                " video_ok, consent_at, token, source, created, described) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " video_ok, consent_at, token, source, created, described, other_voice) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (nickname, language, theme, title_en, summary_en, is_sample, video_ok,
-                 consent_at, token, source, datetime.now(timezone.utc).isoformat(), described),
+                 consent_at, token, source, datetime.now(timezone.utc).isoformat(), described, other_voice),
             )
             self._conn.execute("DELETE FROM invite WHERE token = ?", (token,))
         return self.get(added.lastrowid)
@@ -130,17 +132,11 @@ class StoryStore:
         if story is None or story.status in ("published", "declined"):
             raise NotApproved("this story can no longer be changed")
         old = [clip for clip in self.clips(story_id) if clip.prompt == prompt]
-        path = self._audio / f"{secrets.token_hex(16)}.mp3"
-        path.write_bytes(audio)
+        name = self.save_sound(audio)
         with self._conn:
             self._conn.execute("DELETE FROM clip WHERE story_id = ? AND prompt = ?", (story_id, prompt))
-            self._conn.execute("DELETE FROM waiting WHERE story_id = ? AND prompt = ?", (story_id, prompt))
-            added = self._conn.execute(
-                "INSERT INTO clip (story_id, prompt, audio, transcript, gist_en, computer_voice, unsure) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (story_id, prompt, path.name, transcript, gist_en, computer_voice, unsure),
-            )
-            for language, caption in captions.items():
-                self._write_caption(added.lastrowid, language, caption)
+            self._conn.execute("DELETE FROM waiting WHERE story_id = ? AND prompt = ? AND question_id IS NULL", (story_id, prompt))
+            added = self.write_clip(story_id, prompt, name, transcript, gist_en, captions, computer_voice=computer_voice, unsure=unsure)
             # A drafted description may repeat what was just replaced.
             self._conn.execute("UPDATE story SET title_en = '', summary_en = ''"
                                " WHERE id = ? AND source <> 'admin' AND described IS NULL", (story_id,))
@@ -150,7 +146,25 @@ class StoryStore:
             self._conn.execute("UPDATE story SET status = 'draft', revision = revision + 1 WHERE id = ?", (story_id,))
         for clip in old:
             clip.audio.unlink(missing_ok=True)
-        return self.clip(added.lastrowid)
+        return self.clip(added)
+
+    def save_sound(self, audio: bytes) -> str:
+        name = f"{secrets.token_hex(16)}.mp3"
+        self.sound(name).write_bytes(audio)
+        return name
+
+    def sound(self, name: str) -> Path:
+        return self._audio / name
+
+    def write_clip(self, story_id: int, prompt: int, sound: str, transcript: str, gist_en: str,
+                   captions: dict[str, Caption], *, computer_voice: bool, unsure: bool) -> int:
+        """Only the rows, inside the caller's transaction. It checks no approval, so the caller must."""
+        added = self._conn.execute(
+            "INSERT INTO clip (story_id, prompt, audio, transcript, gist_en, computer_voice, unsure) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (story_id, prompt, sound, transcript, gist_en, computer_voice, unsure)).lastrowid
+        for language, caption in captions.items():
+            self._write_caption(added, language, caption)
+        return added
 
     def get(self, story_id: int) -> Story | None:
         return _story(self._conn.execute("SELECT * FROM story WHERE id = ?", (story_id,)).fetchone())
@@ -172,24 +186,25 @@ class StoryStore:
         rows = self._conn.execute("SELECT * FROM clip WHERE story_id = ? ORDER BY prompt, id", (story_id,))
         return [self._clip(row) for row in rows.fetchall()]
 
-    def hold(self, story_id: int, prompt: int, wav: bytes, prepared: str) -> None:
-        """Keeps a recording until the speaker chooses, replacing any earlier one for the same prompt."""
+    def hold(self, story_id: int, prompt: int, wav: bytes, prepared: str, question_id: int | None = None) -> None:
+        """Keeps a recording until the speaker chooses, replacing any earlier one for the same prompt or question."""
+        self.drop(story_id, prompt, question_id)
         with self._conn:
-            self._conn.execute("DELETE FROM waiting WHERE story_id = ? AND prompt = ?", (story_id, prompt))
-            self._conn.execute("INSERT INTO waiting (story_id, prompt, wav, prepared, since) VALUES (?, ?, ?, ?, ?)",
-                               (story_id, prompt, wav, prepared, datetime.now(timezone.utc).isoformat()))
+            self._conn.execute("INSERT INTO waiting (story_id, prompt, wav, prepared, since, question_id) VALUES (?, ?, ?, ?, ?, ?)",
+                               (story_id, prompt, wav, prepared, datetime.now(timezone.utc).isoformat(), question_id))
 
-    def drop(self, story_id: int, prompt: int) -> None:
+    def drop(self, story_id: int, prompt: int, question_id: int | None = None) -> None:
         with self._conn:
-            self._conn.execute("DELETE FROM waiting WHERE story_id = ? AND prompt = ?", (story_id, prompt))
+            self._conn.execute("DELETE FROM waiting WHERE story_id = ? AND prompt = ? AND question_id IS ?", (story_id, prompt, question_id))
 
     def waiting(self, waiting_id: int) -> Waiting | None:
-        row = self._conn.execute("SELECT id, story_id, prompt, wav, prepared FROM waiting WHERE id = ?", (waiting_id,)).fetchone()
+        row = self._conn.execute("SELECT id, story_id, prompt, wav, prepared, question_id FROM waiting WHERE id = ?", (waiting_id,)).fetchone()
         return Waiting(**dict(row)) if row else None
 
     def all_waiting(self, story_id: int) -> list[Waiting]:
+        """Replies to questions are among these. They hold up only their own question, never the story."""
         rows = self._conn.execute(
-            "SELECT id, story_id, prompt, wav, prepared FROM waiting WHERE story_id = ? ORDER BY prompt", (story_id,))
+            "SELECT id, story_id, prompt, wav, prepared, question_id FROM waiting WHERE story_id = ? ORDER BY prompt, id", (story_id,))
         return [Waiting(**dict(row)) for row in rows.fetchall()]
 
     def clear_unfinished(self, now: datetime) -> None:
@@ -230,6 +245,9 @@ class StoryStore:
     def remove(self, story_id: int) -> None:
         for clip in self.clips(story_id):
             clip.audio.unlink(missing_ok=True)
+        replies = self._conn.execute("SELECT audio FROM reply JOIN question ON question.id = question_id WHERE story_id = ?", (story_id,))
+        for row in replies.fetchall():
+            self.sound(row["audio"]).unlink(missing_ok=True)
         with self._conn:
             self._conn.execute("DELETE FROM story WHERE id = ?", (story_id,))
 
@@ -263,7 +281,7 @@ class StoryStore:
         return [dict(row) for row in self._conn.execute("SELECT * FROM talk ORDER BY started DESC LIMIT 100")]
 
     def _move(self, story_id: int, before: Status, after: Status, revision: int, *, show_help: bool = False) -> None:
-        if after in ("review", "published") and self.all_waiting(story_id):
+        if after in ("review", "published") and any(held.question_id is None for held in self.all_waiting(story_id)):
             raise NotApproved("a recording is still waiting for the speaker's choice")
         with self._conn:
             moved = self._conn.execute(
@@ -283,5 +301,5 @@ class StoryStore:
             c["language"]: Caption(c["text"], bool(c["softened"]), bool(c["checked"]))
             for c in self._conn.execute("SELECT * FROM caption WHERE clip_id = ? ORDER BY language", (row["id"],))
         }
-        return Clip(row["id"], row["story_id"], row["prompt"], self._audio / row["audio"],
+        return Clip(row["id"], row["story_id"], row["prompt"], self.sound(row["audio"]),
                     row["transcript"], row["gist_en"], captions, bool(row["computer_voice"]), bool(row["unsure"]))

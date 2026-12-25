@@ -26,6 +26,7 @@
   <noscript><p class="note">Naanum needs JavaScript. If you need someone now, call <a href="tel:14416">14416</a>.</p></noscript>
 
   <section data-screen="home" data-sky="sunrise" hidden>
+    <div class="actions" id="replies" hidden></div>
     <h1 tabindex="-1" data-t="ask"></h1>
     <p class="lead" data-t="tagline"></p>
     <div class="speaker" id="home-speaker"></div>
@@ -57,7 +58,14 @@
 
     <div id="unanswered" hidden>
       <h2 id="unanswered-title"></h2>
-      <p data-t="unanswered_more"></p>
+      <p id="unanswered-more"></p>
+      <form id="send" hidden>
+        <textarea name="text" rows="3" maxlength="500" required data-t-label="your_question"></textarea>
+        <label class="tick"><input type="checkbox" name="adult" required> <span data-t="agree_adult"></span></label>
+        <p class="note" data-t="send_note"></p>
+        <button class="main" id="send-question"></button>
+      </form>
+      <p id="sent" role="status"></p>
     </div>
 
     <div id="clip">

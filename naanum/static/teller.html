@@ -49,11 +49,12 @@
           <option value="other" data-t="theme_other"></option>
         </select>
       </label>
+      <label class="tick"><input type="checkbox" name="other_voice"> <span data-t="other_voice"></span></label>
       <div class="knowing">
         <h2 data-t="know_title"></h2>
         <ul>
           <li data-t="know_public"></li>
-          <li data-t="know_voice"></li>
+          <li id="know-voice"></li>
           <li data-t="know_sarvam"></li>
           <li data-t="know_remove"></li>
         </ul>
@@ -68,14 +69,15 @@
   <section data-screen="answer" data-sky="sunrise" hidden>
     <p class="note" id="count"></p>
     <h1 tabindex="-1" id="prompt"></h1>
-    <p class="note" id="prompt-note" data-t="first_needed"></p>
+    <details id="as-asked"><summary data-t="asked_original"></summary><p id="as-asked-words"></p></details>
+    <p class="note" id="prompt-note"></p>
     <div id="answered"></div>
     <div class="speaker" id="answer-speaker"></div>
     <div class="actions">
       <button class="main" id="next"></button>
       <button class="plain" id="again" data-t="record_again"></button>
-      <button class="link" id="skip" data-t="skip"></button>
-      <button class="link" id="see-all" data-t="see_all"></button>
+      <button class="link" id="skip"></button>
+      <button class="link" id="see-all"></button>
     </div>
   </section>
 
@@ -113,6 +115,10 @@
         <button class="main" id="live-on" data-t="live_on"></button>
         <button class="plain" id="live-off" data-t="live_off"></button>
       </div>
+    </div>
+    <div class="asked" id="asked" hidden>
+      <h2 data-t="asked_title"></h2>
+      <ul class="answers" id="questions"></ul>
     </div>
     <ol class="answers" id="answers"></ol>
     <p class="note" data-t="captions_note"></p>

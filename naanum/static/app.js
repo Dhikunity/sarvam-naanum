@@ -12,12 +12,14 @@ const now = {
   message: null,   // what the person shared, waiting for "Yes, that's it"
   flagged: null,   // the message that brought up the help screen
   story: null, others: [], different: false,
-  question: null, clip: null, // clip is null when the question has no answer
+  question: null, questionLanguage: null, clip: null, // clip is null when the question has no answer
   showOriginal: false, played: false, reached: new Set(), felt: false, thanks: false,
   closest: null,
   both: false,     // whether the Try both sides page is on
   free: null,      // the story whose teller is free to talk right now
   declined: false, answerBy: 0,
+  sent: null,      // what became of the question sent to this person: 'sent', 'reword', 'refused' or 'full'
+  replies: [],     // replies to this browser's questions that haven't been opened: {id, nickname}
 };
 let request = 0; // answers to anything the person has moved on from are dropped
 
@@ -97,7 +99,7 @@ function found(result, again) {
 }
 
 function openStory(story, { others = [], different = false } = {}) {
-  Object.assign(now, { story, others, different, question: null, felt: false, free: null, declined: false });
+  Object.assign(now, { story, others, different, question: null, sent: null, felt: false, free: null, declined: false });
   whoIsFree();
   openClip(story.clip);
   speakers.forEach((speaker) => speaker.clear());
@@ -114,7 +116,8 @@ function askPerson(message, safe = false) {
   const { story } = now;
   work('finding_answer', () => post(`/stories/${story.id}/ask`, { ...message, safe_once: safe }), (result) => {
     if (result.result === 'help') return needHelp(() => { go('story'); askPerson(message, true); });
-    now.question = message.text;
+    Object.assign(now, { question: message.text, questionLanguage: message.language, sent: null });
+    $('send').elements.text.value = message.text;
     whoIsFree();
     speakers[1].clear();
     openClip(result.clip ?? null);
@@ -123,6 +126,33 @@ function askPerson(message, safe = false) {
     // Browsers may refuse to start sound by themselves. The Listen button is there for that.
     if (result.clip) audio.play().catch(() => {});
   });
+}
+
+function sendQuestion() {
+  const { story } = now, form = $('send').elements, text = form.text.value.trim();
+  if (!text) return form.text.focus();
+  const language = text === now.question ? now.questionLanguage : languageOf(text, now.language);
+  const message = { text, language, adult: form.adult.checked };
+  work('sending', () => post(`/stories/${story.id}/questions`, message), ({ result }) => {
+    if (result === 'help') return needHelp();
+    Object.assign(now, { sent: result, question: text, questionLanguage: language });
+  });
+}
+
+async function lookForReplies() {
+  const { replies } = await call('/replies').catch(() => ({ replies: now.replies }));
+  now.replies = replies;
+  if (now.screen === 'home') draw();
+}
+
+function openReply(id) {
+  const forget = () => { now.replies = now.replies.filter((reply) => reply.id !== id); };
+  work('finding', () => post(`/replies/${id}/open?lang=${now.language}`), ({ question, story, clip }) => {
+    forget();
+    openStory(story, { different: true });
+    now.question = question;
+    openClip(clip);
+  }).then(() => { if (now.problem?.code === 'gone') { forget(); draw(); } });
 }
 
 function hearSomeoneElse() {
@@ -276,6 +306,13 @@ function draw() {
 
   if (now.message) { $('said-words').textContent = now.message.text; $('said-words').lang = now.message.language; }
   if (now.story) drawStory();
+  $('replies').hidden = !now.replies.length;
+  $('replies').replaceChildren(...now.replies.map(({ id, nickname }) => {
+    const button = document.createElement('button');
+    Object.assign(button, { className: 'main', textContent: say('reply_ready', { name: nickname }), disabled: Boolean(now.busy) });
+    button.addEventListener('click', () => openReply(id));
+    return button;
+  }));
   $('closest').hidden = !now.closest;
   if (now.closest) $('closest-hear').textContent = say('hear_person', { name: now.closest.nickname });
   $('im-safe').hidden = !now.flagged;
@@ -304,7 +341,13 @@ function drawStory() {
 
   $('clip').hidden = !clip;
   $('unanswered').hidden = Boolean(clip);
-  text('unanswered-title', say('unanswered', { name }));
+  text('unanswered-title', now.sent !== 'sent' && say('unanswered', { name }));
+  const canSend = story.takes_questions && !['sent', 'full'].includes(now.sent);
+  text('unanswered-more', now.sent ? null : canSend ? say('unanswered_send', { name }) : say('unanswered_more'));
+  $('send').hidden = !canSend;
+  $('send-question').textContent = say('send_question', { name });
+  $('send-question').disabled = Boolean(now.busy);
+  $('sent').textContent = now.sent ? say(`question_${now.sent}`, { name }) : '';
   if (!clip) return;
   if ($('wave').dataset.clip !== String(clip.id)) { drawWave(); $('wave').dataset.clip = clip.id; }
   drawProgress();
@@ -328,7 +371,7 @@ function drawStory() {
 // ---------- buttons
 
 const on = (id, action) => $(id).addEventListener('click', action);
-const startAgain = () => { leave(); go('home'); };
+const startAgain = () => { leave(); go('home'); lookForReplies(); };
 on('to-start', startAgain);
 on('get-help', () => needHelp());
 on('problem-help', () => needHelp());
@@ -363,6 +406,7 @@ for (const chip of document.querySelectorAll('[data-feeling]')) {
 on('free-talk', () => go('meet'));
 on('meet-back', () => history.back());
 on('stop-asking', () => { stopAsking(); go('story'); });
+$('send').addEventListener('submit', (event) => { event.preventDefault(); sendQuestion(); });
 $('meet').addEventListener('submit', (event) => { event.preventDefault(); askToTalk(); });
 addEventListener('hashchange', () => { roomCode(); whoIsFree(); });
 call('/live').then(({ both }) => { now.both = both; draw(); }).catch(() => {});
@@ -370,3 +414,4 @@ call('/live').then(({ both }) => { now.both = both; draw(); }).catch(() => {});
 roomCode();
 history.replaceState({ screen: 'home' }, '');
 go('home', { remember: false });
+lookForReplies();

@@ -21,7 +21,8 @@ CREATE TABLE IF NOT EXISTS story (
     revision INTEGER NOT NULL DEFAULT 0,  -- goes up whenever the content changes
     source TEXT NOT NULL DEFAULT 'admin' CHECK (source IN ('admin', 'invited', 'visitor')),
     created TEXT NOT NULL,
-    described INTEGER  -- the revision the administrator wrote the title and summary for; empty if they were drafted
+    described INTEGER,  -- the revision the administrator wrote the title and summary for; empty if they were drafted
+    other_voice INTEGER NOT NULL DEFAULT 0  -- a computer voice reads their words, and their recordings are never kept
 );
 CREATE TABLE IF NOT EXISTS clip (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -45,6 +46,30 @@ CREATE TABLE IF NOT EXISTS caption (
     checked INTEGER NOT NULL,
     PRIMARY KEY (clip_id, language)
 );
+CREATE TABLE IF NOT EXISTS question (  -- only questions that passed both checks are ever stored
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    story_id INTEGER NOT NULL REFERENCES story ON DELETE CASCADE,
+    browser_id TEXT,  -- who asked; emptied once they have heard the reply
+    text TEXT NOT NULL,
+    language TEXT NOT NULL,
+    heard TEXT NOT NULL,  -- the question in the storyteller's language
+    text_en TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'review', 'published')),
+    returned INTEGER NOT NULL DEFAULT 0,  -- the administrator asked for another reply
+    revision INTEGER NOT NULL DEFAULT 0,  -- goes up whenever the reply changes, and never starts again
+    clip_id INTEGER REFERENCES clip ON DELETE SET NULL,
+    changed TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS reply (  -- kept apart from clips until both approvals, so nothing public can reach it
+    question_id INTEGER PRIMARY KEY REFERENCES question ON DELETE CASCADE,
+    audio TEXT NOT NULL,
+    transcript TEXT NOT NULL,
+    gist_en TEXT NOT NULL,
+    captions TEXT NOT NULL,
+    computer_voice INTEGER NOT NULL,
+    unsure INTEGER NOT NULL,
+    flagged INTEGER NOT NULL
+);
 CREATE TABLE IF NOT EXISTS waiting (  -- recordings held until the speaker chooses, for a day at most
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     story_id INTEGER NOT NULL REFERENCES story ON DELETE CASCADE,
@@ -52,7 +77,8 @@ CREATE TABLE IF NOT EXISTS waiting (  -- recordings held until the speaker choos
     wav BLOB NOT NULL,
     prepared TEXT NOT NULL,
     since TEXT NOT NULL,
-    UNIQUE (story_id, prompt)
+    question_id INTEGER REFERENCES question ON DELETE CASCADE,  -- set when this is a reply to a question
+    UNIQUE (story_id, prompt, question_id)
 );
 CREATE TABLE IF NOT EXISTS reach (
     story_id INTEGER NOT NULL REFERENCES story ON DELETE CASCADE,

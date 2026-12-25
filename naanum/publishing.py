@@ -62,7 +62,7 @@ class Prepared:
     verdict: Verdict
     danger: bool
     choices: tuple[Choice, ...]
-    typed: bool = False
+    typed: bool = False  # a computer voice reads it: it was typed, or the speaker chose another voice
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), ensure_ascii=False)
@@ -83,14 +83,17 @@ class ReadyClip:
     gist_en: str
 
 
-async def prepare_clip(client: Sarvam, wav: bytes, language: str, settings: Settings) -> Prepared | None:
-    """Writes a recording down and checks it. Returns None when nothing was said."""
+async def prepare_clip(client: Sarvam, wav: bytes, language: str, settings: Settings, *, other_voice: bool = False) -> Prepared | None:
+    """Writes a recording down and checks it. Returns None when nothing was said.
+
+    With another voice, only the words are used from here on, just as if they had been typed.
+    """
     heard = await client.transcribe(wav, words=True)
     if not heard.text:
         return None
     if heard.language and heard.language not in LANGUAGES:
         raise OtherLanguage(heard.language)
-    return await _checked(client, heard.text, heard.words, language, settings, seconds(wav))
+    return await _checked(client, heard.text, heard.words, language, settings, None if other_voice else seconds(wav))
 
 
 async def prepare_typed(client: Sarvam, text: str, language: str, settings: Settings) -> Prepared:

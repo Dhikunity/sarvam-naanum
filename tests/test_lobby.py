@@ -558,3 +558,34 @@ def test_typing_stops_showing_once_it_arrives(lobby, talk):
     sessions["teller"].message({"type": "typing"})
     asyncio.run(say(lobby, seats, "teller", typed="ठीक है"))
     assert not inboxes["seeker"].last["other"]["typing"]
+
+
+# ---------- someone who chose another voice
+
+async def test_their_own_voice_never_reaches_the_other_person(lobby, store, fake):
+    story = add(store, other_voice=True)
+    teller, teller_inbox = available(lobby, story)
+    _, seeker_inbox = ask(lobby, story)
+    teller.message({"type": "accept"})
+    seats = {"seeker": seeker_inbox.last["seat"], "teller": teller_inbox.last["seat"]}
+    inbox = Inbox()
+    for role, seat in seats.items():
+        lobby.join({"as": "seat", "seat": seat}, inbox if role == "seeker" else Inbox())
+    assert await lobby.speak(seats["teller"], wav=wav()) == {"result": "delivered"}
+    [turn] = inbox.last["turns"]
+    assert turn["typed"] and not turn["audio"]  # the page then offers a computer voice instead
+    with pytest.raises(Refused):
+        lobby.audio(seats["seeker"], turn["id"])
+    assert await lobby.voice(seats["seeker"], turn["id"])
+
+    fake.scores = rough_if("नमस्ते")
+    fake.json = {"word_indexes": [0], "kinder": "दोस्त"}
+    assert await lobby.speak(seats["teller"], wav=wav()) == {"result": "returned"}
+    [kept] = lobby.talks()[0].returned.values()
+    assert kept[1] == b""
+    await lobby.choose(seats["teller"], "beep")
+    assert not inbox.last["turns"][-1]["audio"]
+
+    fake.scores = FINE
+    await lobby.speak(seats["seeker"], wav=wav())  # the other person still speaks in their own voice
+    assert lobby.audio(seats["teller"], inbox.last["turns"][-1]["id"])
