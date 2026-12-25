@@ -7,7 +7,7 @@ from naanum.config import Settings
 from naanum.sarvam import Word
 from naanum.web import live
 from naanum.web.app import create_app, production
-from tests.helpers import FINE, add, rough_if, wav
+from tests.helpers import FINE, add, rough_if, rough_word, wav
 
 CODE = "tea-and-letter"
 PASSWORD = "a long test password"
@@ -179,7 +179,7 @@ def test_a_turn_has_the_same_size_limits_as_everything_else(web, fake):
 
 def test_a_rough_turn_can_be_beeped(web, fake):
     seats = both(web)
-    fake.scores, fake.json = rough_if("दोस्त"), {"word_indexes": [1], "kinder": "नमस्ते"}
+    fake.scores, fake.json = rough_if("दोस्त"), rough_word("दोस्त")
     headers = seat(seats["teller"])
     assert web.post("/api/live/turn", headers=headers, files={"audio": ("a.wav", wav(), "audio/wav")}).json() == {"result": "returned"}
     assert web.post("/api/live/choice", headers=headers, json={"choice": "keep"}).json()["code"] == "changed"

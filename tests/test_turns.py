@@ -6,14 +6,14 @@ from naanum.kindness import Verdict
 from naanum.publishing import Prepared, beeped
 from naanum.sarvam import SarvamError, Word
 from naanum.turns import Stopped, check_turn, deliver_turn
-from tests.helpers import FINE, rough_if, wav
+from tests.helpers import FINE, rough_if, rough_word, wav
 
 
 @pytest.fixture(autouse=True)
 def hindi(fake):
     fake.transcript, fake.language, fake.scores = "उस गधे ने डाँटा", "hi-IN", FINE
     fake.words = tuple(Word(text, i * 0.4, i * 0.4 + 0.3) for i, text in enumerate(fake.transcript.split()))
-    fake.json = {"word_indexes": [1], "kinder": "उसने डाँटा"}
+    fake.json = rough_word("गधे")
 
 
 def rough(fake, kind="insult"):
@@ -69,7 +69,7 @@ async def test_a_chosen_beep_is_delivered_beeped_and_without_the_word(fake):
     plain = await deliver_turn(fake, await check(fake, typed=""), wav(), "beep", "ta-IN")
     assert (plain.text, plain.caption, plain.beeped) == ("उस ▇▇▇ ने डाँटा", "[ta-IN] उस ने डाँटा", True)
     kinder = await deliver_turn(fake, prepared, wav(), "kinder", "ta-IN")
-    assert (kinder.text, kinder.caption, kinder.softened) == ("उसने डाँटा", "[ta-IN] उसने डाँटा", True)
+    assert (kinder.text, kinder.caption, kinder.softened) == ("उस ने डाँटा", "[ta-IN] उस ने डाँटा", True)
     assert kinder.audio == plain.audio  # the word is beeped in both
 
 
@@ -110,21 +110,22 @@ async def test_no_recording_or_translation_is_made_for_someone_with_the_same_lan
 async def test_the_kinder_wording_is_checked_like_anything_else(fake):
     """It is written by a model that has read what a stranger said, so it could be anything."""
     rough(fake)
-    fake.json = {"word_indexes": [1], "kinder": "तुम गधेपन के लायक हो"}
+    fake.json = rough_word("गधे", "गधेपन")
     assert (await check(fake)).choices == ("beep",)
-    fake.json = {"word_indexes": [1], "kinder": "I want to end my life"}
+    fake.json = rough_word("गधे", "I want to end my life")
     assert (await check(fake)).choices == ("beep",)
 
 
 async def test_a_recording_that_is_still_rough_after_the_beep_is_never_sent(fake):
-    fake.scores = rough_if(" ने")
+    fake.scores = lambda said: rough_if("गधे" if "गधे" in said else "उस ने")(said)
+    fake.json = rough_word("गधे", "आदमी")
     assert (await check(fake)).choices == ()  # kinder words would come with the same recording
     assert (await check(fake, typed="उस गधे ने डाँटा")).choices == ("kinder",)  # typed words have none
 
 
 async def test_a_recording_that_is_rough_all_through_can_be_fully_beeped(fake):
     fake.scores, fake.transcript, fake.words = rough_if("गधे"), "गधे", (Word("गधे", 0.1, 0.5),)
-    fake.json = {"word_indexes": [0], "kinder": "वह आदमी"}
+    fake.json = rough_word("गधे", "आदमी")
     prepared, sound = await check(fake), wav()
     assert prepared.choices == ("kinder",)
     turn = await deliver_turn(fake, prepared, sound, "kinder", "ta-IN")

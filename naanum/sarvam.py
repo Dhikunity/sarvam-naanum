@@ -44,7 +44,7 @@ class Sarvam:
     async def transcribe(self, wav: bytes, *, words: bool = False) -> Transcript:
         fields = {"model": "saaras:v4", "language_code": "unknown", "mode": "transcribe"}
         if words:
-            fields |= {"mode": "verbatim", "timestamp_granularity": "word"}
+            fields |= {"timestamp_granularity": "word"}  # this mode keeps rough words, and unlike "verbatim" it keeps full stops
         body = await self._post("/speech-to-text", data=fields, files={"file": ("speech.wav", wav, "audio/wav")})
         with _reading("speech-to-text"):
             found = tuple(Word(w["text"], w.get("start"), w.get("end")) for w in body.get("words") or ())
@@ -78,10 +78,11 @@ class Sarvam:
         with _reading("decision"):
             return _probability(answer["noul"])
 
-    async def complete_json(self, system: str, user: str, name: str, schema: dict) -> dict:
+    async def complete_json(self, system: str, user: str, name: str, schema: dict, *, max_tokens: int = 2048) -> dict:
         body = await self._post("/v2/chat/completions", json={
             "model": "sarvam-105b",
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+            "temperature": 0, "max_tokens": max_tokens,
             "response_format": {"type": "json_schema", "json_schema": {"name": name, "schema": schema, "strict": True}},
         })
         with _reading("chat"):
@@ -102,13 +103,21 @@ class Sarvam:
             except httpx.HTTPError as error:
                 raise SarvamError(f"{path}: {type(error).__name__}") from None
             if reply.status_code in (429, 503) and wait is not None:
-                await asyncio.sleep(wait)
+                await asyncio.sleep(_asked_to_wait(reply) or wait)
                 continue
             break
         if reply.status_code != 200:
             raise SarvamError(f"{path}: HTTP {reply.status_code}")
         with _reading(path):
             return reply.json()
+
+
+def _asked_to_wait(reply: httpx.Response) -> float:
+    """Seconds Sarvam asked for, at most 5. Someone is looking at the screen."""
+    try:
+        return max(0, min(float(reply.headers.get("retry-after", 0)), 5))
+    except ValueError:
+        return 0
 
 
 def _probability(value) -> float:

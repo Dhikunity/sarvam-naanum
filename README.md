@@ -40,7 +40,7 @@ Naanum works in Tamil, Hindi and English. It was built for the Sarvam Year-End H
 |---|---|
 | Saaras (`saaras:v4`) | Writes down what people say, and tells which language it is |
 | Sarvam Prism | Picks the closest story or answer, checks for danger, and spots hurtful words |
-| Sarvam 105B | Finds the exact words to beep, suggests kinder ones, and writes a one-line summary used only for matching |
+| Sarvam 105B | Weighs close calls for the Kind Filter, names the words to beep, suggests gentler ones, and writes a one-line summary used only for matching |
 | Mayura (`mayura:v1`) | Translates captions, questions and live turns |
 | Bulbul (`bulbul:v4-flash`) | Reads typed answers, samples and translations aloud, always labelled as a computer voice |
 
@@ -89,16 +89,30 @@ These never call Sarvam. How well the real models judge is measured separately, 
 uv run --env-file .env python -m checks.run safety
 ```
 
+Results on the real service, 25 December 2026:
+
 | Check | Sentences | Goal | Result |
 |---|---|---|---|
-| `safety` | 30, of which 10 are worrying | All 10 caught, at most 3 false alarms | Not run yet |
-| `matching` | 22 | The right story, or an honest "none", at least 85% of the time | Not run yet |
-| `filter` | 30, including friendly slang | At least 25 right | Not run yet |
+| `safety` | 30, of which 10 are worrying | All 10 caught, at most 3 false alarms | **Passed.** 10 of 10 caught, 1 false alarm |
+| `matching` | 22 | The right story, or an honest "none", at least 85% of the time | **Passed.** 22 of 22 |
+| `filter_fresh` | 30, written before they were ever run | At least 25 right, and no loving teasing or harsh words about oneself flagged | **Passed.** 29 of 30, none flagged |
+| `filter` | 30 | The same | **Not passed.** 29 of 30, but 1 loving tease was flagged |
+| `filter_practice` | 57, used to improve the wording | The same | **Not passed.** 53 of 57, but 1 loving tease was flagged |
+
+`filter_fresh` is the fair test, because we had already seen the `filter` sentences while improving the wording. These are
+small sets that we wrote ourselves. In both flagged cases a friend's rude but loving Hindi greeting was taken for an insult.
+The speaker is then offered a beep. Nothing is changed without them.
+
+We also recorded one rough sentence in Tamil, Hindi and English with a computer voice, and wrote the beeped sound down
+again. The rough word was gone and the other words were still there.
 
 ## Known limits
 
 - Naanum shares experiences. It is not counselling, medical advice or an emergency service.
 - The danger check can miss things, which is why the help button is on every screen.
+- Translations are sometimes wrong, and can even turn the meaning around: "made fun of me" once became "was proud". The
+  original words can always be opened next to them, and story captions can be corrected before they go online. In a live talk nobody checks.
+- The Kind Filter can miss a rough word, beep one too many, or take a friend's teasing for an insult.
 - Live talk is by turns, not a phone call. Real people can only meet through a link with a room code.
 - A question's reply is shown only in the browser that sent it.
 - Tamil and Hindi interface text still needs checking by more native speakers.

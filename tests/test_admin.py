@@ -7,7 +7,7 @@ from naanum.config import Settings
 from naanum.sarvam import Word
 from naanum.stories import Caption
 from naanum.web.app import create_app
-from tests.helpers import add, wav
+from tests.helpers import add, rough_word, wav
 
 PASSWORD = "a long test password"
 NEW = {"nickname": "Kavin", "language": "ta-IN", "theme": "exam", "title_en": "Failed", "summary_en": "Hid it",
@@ -176,7 +176,7 @@ def rough(admin, fake):
     fake.transcript, fake.language = "அந்த முட்டாள் பிரின்சிபால்", "ta-IN"
     fake.words = tuple(Word(text, i * 0.5, i * 0.5 + 0.4) for i, text in enumerate(fake.transcript.split()))
     fake.scores = FINE | {"fine": 0.05, "insult": 0.92}
-    fake.json = {"word_indexes": [1], "kinder": "அந்த பிரின்சிபால்", "gist": "A principal."}
+    fake.json = rough_word("முட்டாள்", gist="A principal.")
     story_id = admin.post("/admin/api/stories", json=NEW).json()["id"]
     return story_id
 

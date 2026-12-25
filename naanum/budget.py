@@ -39,14 +39,19 @@ def judge_paise(chars: int) -> float:
     return (chars * 2 + 200) * 400 / 1_000_000
 
 
+def weigh_paise(chars: int) -> float:
+    """At most, for one second opinion from 105B: its instructions, the words twice over, and a short answer."""
+    return (700 + chars * 2) * 0.001 + 300 * 0.0025
+
+
 def answer_paise(chars: int, *, typed: bool) -> float:
     """One storyteller's answer: checks, two translations, a summary, and a computer voice if it was typed."""
-    return text_paise(chars) * (3 if typed else 2) + judge_paise(chars) * 2 + 10
+    return text_paise(chars) * (3 if typed else 2) + (judge_paise(chars) + weigh_paise(chars)) * 2 + 10
 
 
 def turn_paise(chars: int) -> float:
     """One turn of a live talk: checks, finding rough words, and one translation."""
-    return text_paise(chars) + judge_paise(chars) * 2 + 5
+    return text_paise(chars) + (judge_paise(chars) + weigh_paise(chars)) * 2 + 5
 
 
 def network_of(address: str | None) -> str:

@@ -50,7 +50,7 @@ class FakeSarvam:
         self._record("yes_probability", state, instructions)
         return self.yes
 
-    async def complete_json(self, system, user, name, schema):
+    async def complete_json(self, system, user, name, schema, *, max_tokens=2048):
         self._record("complete_json", system, user, name, schema)
         return self.json
 

@@ -6,7 +6,7 @@ from naanum.config import LANGUAGES, Settings
 from naanum.publishing import Prepared, finish_clip, make_captions, make_gist, prepare_clip
 from naanum.sarvam import Word
 from naanum.stories import Caption
-from tests.helpers import wav
+from tests.helpers import rough_word, wav
 
 
 async def test_own_words_count_as_checked_and_translations_do_not(fake):
@@ -37,7 +37,7 @@ WORDS = tuple(Word(text, i * 0.3 + 0.1, i * 0.3 + 0.35) for i, text in enumerate
 def rough(fake):
     fake.transcript, fake.language, fake.words = "उस गधे प्रिंसिपल ने मज़ाक उड़ाया", "hi-IN", WORDS
     fake.scores = {"fine": 0.02, "swearing": 0.02, "insult": 0.9, "hate": 0.03, "details": 0.03}
-    fake.json = {"word_indexes": [1], "kinder": "उस प्रिंसिपल ने मज़ाक उड़ाया", "gist": "A principal mocked them."}
+    fake.json = rough_word("गधे", gist="A principal mocked them.")
     return fake
 
 

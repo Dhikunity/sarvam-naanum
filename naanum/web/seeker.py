@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from naanum.budget import judge_paise, speech_paise, text_paise
+from naanum.budget import judge_paise, speech_paise, text_paise, weigh_paise
 from naanum.config import LANGUAGES, MAX_TYPED_CHARS
 from naanum.kindness import MASK, classify
 from naanum.matching import match_clip, match_story
@@ -111,7 +111,7 @@ async def send_question(request: Request, story_id: int, asked: NewQuestion):
         if questions.check_room(story_id, request.state.browser_id, text) is not None:
             return {"result": "sent"}  # pressed twice
         _network_room(request, story_id)
-        _spend(request, judge_paise(len(text)) + text_paise(len(text)) * 2)
+        _spend(request, judge_paise(len(text)) + weigh_paise(len(text)) + text_paise(len(text)) * 2)
         kind = await classify(state.client, text)
         if kind != "fine":
             return {"result": "refused" if kind == "hate" else "reword"}

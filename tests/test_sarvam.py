@@ -17,8 +17,8 @@ def client_for(replies, sent):
         reply = queue.pop(0)
         if isinstance(reply, Exception):
             raise reply
-        status, body = reply
-        return httpx.Response(status, json=body)
+        status, body, *headers = reply
+        return httpx.Response(status, json=body, headers=dict(*headers))
 
     return Sarvam("secret-key", transport=httpx.MockTransport(handle), retry_waits=(0, 0))
 
@@ -59,7 +59,7 @@ async def test_words_are_requested_with_times():
     reply = {"transcript": "नमस्ते", "language_code": "hi-IN", "words": [{"text": "नमस्ते", "start": 0.1, "end": 0.5}]}
     t = await client_for([(200, reply)], sent).transcribe(b"wav", words=True)
     fields = form(sent[0])
-    assert fields["mode"] == b"verbatim" and fields["timestamp_granularity"] == b"word"
+    assert fields["mode"] == b"transcribe" and fields["timestamp_granularity"] == b"word"
     assert fields["language_code"] == b"unknown" and fields["model"] == b"saaras:v4"
     assert t.words[0] == Word("नमस्ते", 0.1, 0.5) and t.language == "hi-IN"
 
@@ -147,3 +147,23 @@ async def test_impossible_probabilities_are_errors(value):
         await client_for([(200, reply)], []).yes_probability("t", "q")
     with pytest.raises(SarvamError):
         await client_for([(200, reply)], []).choose("t", "q", {"a": "x", "none": "y"})
+
+
+@pytest.mark.parametrize("asked,waited", [("1", 1), ("60", 5), ("soon", 0), ("-3", 0)])
+async def test_it_waits_as_long_as_sarvam_asks_but_never_long(monkeypatch, asked, waited):
+    slept = []
+
+    async def sleep(seconds):
+        slept.append(seconds)
+
+    monkeypatch.setattr("naanum.sarvam.asyncio.sleep", sleep)
+    client = client_for([(429, {}, {"Retry-After": asked}), (200, {"answers": {"q": {"noul": 0.2}}})], [])
+    assert await client.yes_probability("text", "Danger?") == 0.2 and slept == [waited]
+
+
+async def test_json_answers_are_steady_and_can_be_kept_short():
+    sent = []
+    reply = {"choices": [{"message": {"content": "{}"}}]}
+    await client_for([(200, reply)], sent).complete_json("s", "u", "n", {}, max_tokens=300)
+    body = json.loads(sent[0].content)
+    assert body["temperature"] == 0 and body["max_tokens"] == 300

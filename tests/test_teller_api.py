@@ -9,7 +9,7 @@ from naanum.config import Settings
 from naanum.sarvam import Word
 from naanum.stories import StoryStore
 from naanum.web.app import create_app
-from tests.helpers import wav
+from tests.helpers import rough_word, wav
 
 FINE = {"fine": 0.96, "swearing": 0.01, "insult": 0.01, "hate": 0.01, "details": 0.01}
 AGREED = {"nickname": "Kadal", "language": "ta-IN", "theme": "exam", "adult": True, "consent": True, "video_ok": False}
@@ -19,7 +19,7 @@ AGREED = {"nickname": "Kadal", "language": "ta-IN", "theme": "exam", "adult": Tr
 def tamil(fake):
     fake.transcript, fake.language, fake.scores = "அந்த முட்டாள் பிரின்சிபால்", "ta-IN", FINE
     fake.words = tuple(Word(text, i * 0.5, i * 0.5 + 0.4) for i, text in enumerate(fake.transcript.split()))
-    fake.json = {"word_indexes": [1], "kinder": "அந்த பிரின்சிபால்", "gist": "A principal mocked them."}
+    fake.json = rough_word("முட்டாள்", gist="A principal mocked them.")
 
 
 def rough(fake, kind="insult"):
@@ -202,7 +202,7 @@ def test_hate_cannot_be_finished(api, fake, token):
 @pytest.mark.parametrize("choice,spoken", [("beep", "அந்த பிரின்சிபால்"), ("kinder", "அந்த நல்ல பிரின்சிபால்")])
 def test_a_rough_written_word_is_never_read_aloud(api, fake, token, choice, spoken):
     rough(fake)
-    fake.json["kinder"] = "அந்த நல்ல பிரின்சிபால்"
+    fake.json["found"][0]["gentler"] = "நல்ல"
     write(api, token, fake.transcript)
     [waiting] = look(api, token).json()["waiting"]
     assert waiting["typed"] and waiting["choices"] == ["beep", "kinder"]

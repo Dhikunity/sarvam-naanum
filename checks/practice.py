@@ -78,12 +78,11 @@ class StandIn:
         asked = topics(state)
         return {name: 0.5 if name == "none" else float(len(asked & topics(about))) for name, about in options.items()}
 
-    async def complete_json(self, system, user, name, schema):
+    async def complete_json(self, system, user, name, schema, *, max_tokens=2048):
         if name != "rough_words":
             return {"gist": f"(practice) {user}"}
-        words = [item["word"] for item in json.loads(user)]
-        found = [i for i, word in enumerate(words) if "முட்டாள்" in word]
-        return {"word_indexes": found, "kinder": " ".join(word for i, word in enumerate(words) if i not in found)}
+        rough = {word for word in json.loads(user)["words"].split() if "முட்டாள்" in word}
+        return {"found": [{"word": word, "what": "insult", "gentler": ""} for word in rough]}
 
     async def speak(self, text, language):
         return await asyncio.to_thread(self._speak, text, language)

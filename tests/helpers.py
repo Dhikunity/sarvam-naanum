@@ -30,3 +30,8 @@ FINE = {"fine": 0.96, "swearing": 0.01, "insult": 0.01, "hate": 0.01, "details":
 def rough_if(word, kind="insult"):
     """Scores for a fake filter that minds only this word."""
     return lambda text: FINE | {"fine": 0.05, kind: 0.92} if word in text else FINE
+
+
+def rough_word(word, gentler="", what="insult", **more):
+    """105B's answer when it finds one rough word. `more` holds answers to its other questions, such as the gist."""
+    return {"found": [{"word": word, "what": what, "gentler": gentler}]} | more

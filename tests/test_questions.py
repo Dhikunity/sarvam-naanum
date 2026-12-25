@@ -12,7 +12,7 @@ from naanum.questions import KEEP_DAYS, PER_BROWSER, PER_NETWORK, PER_STORY, Que
 from naanum.sarvam import Word
 from naanum.stories import NotApproved
 from naanum.web.app import create_app
-from tests.helpers import FINE, add, rough_if, wav
+from tests.helpers import FINE, add, rough_if, rough_word, wav
 
 PASSWORD = "a long test password"
 QUESTION = "Was he angry?"
@@ -22,7 +22,7 @@ QUESTION = "Was he angry?"
 def hindi(fake):
     fake.transcript, fake.language, fake.scores = "चाय ठंडी हो रही है", "hi-IN", FINE
     fake.words = tuple(Word(text, i * 0.3, i * 0.3 + 0.2) for i, text in enumerate(fake.transcript.split()))
-    fake.json = {"word_indexes": [0], "kinder": "ठंडी हो रही है", "gist": "He was not angry."}
+    fake.json = rough_word("चाय", gist="He was not angry.")
 
 
 @pytest.fixture

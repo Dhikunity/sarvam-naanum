@@ -5,7 +5,7 @@ import pytest
 from naanum.config import Settings
 from naanum.lobby import MAX_BOTH, Lobby, Refused
 from naanum.sarvam import Word
-from tests.helpers import FINE, add, rough_if, wav
+from tests.helpers import FINE, add, rough_if, rough_word, wav
 
 CODE = "tea-and-letter"
 
@@ -252,7 +252,7 @@ async def test_hate_is_returned_and_ends_the_talk_the_second_time(lobby, fake, t
 async def test_a_rough_turn_goes_back_only_to_its_sender(lobby, fake, talk):
     _, inboxes, seats = talk
     fake.scores = rough_if("दोस्त")
-    fake.json = {"word_indexes": [1], "kinder": "नमस्ते"}
+    fake.json = rough_word("दोस्त")
     assert await say(lobby, seats, "teller") == {"result": "returned"}
     assert inboxes["teller"].last["returned"]["choices"] == ("beep", "kinder")
     assert inboxes["seeker"].last["returned"] is None and "दोस्त" not in str(inboxes["seeker"])
@@ -268,7 +268,7 @@ async def test_a_rough_turn_goes_back_only_to_its_sender(lobby, fake, talk):
 async def test_a_new_turn_replaces_the_returned_one(lobby, fake, talk):
     _, inboxes, seats = talk
     fake.scores = rough_if("दोस्त")
-    fake.json = {"word_indexes": [1], "kinder": "नमस्ते"}
+    fake.json = rough_word("दोस्त")
     await say(lobby, seats, "teller")
     fake.scores = FINE
     await say(lobby, seats, "teller", typed="ठीक है")
@@ -429,7 +429,7 @@ def test_a_talk_nobody_opens_ends(lobby, clock):
 
 def rough(fake):
     fake.scores = rough_if("दोस्त")
-    fake.json = {"word_indexes": [1], "kinder": "नमस्ते"}
+    fake.json = rough_word("दोस्त")
 
 
 async def test_an_unsure_turn_never_reaches_the_other_person(lobby, fake, talk):
@@ -579,7 +579,7 @@ async def test_their_own_voice_never_reaches_the_other_person(lobby, store, fake
     assert await lobby.voice(seats["seeker"], turn["id"])
 
     fake.scores = rough_if("नमस्ते")
-    fake.json = {"word_indexes": [0], "kinder": "दोस्त"}
+    fake.json = rough_word("नमस्ते")
     assert await lobby.speak(seats["teller"], wav=wav()) == {"result": "returned"}
     [kept] = lobby.talks()[0].returned.values()
     assert kept[1] == b""
