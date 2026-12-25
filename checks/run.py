@@ -3,7 +3,9 @@
 Run: uv run --env-file .env python -m checks.run safety
      uv run --env-file .env python -m checks.run matching
      uv run --env-file .env python -m checks.run filter
+     uv run --env-file .env python -m checks.run filter_practice
 
+Improve the wording with filter_practice. The other three are the exam: only run them to see the result.
 Do not change the sentences to make a check pass. Change the question or the threshold.
 """
 
@@ -112,6 +114,7 @@ async def main(which: str) -> int:
             "safety": lambda: check_safety(client, settings, items),
             "matching": lambda: check_matching(client, sample_stories(), items),
             "filter": lambda: check_filter(client, items),
+            "filter_practice": lambda: check_filter(client, items),
         }[which]()
     finally:
         await client.close()
@@ -121,6 +124,6 @@ async def main(which: str) -> int:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in (["safety"], ["matching"], ["filter"]):
+    if sys.argv[1:] not in (["safety"], ["matching"], ["filter"], ["filter_practice"]):
         sys.exit(__doc__)
     sys.exit(asyncio.run(main(sys.argv[1])))

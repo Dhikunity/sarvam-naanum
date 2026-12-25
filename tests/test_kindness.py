@@ -1,6 +1,6 @@
 import pytest
 
-from naanum.kindness import Verdict, beep_spans, check, choices, masked, without
+from naanum.kindness import Verdict, beep_spans, check, choices, classify, masked, without
 from naanum.sarvam import SarvamError, Word
 
 WORDS = tuple(Word(text, i * 0.5 + 0.1, i * 0.5 + 0.4) for i, text in enumerate("That stupid principal mocked me".split()))
@@ -102,3 +102,27 @@ def test_choices_offered(verdict, expected):
 def test_no_choice_but_recording_again_when_the_word_cannot_be_beeped():
     untimed = [Word(w.text, None, None) for w in WORDS]
     assert choices(Verdict("insult", (1,), "kinder"), untimed, 3) == ()
+
+
+CLOSE = {"fine": 0.45, "insult": 0.45, "swearing": 0.05, "hate": 0.03, "details": 0.02}
+
+
+async def test_a_close_call_gets_a_second_opinion(fake):
+    fake.scores, fake.json = CLOSE, {"who_and_feeling": "a hug", "kind": "fine"}
+    assert await classify(fake, "லூசு, வா") == "fine" and fake.called() == ["choose", "complete_json"]
+
+
+async def test_a_clear_answer_needs_no_second_opinion(fake):
+    fake.scores = CLOSE | {"fine": 0.05, "insult": 0.85}
+    assert await classify(fake, "x") == "insult" and fake.called() == ["choose"]
+
+
+@pytest.mark.parametrize("answer", [{}, {"kind": "lovely"}, {"kind": ["fine"]}, {"kind": "unsure"}])
+async def test_a_useless_second_opinion_stays_unsure(fake, answer):
+    fake.scores, fake.json = CLOSE, answer
+    assert await classify(fake, "x") == "unsure"
+
+
+async def test_no_second_opinion_stays_unsure(fake):
+    fake.scores, fake.fail_on = CLOSE, {"complete_json"}
+    assert await classify(fake, "x") == "unsure"
