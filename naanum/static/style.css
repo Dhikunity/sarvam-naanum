@@ -103,6 +103,58 @@ mark { padding: 0 .3rem; border-radius: .3rem; background: var(--me); color: var
 .answers li > .link { align-self: flex-start; padding-left: 0; }
 .keeping { padding: 1.2rem 0; border-top: 1.5px solid rgb(127 130 170 / .45); }
 
+/* Someone is free to talk */
+.free { display: flex; flex-direction: column; gap: .8rem; padding: 1.2rem; border-radius: 1rem; background: var(--night); color: var(--moon); }
+.free > div { display: flex; flex-direction: column; gap: .8rem; }
+.free .row > * { flex: 1; }
+.free.declined { background: none; padding: 0; }
+.facts { margin: 0; padding-left: 1.2rem; display: grid; gap: .6rem; }
+#meet, .starting { display: flex; flex-direction: column; gap: 1.2rem; }
+
+/* A live talk: theirs on the left, mine on the right, and the button always within reach */
+.talk-head { display: flex; align-items: center; gap: .4rem; }
+.talk-head > div { flex: 1; min-width: 0; }
+.talk-head h1.small { font-size: 1.4rem; font-weight: 600; }
+#time-left { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#time-left.soon { font-weight: 700; color: var(--me); }
+.turns { flex: 1; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; justify-content: flex-end; gap: 1rem; }
+.turns li, .unsent { max-width: 90%; padding: .8rem 1rem; display: flex; flex-direction: column; gap: .5rem; }
+.turns .words, .unsent .words { font-size: 1.25rem; }
+.turns .row { margin: 0; }
+.turns .play { flex: 0 1 auto; max-width: 100%; min-height: 2.9rem; text-align: start; line-height: 1.3; }
+.turns .play svg { flex: none; }
+.turns .note { font-size: .95rem; opacity: 1; }
+.theirs { align-self: flex-start; border-radius: 1rem 1rem 1rem .25rem; background: var(--night); }
+.mine { align-self: flex-end; border-radius: 1rem 1rem .25rem 1rem; background: var(--me); color: var(--ink); }
+.unsent { align-self: flex-end; border-radius: 1rem 1rem .25rem 1rem; border: 2px dashed var(--me); }
+.dock { position: sticky; bottom: 0; z-index: 1; margin: 0 -1.25rem -3rem; padding: .8rem 1.25rem max(1rem, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: .6rem; background: var(--small-hours); box-shadow: 0 -.6rem .8rem var(--small-hours); }
+.status { font-weight: 600; text-align: center; }
+.status[data-whose="theirs"] { color: #7fe0d2; }
+.dock .speaker { gap: .2rem; }
+.dock .voice { width: 100%; gap: .4rem; padding: 0; }
+.dock .mic { width: 100%; height: auto; min-height: 4.2rem; padding: .6rem 1rem; border-radius: 1.2rem; }
+.dock .mic:focus-visible { border-radius: 1.2rem; }
+.dock .mic[data-phase="recording"] { box-shadow: 0 0 0 .35rem rgb(246 178 60 / .35); }
+.dock .mic-hint { font-size: .95rem; }
+.dock .typing { gap: .5rem; }
+
+/* Trying both sides: two phones next to each other, or one at a time on a small screen */
+.wide main { max-width: 64rem; }
+.wide section { width: 100%; max-width: 36rem; margin: 0 auto; }
+.wide section[data-screen="sides"] { max-width: none; }
+.sides { flex: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; min-height: 34rem; }
+.sides iframe { width: 100%; height: 100%; border: 1.5px solid rgb(244 243 255 / .4); border-radius: 1.4rem; background: var(--small-hours); }
+.sides-pick { display: none; gap: .6rem; }
+.framed .bar { display: none; }
+@media (max-width: 47.99rem) {
+  .sides-pick { display: flex; }
+  .sides-pick .chip { flex: 1; text-align: center; }
+  .sides-pick [aria-pressed="true"] { background: var(--moon); color: var(--ink); }
+  .sides { grid-template-columns: 1fr; min-height: 0; }
+  .sides iframe { height: calc(100dvh - 15rem); min-height: 27rem; }
+  .sides[data-side="seeker"] iframe[name="teller"], .sides[data-side="teller"] iframe[name="seeker"] { display: none; }
+}
+
 /* Stays in view wherever the person has scrolled to. */
 .notices { position: sticky; bottom: 1rem; margin-top: 1.25rem; }
 .busy, .problem { box-shadow: 0 .3rem 1.2rem rgb(10 15 50 / .45); }

@@ -1,1 +1,113 @@
 <!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Naanum: live talk</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1d2857">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+<script type="module" src="/static/live.js"></script>
+</head>
+<body data-sky="small-hours">
+
+<header class="bar">
+  <a class="brand" href="/" lang="ta" data-t-label="to_start">நானும்</a>
+  <select id="language" data-t-label="language_label">
+    <option value="ta-IN" lang="ta">தமிழ்</option>
+    <option value="hi-IN" lang="hi">हिन्दी</option>
+    <option value="en-IN" lang="en">English</option>
+  </select>
+  <button class="quiet" id="get-help" data-t="help"></button>
+</header>
+
+<main>
+  <noscript><p class="note">Naanum needs JavaScript. If you need someone now, call <a href="tel:14416">14416</a>.</p></noscript>
+
+  <section data-screen="talk" data-sky="small-hours" hidden>
+    <div class="talk-head">
+      <div>
+        <h1 class="small" tabindex="-1" id="other-name"></h1>
+        <p class="note"><span id="other-speaks"></span> <span id="time-left"></span></p>
+      </div>
+      <button class="link" id="report" data-t="report"></button>
+      <button class="quiet" id="leave" data-t="leave_talk"></button>
+    </div>
+    <p class="tag" id="invented" data-t="invented" hidden></p>
+    <p class="note" id="not-kept" data-t="live_not_kept"></p>
+    <ol class="turns" id="turns" role="log"></ol>
+    <div class="unsent" id="unsent" role="alert" hidden></div>
+    <div class="dock">
+      <p class="status" id="status" role="status"></p>
+      <div class="speaker" id="talk-speaker"></div>
+    </div>
+  </section>
+
+  <section data-screen="report" data-sky="small-hours" hidden>
+    <h1 tabindex="-1" data-t="report_title"></h1>
+    <p id="report-note"></p>
+    <div class="chips">
+      <button class="chip" data-report="unkind" data-t="report_unkind"></button>
+      <button class="chip" data-report="unsafe" data-t="report_unsafe"></button>
+      <button class="chip" data-report="personal" data-t="report_personal"></button>
+      <button class="chip" data-report="other" data-t="report_other"></button>
+    </div>
+    <button class="link" id="report-back" data-t="go_back"></button>
+  </section>
+
+  <section data-screen="end" data-sky="morning" hidden>
+    <h1 tabindex="-1" id="end-title"></h1>
+    <p id="end-why" hidden></p>
+    <p id="end-note" data-t="end_note"></p>
+    <button class="link" id="end-report" data-t="report" hidden></button>
+    <div class="actions" id="end-ways">
+      <button class="main" id="to-my-story" data-t="back_to_my_story" hidden></button>
+      <a class="main" id="to-stories" href="/" data-t="to_listening"></a>
+    </div>
+  </section>
+
+  <section data-screen="help" data-sky="morning" hidden>
+    <h1 tabindex="-1" data-t="help_title"></h1>
+    <p id="help-why" data-t="live_help_note" hidden></p>
+    <div class="actions">
+      <a class="main call" href="tel:14416" data-t="help_call">Call Tele MANAS 14416</a>
+      <p class="note" data-t="help_free"></p>
+      <a class="plain" href="tel:112" data-t="help_danger">If someone is in danger right now, call 112</a>
+    </div>
+    <p data-t="help_trust"></p>
+    <div class="actions">
+      <button class="link" id="help-back" data-t="back_to_talk"></button>
+    </div>
+  </section>
+
+  <div class="notices">
+    <p id="busy" class="busy" role="status"></p>
+    <div role="alert">
+      <div id="problem" class="problem" hidden>
+        <p id="problem-text"></p>
+        <button class="link" id="problem-help" data-t="help"></button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<template id="speaker">
+  <div class="voice">
+    <button class="mic"><span class="mic-text"></span><span class="mic-left" aria-hidden="true"></span></button>
+    <p class="note mic-hint"></p>
+  </div>
+  <form class="typing" hidden>
+    <textarea rows="2" maxlength="500" enterkeyhint="send"></textarea>
+    <button class="main" data-t="send"></button>
+  </form>
+  <button class="link swap"></button>
+</template>
+
+<template id="player">
+  <button class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg><span></span></button>
+</template>
+
+<audio id="audio"></audio>
+</body>
+</html>

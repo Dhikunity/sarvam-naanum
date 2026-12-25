@@ -33,6 +33,10 @@ NOTICE = ("Practice mode. Your voice is recorded but not understood: "
 TELL_NOTICE = ("Practice mode. Your voice is recorded and played back, but the words shown are always a demo line. "
                "Type to try your own words, for example with முட்டாள் in them.")
 
+BOTH_NOTICE = ("Practice mode. Speaking always gives a Tamil demo line, and translations are pretend. "
+               "Type to try your own words, for example with முட்டாள் in them.")
+ROOM = "practice-room"
+
 ROUGH = "அந்த முட்டாள் பிரின்சிபால் எல்லார் முன்னாடியும் என்னைக் கிண்டல் பண்ணார்."
 TOLD = cycle([ROUGH, "அம்மாகிட்ட ஒரு லெட்டர் எழுதி குடுத்தேன்.", "ரிசல்ட் வந்த அன்னிக்கு ராத்திரி தான் ரொம்ப கஷ்டம்."])
 SPOKEN = cycle(["எக்ஸாம்ல ஃபெயில் ஆயிட்டேன். வீட்ல சொல்ல முடியல.", "வீட்ல யார்கிட்ட முதல்ல சொன்னீங்க?", "அவங்க கோவப்பட்டாங்களா?"])
@@ -112,13 +116,14 @@ def serve(page):
 
 def main():
     with tempfile.TemporaryDirectory() as folder:
-        settings = Settings(data_dir=Path(folder), proxy_hops=0, admin_password="practice only")
+        settings = Settings(data_dir=Path(folder), proxy_hops=0, admin_password="practice only", room_codes=frozenset({ROOM}))
         app = create_app(settings, StandIn(), connect(settings.data_dir))
         asyncio.run(load_samples(StandIn(), app.state.stories, Path("samples/stories.json")))
-        for path, file, notice in (("/", "index.html", NOTICE), ("/tell", "teller.html", TELL_NOTICE)):
+        for path, file, notice in (("/", "index.html", NOTICE), ("/tell", "teller.html", TELL_NOTICE), ("/both", "both.html", BOTH_NOTICE)):
             page = (STATIC / file).read_text().replace("<header", f'<p class="practice">{notice}</p>\n<header', 1)
             app.router.add_route(path, serve(page))
             app.router.routes.insert(0, app.router.routes.pop())  # before the real page
+        print(f"Live talk link: http://localhost:{PORT}/#room={ROOM}")
         uvicorn.run(OpenAdmin(app, settings.admin_password), host="127.0.0.1", port=PORT, proxy_headers=False, access_log=False)
 
 

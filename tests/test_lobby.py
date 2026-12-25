@@ -413,7 +413,7 @@ async def test_both_sides_needs_no_code_and_is_never_a_real_person(fake, store, 
     seats = lobby.open_both("en-IN", "hi-IN")
     inbox = Inbox()
     session = lobby.join({"as": "seat", "seat": seats["seeker"]}, inbox)
-    assert inbox.last["other"]["sample"] and inbox.last["other"]["name"] and lobby.is_sample(seats["teller"])
+    assert inbox.last["other"]["sample"] and inbox.last["other"]["name"] and lobby.whose_money(seats["teller"]) is None
     assert await lobby.speak(seats["teller"], typed="ठीक है") == {"result": "delivered"}
     session.message({"type": "leave"})
     assert conn.execute("SELECT COUNT(*) FROM talk").fetchone()[0] == 0  # nobody real met
@@ -517,3 +517,44 @@ def test_only_so_many_practice_talks_are_open_at_once(lobby, clock):
 def test_both_sides_need_languages_we_have(lobby, languages):
     with pytest.raises(Refused):
         lobby.open_both(*languages)
+
+
+# ---------- paying
+
+class Purse(list):
+    def __call__(self, letters=None):
+        self.append(letters)
+
+
+async def test_only_work_that_really_happens_is_paid_for(lobby, fake, talk, monkeypatch):
+    sessions, _, seats = talk
+    paid = Purse()
+    sessions["seeker"].message({"type": "hold"})
+    await lobby.speak(seats["teller"], typed="ठीक है", pay=paid)
+    assert paid == []  # it wasn't their turn
+    sessions["seeker"].message({"type": "release"})
+    await lobby.speak(seats["teller"], typed="ठीक है", pay=paid)
+    assert len(paid) == 1
+    with pytest.raises(Refused):
+        await lobby.voice(seats["teller"], 1, pay=paid)  # their own words
+    slowly(fake, monkeypatch, "speak")
+    await asyncio.gather(*(lobby.voice(seats["seeker"], 1, pay=paid) for _ in range(3)))
+    assert paid[1:] == [len("[ta-IN] ठीक है")]
+
+
+async def test_a_turn_that_cannot_be_paid_for_is_given_up(lobby, fake, talk):
+    _, inboxes, seats = talk
+
+    def broke(letters=None):
+        raise RuntimeError("limit")
+
+    with pytest.raises(RuntimeError):
+        await lobby.speak(seats["teller"], typed="ठीक है", pay=broke)
+    assert fake.calls == [] and inboxes["seeker"].last["turn"] is None
+
+
+def test_typing_stops_showing_once_it_arrives(lobby, talk):
+    sessions, inboxes, seats = talk
+    sessions["teller"].message({"type": "typing"})
+    asyncio.run(say(lobby, seats, "teller", typed="ठीक है"))
+    assert not inboxes["seeker"].last["other"]["typing"]

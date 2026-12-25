@@ -1,3 +1,4 @@
+import { connect } from './connection.js';
 import { languageOf, t } from './i18n.js';
 import { call, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage } from './page.js';
 
@@ -14,6 +15,9 @@ const now = {
   question: null, clip: null, // clip is null when the question has no answer
   showOriginal: false, played: false, reached: new Set(), felt: false, thanks: false,
   closest: null,
+  both: false,     // whether the Try both sides page is on
+  free: null,      // the story whose teller is free to talk right now
+  declined: false, answerBy: 0,
 };
 let request = 0; // answers to anything the person has moved on from are dropped
 
@@ -41,6 +45,7 @@ async function work(busy, ask, use) {
 function leave() { // stop caring about anything still on its way
   request += 1;
   now.busy = now.problem = null;
+  stopAsking();
   speakers.forEach((speaker) => speaker.cancel());
   audio.pause();
 }
@@ -57,7 +62,7 @@ function go(screen, { remember = true } = {}) {
 
 addEventListener('popstate', (event) => {
   const screen = event.state?.screen ?? 'home';
-  const ready = { said: now.message, story: now.story }[screen] !== null;
+  const ready = { said: now.message, story: now.story, meet: now.free }[screen] !== null && screen !== 'asking';
   leave();
   go(ready ? screen : 'home', { remember: false });
 });
@@ -92,7 +97,8 @@ function found(result, again) {
 }
 
 function openStory(story, { others = [], different = false } = {}) {
-  Object.assign(now, { story, others, different, question: null, felt: false });
+  Object.assign(now, { story, others, different, question: null, felt: false, free: null, declined: false });
+  whoIsFree();
   openClip(story.clip);
   speakers.forEach((speaker) => speaker.clear());
   go('story');
@@ -109,6 +115,7 @@ function askPerson(message, safe = false) {
   work('finding_answer', () => post(`/stories/${story.id}/ask`, { ...message, safe_once: safe }), (result) => {
     if (result.result === 'help') return needHelp(() => { go('story'); askPerson(message, true); });
     now.question = message.text;
+    whoIsFree();
     speakers[1].clear();
     openClip(result.clip ?? null);
     if (now.screen !== 'story') go('story');
@@ -146,6 +153,48 @@ async function refreshCaption() {
   } catch (error) { now.problem = error; }
   draw();
 }
+
+// ---------- talking live
+
+// A link with a room code lets someone see who is free to talk. The code stays in this tab, not in the address.
+function roomCode() {
+  const given = new URLSearchParams(location.hash.slice(1)).get('room');
+  if (given) {
+    sessionStorage.setItem('room', given);
+    history.replaceState(history.state, '', '/');
+  }
+  return sessionStorage.getItem('room');
+}
+
+async function whoIsFree() {
+  const { story } = now, code = roomCode();
+  if (!story || !code || story.is_sample) return;
+  const { available } = await post('/live/available', { code, story: story.id }).catch(() => ({ available: false }));
+  if (now.story !== story) return;
+  now.free = available ? story.id : null;
+  if (now.screen === 'story') draw();
+}
+setInterval(() => { if (now.screen === 'story' && !document.hidden) whoIsFree(); }, 10000);
+
+let asking = null;
+function stopAsking() { asking?.close(); asking = null; }
+
+function askToTalk() {
+  const declined = () => { stopAsking(); Object.assign(now, { free: null, declined: true }); go('story'); };
+  Object.assign(now, { declined: false, answerBy: Date.now() + 60000 });
+  asking = connect({ as: 'seeker', code: roomCode(), story: now.story.id, language: now.language, adult: true }, {
+    onAway: () => { if (asking) declined(); },
+    onMessage({ type, seat, left }) {
+      if (type === 'waiting') now.answerBy = Date.now() + left * 1000;
+      if (type === 'declined' || type === 'refused') declined();
+      if (type === 'seat') { sessionStorage.setItem('seat', seat); location.assign('/live'); }
+    },
+  });
+  go('asking');
+}
+
+const drawAsking = () => { $('asking-left').textContent = say('asking_left', { count: Math.max(0, Math.ceil((now.answerBy - Date.now()) / 1000)) }); };
+setInterval(() => { if (now.screen === 'asking') drawAsking(); }, 1000);
 
 // ---------- the buttons to hold, and the boxes to type in
 
@@ -230,6 +279,7 @@ function draw() {
   $('closest').hidden = !now.closest;
   if (now.closest) $('closest-hear').textContent = say('hear_person', { name: now.closest.nickname });
   $('im-safe').hidden = !now.flagged;
+  $('home-both').hidden = $('try-both').hidden = !now.both;
 }
 
 function drawStory() {
@@ -244,6 +294,13 @@ function drawStory() {
   text('ask-title', say('ask_person', { name }));
   text('back-to-story', question && say('back_to_story', { name }));
   $('someone-else').hidden = !now.others.length;
+  $('free-now').hidden = now.free !== story.id && !now.declined;
+  $('free-now').classList.toggle('declined', now.declined);
+  $('free-title').textContent = now.declined ? say('declined', { name }) : say('available_now', { name });
+  $('free-talk').hidden = $('free-title').nextElementSibling.hidden = now.declined;
+  $('free-talk').textContent = $('meet-title').textContent = say('talk_to', { name });
+  $('asking-title').textContent = say('asking_them', { name });
+  drawAsking();
 
   $('clip').hidden = !clip;
   $('unanswered').hidden = Boolean(clip);
@@ -303,5 +360,13 @@ for (const chip of document.querySelectorAll('[data-feeling]')) {
   chip.addEventListener('click', () => { now.felt = now.thanks = true; draw(); post('/feeling', { answer: chip.dataset.feeling }).catch(() => {}); });
 }
 
+on('free-talk', () => go('meet'));
+on('meet-back', () => history.back());
+on('stop-asking', () => { stopAsking(); go('story'); });
+$('meet').addEventListener('submit', (event) => { event.preventDefault(); askToTalk(); });
+addEventListener('hashchange', () => { roomCode(); whoIsFree(); });
+call('/live').then(({ both }) => { now.both = both; draw(); }).catch(() => {});
+
+roomCode();
 history.replaceState({ screen: 'home' }, '');
 go('home', { remember: false });

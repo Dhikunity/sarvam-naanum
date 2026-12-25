@@ -6,7 +6,7 @@ const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve()
 
 function setup(t, { answer, supported = ['audio/webm;codecs=opus'] } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
-  const seen = { done: [], errors: [], states: [], stopped: 0, asked: 0, type: null };
+  const seen = { done: [], errors: [], states: [], stopped: 0, cancelled: 0, asked: 0, type: null };
   const stream = { getTracks: () => [{ stop: () => { seen.stopped += 1; } }] };
   class FakeMediaRecorder extends EventTarget {
     static isTypeSupported(type) { return supported.includes(type); }
@@ -23,6 +23,7 @@ function setup(t, { answer, supported = ['audio/webm;codecs=opus'] } = {}) {
   const recorder = createRecorder({
     button, maxSeconds: 28, devices, MediaRecorder: FakeMediaRecorder,
     onDone: (blob) => seen.done.push(blob), onError: (code) => seen.errors.push(code), onState: (state) => seen.states.push(state),
+    onCancel: () => { seen.cancelled += 1; },
   });
   const send = (type, extra = {}) => button.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { button: 0, ...extra }));
   return { seen, recorder, stream, send, wait: (ms) => t.mock.timers.tick(ms) };
@@ -105,4 +106,20 @@ test('iPhones, which cannot record WebM, use MP4', async (t) => {
   const { seen, send } = setup(t, { supported: ['audio/mp4'] });
   send('pointerdown'); await settle();
   assert.equal(seen.type, 'audio/mp4');
+});
+
+test('a recording that comes to nothing is reported, and a finished one is not', async (t) => {
+  const { seen, recorder, send, wait } = setup(t);
+  send('pointerdown'); await settle(); wait(2000); send('pointerup');
+  recorder.cancel();
+  assert.equal(seen.cancelled, 0, 'nothing was under way');
+  send('pointerdown'); await settle(); wait(2000); recorder.cancel();
+  assert.equal(seen.cancelled, 1);
+});
+
+test('a refused microphone is reported as nothing recorded', async (t) => {
+  const { seen, send } = setup(t, { answer: () => Promise.reject(Object.assign(new Error(), { name: 'NotAllowedError' })) });
+  send('pointerdown'); await settle();
+  assert.equal(seen.cancelled, 1);
+  assert.deepEqual(seen.errors, ['mic_blocked']);
 });

@@ -50,7 +50,7 @@ async def check_turn(client: Sarvam, *, wav: bytes, typed: str, source: str, set
         offered = () if verdict.kind == "unsure" else choices(verdict, words, length)
         if verdict.kind not in ("fine", "unsure"):
             # What would be sent instead is new, and partly written by a model that read a stranger's words.
-            offered = await _still_fine(client, offered, words, verdict, language, settings)
+            offered = await _still_fine(client, offered, words, verdict, language, settings, spoken=length is not None)
     except (SarvamError, SafetyUnavailable):
         return Stopped("unavailable")
     if verdict.kind == "hate":
@@ -84,14 +84,17 @@ def _instead(choice: Choice, words: tuple[Word, ...], verdict: Verdict) -> str:
 
 
 async def _still_fine(client: Sarvam, offered: tuple[Choice, ...], words: tuple[Word, ...], verdict: Verdict,
-                      language: str, settings: Settings) -> tuple[Choice, ...]:
+                      language: str, settings: Settings, *, spoken: bool) -> tuple[Choice, ...]:
     """Only the choices whose own words pass both checks."""
     async def passes(choice: Choice) -> bool:
         said = _instead(choice, words, verdict)
         return not await is_danger(client, said, language, settings) and await classify(client, said) == "fine"
 
     passed = await asyncio.gather(*(passes(choice) for choice in offered))
-    return tuple(choice for choice, ok in zip(offered, passed, strict=True) if ok)
+    fine = tuple(choice for choice, ok in zip(offered, passed, strict=True) if ok)
+    if spoken and "beep" in offered and "beep" not in fine:
+        return ()  # kinder words are sent with the beeped recording, and that is still rough
+    return fine
 
 
 def _written_in(text: str, usual: str) -> str:

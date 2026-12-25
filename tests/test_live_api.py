@@ -1,8 +1,11 @@
+import asyncio
+
 import pytest
 from fastapi.testclient import TestClient
 
 from naanum.config import Settings
 from naanum.sarvam import Word
+from naanum.web import live
 from naanum.web.app import create_app, production
 from tests.helpers import FINE, add, rough_if, wav
 
@@ -217,3 +220,28 @@ def test_short_room_codes_are_refused_at_the_start(monkeypatch, tmp_path):
         monkeypatch.setenv(name, value)
     with pytest.raises(SystemExit, match="ROOM_CODES"):
         production()
+
+
+def test_one_talk_cannot_use_up_every_other_talk(make, conn, story):
+    web = make(live_limit_paise=100)
+    seats = meet(web, story)
+    replies = [web.post("/api/live/turn", headers=seat(seats["teller"]), data={"text": "ठीक है"}).json() for _ in range(12)]
+    assert replies[0] == {"result": "delivered"} and replies[-1]["code"] == "daily_limit" and spent(conn, "live") <= 40
+
+
+async def test_time_keeps_running_after_an_error(monkeypatch):
+    class Broken:
+        ticks = 0
+
+        def tick(self):
+            self.ticks += 1
+            raise OSError("disk full")
+
+    lobby = Broken()
+    real = asyncio.sleep
+    monkeypatch.setattr(live.asyncio, "sleep", lambda _: real(0))
+    task = asyncio.create_task(live.keep_time(lobby))
+    for _ in range(20):
+        await real(0)
+    task.cancel()
+    assert lobby.ticks > 2

@@ -46,7 +46,7 @@ export function drawProblem(problem, language) {
 }
 
 /** The button to hold, and the box to type in. */
-export function createSpeaker(holder, { say, busy, label, onStart, onBlob, onText, onError, draw }) {
+export function createSpeaker(holder, { say, busy, label, onStart, onCancel, onBlob, onText, onError, draw }) {
   holder.append($('speaker').content.cloneNode(true));
   const part = (name) => holder.querySelector(name);
   const mic = part('.mic'), form = part('.typing'), box = part('textarea');
@@ -54,7 +54,7 @@ export function createSpeaker(holder, { say, busy, label, onStart, onBlob, onTex
   const recorder = createRecorder({
     button: mic, maxSeconds: 28,
     onState: (next) => { state = next; if (next.phase === 'starting') onStart(); draw(); },
-    onDone: onBlob,
+    onDone: onBlob, onCancel,
     onError: (code) => { if (code !== 'mic_ready') typing = true; onError(code); },
   });
   part('.swap').addEventListener('click', () => {
@@ -87,6 +87,61 @@ export function createSpeaker(holder, { say, busy, label, onStart, onBlob, onTex
       box.setAttribute('aria-label', label());
       part('.typing .main').disabled = busy();
       part('.swap').textContent = typing ? say('speak_instead') : say('type_instead');
+    },
+  };
+}
+
+const PLAY = 'M7 4.5v15l12.5-7.5z', PAUSE = 'M6 4.5h4.5v15H6zM13.5 4.5H18v15h-4.5z';
+
+/** Buttons for sounds that need a private key: fetched with it, then played from memory, one at a time. */
+export function createSounds(audio, { fetchSound, say, onError }) {
+  const kept = new Map();
+  let playing = null;
+
+  async function sound(path) {
+    if (!kept.has(path)) {
+      const reply = await fetchSound(path).catch(() => null);
+      if (!reply?.ok) throw (await reply?.json().catch(() => null)) ?? { code: 'unavailable' };
+      kept.set(path, URL.createObjectURL(await reply.blob()));
+    }
+    return kept.get(path);
+  }
+
+  function draw() {
+    for (const button of document.querySelectorAll('.play[data-path]')) {
+      const on = button.dataset.path === playing && !audio.paused;
+      button.querySelector('path').setAttribute('d', on ? PAUSE : PLAY);
+      button.querySelector('span').textContent = say(on ? 'pause' : button.dataset.name);
+    }
+  }
+  for (const event of ['play', 'pause', 'ended']) audio.addEventListener(event, draw);
+
+  return {
+    draw,
+    /** `early` fetches the sound as soon as it is shown, because phones only start one straight after a touch. */
+    button(path, { name = 'listen', early = true } = {}) {
+      const button = $('player').content.firstElementChild.cloneNode(true);
+      Object.assign(button.dataset, { path, name });
+      if (early) sound(path).catch(() => {});
+      button.addEventListener('click', async () => {
+        if (playing === path && !audio.paused) return audio.pause();
+        button.disabled = true;
+        try {
+          const url = await sound(path);
+          if (playing !== path) { audio.src = url; playing = path; }
+          await audio.play();
+        } catch (error) {
+          if (error?.code && typeof error.code === 'string') onError(error);
+        }
+        button.disabled = false;
+      });
+      return button;
+    },
+    clear() {
+      audio.pause();
+      kept.forEach((url) => URL.revokeObjectURL(url));
+      kept.clear();
+      playing = null;
     },
   };
 }

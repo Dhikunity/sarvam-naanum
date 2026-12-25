@@ -34,6 +34,7 @@
       <button class="chip" data-theme="job" data-t="job"></button>
       <button class="chip" data-theme="money" data-t="money"></button>
     </div>
+    <a class="link" id="home-both" href="/both" data-t="try_both" hidden></a>
   </section>
 
   <section data-screen="said" data-sky="night" hidden>
@@ -82,6 +83,12 @@
     <p class="note" data-t="not_advice"></p>
     <button class="link" id="story-help" data-t="help" hidden></button>
 
+    <div class="free" id="free-now" hidden>
+      <h2 id="free-title"></h2>
+      <p data-t="available_more"></p>
+      <button class="main" id="free-talk"></button>
+    </div>
+
     <div class="asking">
       <h2 id="ask-title"></h2>
       <div class="speaker" id="ask-speaker"></div>
@@ -89,7 +96,28 @@
     <div class="actions">
       <button class="plain" id="back-to-story" hidden></button>
       <button class="plain" id="someone-else" data-t="someone_else" hidden></button>
+      <a class="link" id="try-both" href="/both" data-t="try_both" hidden></a>
     </div>
+  </section>
+
+  <section data-screen="meet" data-sky="small-hours" hidden>
+    <h1 tabindex="-1" id="meet-title"></h1>
+    <ul class="facts">
+      <li data-t="meet_turns"></li>
+      <li data-t="meet_checked"></li>
+      <li data-t="live_not_kept"></li>
+    </ul>
+    <form id="meet">
+      <label class="tick"><input type="checkbox" name="adult" required> <span data-t="agree_adult"></span></label>
+      <button class="main" data-t="ask_to_talk"></button>
+    </form>
+    <button class="link" id="meet-back" data-t="go_back"></button>
+  </section>
+
+  <section data-screen="asking" data-sky="small-hours" hidden>
+    <h1 tabindex="-1" id="asking-title"></h1>
+    <p id="asking-left"></p>
+    <div class="actions"><button class="plain" id="stop-asking" data-t="stop_asking"></button></div>
   </section>
 
   <section data-screen="none" data-sky="small-hours" hidden>

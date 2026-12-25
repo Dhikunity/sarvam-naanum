@@ -6,6 +6,7 @@ room code are secrets, so they are only ever sent in a header or a message, neve
 
 import asyncio
 import json
+import logging
 import time
 from datetime import datetime, timezone
 from typing import Annotated
@@ -51,7 +52,10 @@ class Report(BaseModel):
 async def keep_time(lobby: Lobby) -> None:
     while True:
         await asyncio.sleep(1)
-        lobby.tick()
+        try:
+            lobby.tick()
+        except Exception:  # one failure must not stop every talk's time limit
+            logging.getLogger("naanum").exception("Live talk timekeeping failed")
 
 
 @router.get("")
@@ -87,9 +91,8 @@ async def turn(request: Request, seat: Seat = "", audio: UploadFile | None = Non
     else:
         wav, length = await read_recording(audio)
         cost = speech_paise(length) + turn_paise(round(length * 15))  # people say about 15 letters a second
-    _spend_on(request, seat, cost)
     with _plainly():
-        return await lobby.speak(seat, wav=wav, typed=text)
+        return await lobby.speak(seat, wav=wav, typed=text, pay=lambda: _spend_on(request, seat, cost))
 
 
 @router.post("/choice")
@@ -115,10 +118,8 @@ async def audio(request: Request, turn_id: int, seat: Seat = ""):
 async def voice(request: Request, turn_id: int, seat: Seat = ""):
     lobby = _lobby(request)
     with _plainly():
-        letters = lobby.voice_length(seat, turn_id)
-        if letters:
-            _spend_on(request, seat, text_paise(letters))
-        return Response(await lobby.voice(seat, turn_id), media_type="audio/mpeg")
+        made = await lobby.voice(seat, turn_id, pay=lambda letters: _spend_on(request, seat, text_paise(letters)))
+        return Response(made, media_type="audio/mpeg")
 
 
 @router.websocket("/socket")
@@ -195,11 +196,10 @@ def _lobby(request: Request) -> Lobby:
 
 def _spend_on(request: Request, seat: str, paise: float) -> None:
     """Trying both sides is public. Talks with a room code have a daily limit of their own."""
-    with _plainly():
-        public = _lobby(request).is_sample(seat)
-    if public:
+    talk = _lobby(request).whose_money(seat)
+    if talk is None:
         _spend(request, paise)
-    elif not request.app.state.budget.allow_live(paise, datetime.now(timezone.utc)):
+    elif not request.app.state.budget.allow_live(talk, paise, datetime.now(timezone.utc)):
         raise ApiError("daily_limit")
 
 

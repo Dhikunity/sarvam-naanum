@@ -113,9 +113,16 @@ async def test_the_kinder_wording_is_checked_like_anything_else(fake):
     assert (await check(fake)).choices == ("beep",)
 
 
-async def test_beeping_is_not_offered_when_what_is_left_is_still_rough(fake):
+async def test_a_recording_that_is_still_rough_after_the_beep_is_never_sent(fake):
     fake.scores = rough_if(" ने")
-    assert (await check(fake)).choices == ("kinder",)  # the beep would leave the rest of it in
+    assert (await check(fake)).choices == ()  # kinder words would come with the same recording
+    assert (await check(fake, typed="उस गधे ने डाँटा")).choices == ("kinder",)  # typed words have none
+
+
+async def test_a_recording_that_is_rough_all_through_can_be_fully_beeped(fake):
+    fake.scores, fake.transcript, fake.words = rough_if("गधे"), "गधे", (Word("गधे", 0.1, 0.5),)
+    fake.json = {"word_indexes": [0], "kinder": "वह आदमी"}
+    assert (await check(fake)).choices == ("kinder",)
 
 
 async def test_a_failed_second_check_stops_the_turn(fake):

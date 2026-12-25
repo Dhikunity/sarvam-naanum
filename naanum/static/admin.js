@@ -252,6 +252,31 @@ addEventListener('beforeunload', (event) => { if (document.querySelector('.capti
 
 load().catch((error) => tell(error.message, true));
 
+const ENDED = { left: 'someone left', time: 'the ten minutes were over', help: 'someone may have been in danger', hate: 'hateful words, twice', report: 'reported', lost: 'the connection was lost' };
+const REPORTED = { unkind: 'the other person was unkind', unsafe: 'they felt unsafe', personal: 'they were asked for private details', other: 'something else' };
+async function loadTalks() {
+  const { talks, links } = await call('/talks');
+  $('room-note').textContent = links.length
+    ? 'Anyone who opens this link can see which storytellers are free, and ask to talk. Share it only with people you trust.'
+    : 'Real people can’t meet live yet. Set ROOM_CODES where the app runs to switch it on.';
+  $('room-links').replaceChildren(...links.map((path) => {
+    const box = document.createElement('input');
+    Object.assign(box, { readOnly: true, value: location.origin + path });
+    box.setAttribute('aria-label', 'Link for live talk');
+    return box;
+  }));
+  $('talk-list').replaceChildren(...talks.map((talk) => {
+    const item = document.createElement('li'), minutes = Math.round((new Date(talk.ended) - new Date(talk.started)) / 60000);
+    const reports = [['listener', talk.seeker_report], ['storyteller', talk.teller_report]].filter(([, reason]) => reason);
+    item.textContent = `${new Date(talk.started).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}, ${minutes} min. Ended because ${ENDED[talk.reason]}.`
+      + reports.map(([who, reason]) => ` The ${who} reported: ${REPORTED[reason]}.`).join('');
+    item.classList.toggle('reported', reports.length > 0);
+    return item;
+  }));
+  if (!talks.length) $('talk-list').textContent = 'No live talks yet.';
+}
+$('talks').addEventListener('toggle', () => { if ($('talks').open) loadTalks().catch((error) => tell(error.message, true)); });
+
 $('invite').addEventListener('click', () => act($('invite'), 'Making a link…', async () => {
   const { path } = await call('/invites', { method: 'POST' });
   $('invite-link').value = location.origin + path;

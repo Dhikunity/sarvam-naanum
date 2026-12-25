@@ -1,8 +1,8 @@
-import { LANGUAGES, languageOf, t } from './i18n.js';
-import { call, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage } from './page.js';
+import { connect } from './connection.js';
+import { LANGUAGES, t } from './i18n.js';
+import { call, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
-const PLAY = 'M7 4.5v15l12.5-7.5z', PAUSE = 'M6 4.5h4.5v15H6zM13.5 4.5H18v15h-4.5z';
 const LAST = 6;
 const audio = $('audio');
 
@@ -12,7 +12,10 @@ const now = {
   story: null, prompt: 1,
   redo: false,     // recording this answer again
   end: 'gone',     // which last screen: 'gone' or 'removed'
-  playing: null, afterDanger: false, copied: false,
+  afterDanger: false, copied: false,
+  free: null,      // 'on' while people can see this person is free to talk, 'off' after it has stopped
+  wanted: null,    // someone asking to talk: {language, by}
+  missed: false,
 };
 let request = 0; // answers to anything the person has moved on from are dropped
 
@@ -66,6 +69,7 @@ function go(screen, { prompt = now.prompt, redo = false, remember = true } = {})
 }
 
 function finish(end) {
+  stopTalking();
   Object.assign(now, { end, busy: null, story: null, key: '', problem: null });
   history.replaceState({ screen: 'end' }, '', '/tell');
   go('end', { remember: false });
@@ -91,6 +95,7 @@ addEventListener('popstate', (event) => {
 });
 
 function begin() {
+  stopTalking();
   now.key = location.hash.slice(1);
   now.story = null;
   if (!now.key) return go('agree', { remember: false });
@@ -179,45 +184,66 @@ async function share() {
   } catch { prompt(say('link_title'), url); }
 }
 
+// ---------- being free to talk
+
+let line = null;
+function stopTalking() {
+  line?.close();
+  line = null;
+  Object.assign(now, { free: null, wanted: null, missed: false });
+}
+
+function startTalking() {
+  stopTalking();
+  const stopBy = Date.now() + 60 * 60 * 1000;
+  line = connect({ as: 'teller', key: now.key }, {
+    onAway() { // it connects again by itself, but never for longer than the hour
+      now.wanted = null;
+      if (Date.now() > stopBy) { stopTalking(); now.free = 'off'; }
+      draw();
+    },
+    onMessage({ type, seat, language, left }) {
+      if (type === 'seat') { sessionStorage.setItem('seat', seat); return location.assign('/live'); }
+      if (type === 'available') now.free = 'on';
+      if (type === 'request') {
+        Object.assign(now, { wanted: { language, by: Date.now() + left * 1000 }, missed: false });
+        if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.([200, 100, 200]);
+        if (now.screen !== 'story') go('story');
+        scrollTo(0, 0);
+      }
+      if (type === 'request_gone') Object.assign(now, { wanted: null, missed: true });
+      if (['unavailable', 'moved', 'refused'].includes(type)) { stopTalking(); now.free = 'off'; }
+      draw();
+    },
+  });
+}
+
+function drawTalking() {
+  $('talking').hidden = !now.story.live;
+  $('wanted').hidden = !now.wanted;
+  $('offering').hidden = Boolean(now.wanted);
+  if (now.wanted) {
+    $('wanted-title').textContent = say(`wants_${short(now.wanted.language)}`);
+    drawWantedLeft();
+  }
+  const note = [now.missed && say('wants_gone'), now.free === 'on' ? say('live_open') : now.free === 'off' ? say('live_closed') : say('live_note')].filter(Boolean).join(' ');
+  if ($('live-note').textContent !== note) $('live-note').textContent = note;
+  $('live-on').hidden = now.free === 'on';
+  $('live-off').hidden = now.free !== 'on';
+}
+const drawWantedLeft = () => { $('wanted-left').textContent = say('wants_left', { count: Math.max(0, Math.ceil((now.wanted.by - Date.now()) / 1000)) }); };
+setInterval(() => {
+  if (now.wanted) drawWantedLeft();
+  document.title = now.wanted && document.hidden ? say('talk_now') : 'Naanum: tell your story'; // seen from another tab
+}, 1000);
+
 // ---------- the sound
 
-const sounds = new Map(); // fetched with the private key, then played from memory
-
-async function sound(path) {
-  if (!sounds.has(path)) {
-    const reply = await fetch(`/api/teller${path}`, { headers: { 'X-Naanum-Story': now.key } }).catch(() => null);
-    if (!reply?.ok) throw { code: 'unavailable' };
-    sounds.set(path, URL.createObjectURL(await reply.blob()));
-  }
-  return sounds.get(path);
-}
-
-function player(path) {
-  const button = $('player').content.firstElementChild.cloneNode(true);
-  button.dataset.path = path;
-  // Fetched as soon as it is shown: phones only start a sound straight after a touch.
-  sound(path).catch(() => {});
-  button.addEventListener('click', async () => {
-    if (now.playing === path && !audio.paused) return audio.pause();
-    try {
-      const url = await sound(path);
-      if (now.playing !== path) { audio.src = url; now.playing = path; }
-      await audio.play();
-    } catch (error) {
-      if (error?.code) { now.problem = error; draw(); }
-    }
-  });
-  return button;
-}
-
-function drawPlayers() {
-  for (const button of document.querySelectorAll('.play')) {
-    const on = button.dataset.path === now.playing && !audio.paused;
-    button.querySelector('path').setAttribute('d', on ? PAUSE : PLAY);
-    button.querySelector('span').textContent = on ? say('pause') : say('listen');
-  }
-}
-for (const event of ['play', 'pause', 'ended']) audio.addEventListener(event, drawPlayers);
+const sounds = createSounds(audio, {
+  say,
+  fetchSound: (path) => fetch(`/api/teller${path}`, { headers: { 'X-Naanum-Story': now.key } }),
+  onError: (problem) => { now.problem = problem; draw(); },
+});
 
 // ---------- drawing
 
@@ -235,7 +261,7 @@ function element(tag, className, words, language) {
 function drawClip(clip) {
   const { story } = now, own = clip.captions[story.language];
   const holder = element('div', 'answer', '');
-  holder.append(player(`/clips/${clip.id}/audio`), element('p', 'words', own.text, story.language));
+  holder.append(sounds.button(`/clips/${clip.id}/audio`), element('p', 'words', own.text, story.language));
   const notes = [
     clip.computer_voice && say('computer_voice_real'),
     clip.beeped && (clip.computer_voice ? say('left_out') : say('beeped')),
@@ -282,7 +308,7 @@ function drawChoose() {
     $(id).hidden = !shown;
     $(id).querySelector('.play')?.remove();
     if (!shown) continue;
-    const listen = player(path);
+    const listen = sounds.button(path);
     listen.setAttribute('aria-describedby', `${id}-name`);
     $(id).prepend(listen);
   }
@@ -295,6 +321,7 @@ function drawChoose() {
 
 function drawStory() {
   const { story } = now, { status, reach } = story;
+  drawTalking();
   const out = status === 'published';
   $('story-title').textContent = out ? (reach ? say(reach === 1 ? 'reached_one' : 'reached_many', { count: reach }) : say('out_now')) : say(`story_${status}`);
   text('story-note', out ? (reach ? say('reached_note') : say('out_note')) : say(`story_${status}_note`));
@@ -341,7 +368,7 @@ function draw() {
   drawProblem(now.problem, now.language);
   $('problem-retry').hidden = now.screen !== null; // only when the story could not be opened at all
   speaker.draw();
-  drawPlayers();
+  sounds.draw();
 }
 
 // ---------- buttons
@@ -362,6 +389,10 @@ on('choose-again', () => go('answer', { redo: true }));
 on('approve', approve);
 on('copy', share);
 on('remove', remove);
+on('live-on', startTalking);
+on('live-off', () => { stopTalking(); draw(); });
+on('talk-now', () => line?.send({ type: 'accept' }));
+on('not-now', () => { line?.send({ type: 'decline' }); now.wanted = null; draw(); });
 $('language').addEventListener('change', (event) => { now.language = event.target.value; keepLanguage(now.language); draw(); });
 addEventListener('hashchange', () => { if (location.hash.slice(1) !== now.key) begin(); });
 

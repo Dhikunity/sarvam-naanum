@@ -97,6 +97,22 @@
   <section data-screen="story" data-sky="small-hours" hidden>
     <h1 tabindex="-1" id="story-title"></h1>
     <p id="story-note"></p>
+    <div class="free" id="talking" hidden>
+      <div id="wanted" role="alert" hidden>
+        <h2 id="wanted-title"></h2>
+        <p id="wanted-left"></p>
+        <div class="row">
+          <button class="main" id="talk-now" data-t="talk_now"></button>
+          <button class="plain" id="not-now" data-t="not_now"></button>
+        </div>
+      </div>
+      <div id="offering">
+        <h2 data-t="live_title"></h2>
+        <p id="live-note" role="status"></p>
+        <button class="main" id="live-on" data-t="live_on"></button>
+        <button class="plain" id="live-off" data-t="live_off"></button>
+      </div>
+    </div>
     <ol class="answers" id="answers"></ol>
     <p class="note" data-t="captions_note"></p>
     <div class="actions" id="approving">

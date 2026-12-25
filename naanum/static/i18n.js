@@ -789,6 +789,421 @@ export const STRINGS = {
     'hi-IN': 'कुछ बदल गया है या छूट गया है। कहानी एक बार फिर देख लीजिए।',
     'en-IN': 'Something is missing or has changed. Please look at your story again.',
   },
+  other_person: {
+    'ta-IN': 'மத்தவங்க',
+    'hi-IN': 'सामने वाले',
+    'en-IN': 'The other person',
+  },
+  time_left: {
+    'ta-IN': '{time} இருக்கு',
+    'hi-IN': '{time} बाकी',
+    'en-IN': '{time} left',
+  },
+  two_left: {
+    'ta-IN': 'இன்னும் 2 நிமிஷம் இருக்கு',
+    'hi-IN': '2 मिनट बाकी हैं',
+    'en-IN': '2 minutes left',
+  },
+  live_start: {
+    'ta-IN': 'வணக்கம் சொல்லுங்க. யார் வேணாலும் முதல்ல பேசலாம்.',
+    'hi-IN': 'नमस्ते कहिए। कोई भी पहले बोल सकता है।',
+    'en-IN': 'Say hello. Either of you can start.',
+  },
+  live_theirs: {
+    'ta-IN': '{name} பேசுறாங்க',
+    'hi-IN': '{name} बोल रहे हैं',
+    'en-IN': '{name} is speaking',
+  },
+  live_coming: {
+    'ta-IN': '{name} சொன்னது வந்துட்டு இருக்கு',
+    'hi-IN': '{name} की बात आ रही है',
+    'en-IN': 'What {name} said is on its way',
+  },
+  live_typing: {
+    'ta-IN': '{name} டைப் பண்றாங்க',
+    'hi-IN': '{name} लिख रहे हैं',
+    'en-IN': '{name} is typing',
+  },
+  live_mine: {
+    'ta-IN': 'நீங்க பேசுறீங்க',
+    'hi-IN': 'आप बोल रहे हैं',
+    'en-IN': 'You’re speaking',
+  },
+  live_sending: {
+    'ta-IN': 'நீங்க சொன்னத சரிபாத்து அனுப்புறோம்',
+    'hi-IN': 'आपकी बात जाँचकर भेज रहे हैं',
+    'en-IN': 'Checking and sending what you said',
+  },
+  live_your_turn: {
+    'ta-IN': 'இப்போ நீங்க பேசலாம்',
+    'hi-IN': 'अब आपकी बारी',
+    'en-IN': 'Your turn',
+  },
+  live_wait: {
+    'ta-IN': '{name} இப்போ பதில் சொல்லலாம்',
+    'hi-IN': 'अब {name} जवाब दे सकते हैं',
+    'en-IN': '{name} can answer now',
+  },
+  live_away: {
+    'ta-IN': '{name} இணைப்பு போயிடுச்சு. கொஞ்சம் காத்திருக்கோம்.',
+    'hi-IN': '{name} का कनेक्शन टूट गया। थोड़ा रुक रहे हैं।',
+    'en-IN': '{name} lost their connection. We’re waiting a little.',
+  },
+  live_connecting: {
+    'ta-IN': 'இணைக்கிறோம்',
+    'hi-IN': 'जोड़ रहे हैं',
+    'en-IN': 'Connecting',
+  },
+  live_not_kept: {
+    'ta-IN': 'இங்க பேசுறது எதுவும் பேசி முடிச்சதும் இருக்காது. முழுப் பேர், நம்பர், முகவரி சொல்ல வேண்டாம்.',
+    'hi-IN': 'यहाँ कही कोई बात बाद में नहीं रखी जाती। पूरा नाम, नंबर या पता न बताएँ।',
+    'en-IN': 'Nothing said here is kept afterwards. Please don’t share full names, numbers or addresses.',
+  },
+  invented: {
+    'ta-IN': 'கற்பனை கதாபாத்திரம்',
+    'hi-IN': 'काल्पनिक किरदार',
+    'en-IN': 'Invented character',
+  },
+  their_voice: {
+    'ta-IN': 'அவங்க குரல்',
+    'hi-IN': 'उनकी आवाज़',
+    'en-IN': 'Their voice',
+  },
+  hear_ta: {
+    'ta-IN': 'தமிழ்ல கேளுங்க, கம்ப்யூட்டர் குரல்',
+    'hi-IN': 'तमिल में सुनें, कंप्यूटर की आवाज़',
+    'en-IN': 'Hear in Tamil, computer voice',
+  },
+  hear_hi: {
+    'ta-IN': 'ஹிந்தியில கேளுங்க, கம்ப்யூட்டர் குரல்',
+    'hi-IN': 'हिंदी में सुनें, कंप्यूटर की आवाज़',
+    'en-IN': 'Hear in Hindi, computer voice',
+  },
+  hear_en: {
+    'ta-IN': 'இங்கிலீஷ்ல கேளுங்க, கம்ப்யூட்டர் குரல்',
+    'hi-IN': 'अंग्रेज़ी में सुनें, कंप्यूटर की आवाज़',
+    'en-IN': 'Hear in English, computer voice',
+  },
+  your_words: {
+    'ta-IN': 'உங்க வார்த்தைகள்',
+    'hi-IN': 'आपके शब्द',
+    'en-IN': 'Your words',
+  },
+  send: {
+    'ta-IN': 'அனுப்பு',
+    'hi-IN': 'भेजें',
+    'en-IN': 'Send',
+  },
+  not_sent: {
+    'ta-IN': 'இது இன்னும் போகல. உங்களுக்கு மட்டும் தான் தெரியும்.',
+    'hi-IN': 'यह अभी भेजा नहीं गया। सिर्फ़ आपको दिख रहा है।',
+    'en-IN': 'This hasn’t been sent. Only you can see it.',
+  },
+  say_otherwise: {
+    'ta-IN': 'இல்லன்னா கீழ வேற மாதிரி சொல்லுங்க.',
+    'hi-IN': 'या नीचे किसी और तरह से कहिए।',
+    'en-IN': 'Or say it another way below.',
+  },
+  unsure_title: {
+    'ta-IN': 'இத வேற மாதிரி சொல்லுங்க',
+    'hi-IN': 'इसे किसी और तरह से कहिए',
+    'en-IN': 'Please say this another way',
+  },
+  unsure_why: {
+    'ta-IN': 'இது யாரையாவது காயப்படுத்துமான்னு எங்களுக்கு உறுதியா தெரியல.',
+    'hi-IN': 'हमें पक्का नहीं पता कि इससे किसी को चोट पहुँचेगी या नहीं।',
+    'en-IN': 'We can’t tell whether this could hurt someone.',
+  },
+  leave_talk: {
+    'ta-IN': 'கிளம்புறேன்',
+    'hi-IN': 'बातचीत छोड़ें',
+    'en-IN': 'Leave',
+  },
+  report: {
+    'ta-IN': 'புகார் சொல்ல',
+    'hi-IN': 'शिकायत करें',
+    'en-IN': 'Report',
+  },
+  report_title: {
+    'ta-IN': 'என்ன ஆச்சு?',
+    'hi-IN': 'क्या हुआ?',
+    'en-IN': 'What went wrong?',
+  },
+  report_note: {
+    'ta-IN': 'ஒண்ண தேர்ந்தெடுத்ததும் பேச்சு முடிஞ்சிடும். காரணம் மட்டும் எங்களுக்கு வரும், பேசினது வராது.',
+    'hi-IN': 'चुनते ही बातचीत ख़त्म हो जाएगी। हमें सिर्फ़ कारण मिलेगा, आपकी बातें नहीं।',
+    'en-IN': 'Choosing one ends the talk. We only get the reason, not what was said.',
+  },
+  report_note_after: {
+    'ta-IN': 'காரணம் மட்டும் எங்களுக்கு வரும், பேசினது வராது.',
+    'hi-IN': 'हमें सिर्फ़ कारण मिलेगा, आपकी बातें नहीं।',
+    'en-IN': 'We only get the reason, not what was said.',
+  },
+  report_unkind: {
+    'ta-IN': 'மோசமா பேசினாங்க',
+    'hi-IN': 'बुरा बर्ताव किया',
+    'en-IN': 'They were unkind',
+  },
+  report_unsafe: {
+    'ta-IN': 'எனக்கு பாதுகாப்பா தோணல',
+    'hi-IN': 'मुझे असुरक्षित लगा',
+    'en-IN': 'I felt unsafe',
+  },
+  report_personal: {
+    'ta-IN': 'தனிப்பட்ட விவரம் கேட்டாங்க',
+    'hi-IN': 'निजी जानकारी माँगी',
+    'en-IN': 'They asked for private details',
+  },
+  report_other: {
+    'ta-IN': 'வேற காரணம்',
+    'hi-IN': 'कोई और कारण',
+    'en-IN': 'Something else',
+  },
+  live_help_note: {
+    'ta-IN': 'இந்த பேச்சுல யாரோ ஆபத்துல இருக்குற மாதிரி இருந்துச்சு. அந்த வார்த்தைகள் மத்தவங்களுக்கு போகல.',
+    'hi-IN': 'इस बातचीत में लगा कि कोई ख़तरे में हो सकता है। वे शब्द आगे नहीं भेजे गए।',
+    'en-IN': 'Something in this talk sounded like someone may be in danger. Those words weren’t passed on.',
+  },
+  back_to_talk: {
+    'ta-IN': 'பேச்சுக்கு திரும்பலாம்',
+    'hi-IN': 'बातचीत पर लौटें',
+    'en-IN': 'Back to the talk',
+  },
+  end_left: {
+    'ta-IN': 'பேச்சு முடிஞ்சிடுச்சு',
+    'hi-IN': 'बातचीत ख़त्म हो गई',
+    'en-IN': 'The talk has ended',
+  },
+  end_time: {
+    'ta-IN': '10 நிமிஷம் முடிஞ்சிடுச்சு',
+    'hi-IN': '10 मिनट पूरे हो गए',
+    'en-IN': 'Your 10 minutes are over',
+  },
+  end_hate: {
+    'ta-IN': 'பேச்சு நிறுத்தப்பட்டுச்சு',
+    'hi-IN': 'बातचीत रोक दी गई',
+    'en-IN': 'The talk was stopped',
+  },
+  end_hate_note: {
+    'ta-IN': 'ரெண்டு தடவ, யாரையோ தாக்குற மாதிரியோ மிரட்டுற மாதிரியோ இருந்துச்சு.',
+    'hi-IN': 'दो बार किसी पर हमला या धमकी जैसी बात लगी।',
+    'en-IN': 'Twice, something seemed to attack or threaten someone.',
+  },
+  end_lost: {
+    'ta-IN': 'இணைப்பு போயிடுச்சு',
+    'hi-IN': 'कनेक्शन टूट गया',
+    'en-IN': 'The connection was lost',
+  },
+  end_over: {
+    'ta-IN': 'இந்த பேச்சு இப்போ இல்ல',
+    'hi-IN': 'यह बातचीत अब खुली नहीं है',
+    'en-IN': 'This talk is no longer open',
+  },
+  end_moved: {
+    'ta-IN': 'இந்த பேச்சு வேற பக்கத்துல திறந்திருக்கு',
+    'hi-IN': 'यह बातचीत दूसरी विंडो में खुली है',
+    'en-IN': 'This talk is open in another window',
+  },
+  end_note: {
+    'ta-IN': 'பேசினது எதுவும் வெச்சுக்கல.',
+    'hi-IN': 'कही गई कोई बात रखी नहीं गई।',
+    'en-IN': 'Nothing that was said has been kept.',
+  },
+  end_reported: {
+    'ta-IN': 'சொன்னதுக்கு நன்றி. பேச்சு முடிஞ்சிடுச்சு.',
+    'hi-IN': 'बताने के लिए धन्यवाद। बातचीत ख़त्म हो गई।',
+    'en-IN': 'Thank you for telling us. The talk has ended.',
+  },
+  back_to_my_story: {
+    'ta-IN': 'என் கதைக்கு திரும்பலாம்',
+    'hi-IN': 'मेरी कहानी पर लौटें',
+    'en-IN': 'Back to my story',
+  },
+  available_now: {
+    'ta-IN': '{name} இப்போ பேச இருக்காங்க',
+    'hi-IN': '{name} अभी बात कर सकते हैं',
+    'en-IN': '{name} is free to talk now',
+  },
+  available_more: {
+    'ta-IN': 'ஒவ்வொருத்தரும் அவங்க மொழியிலயே, மாறி மாறி பேசலாம்.',
+    'hi-IN': 'दोनों अपनी-अपनी भाषा में, बारी-बारी से बात कर सकते हैं।',
+    'en-IN': 'You take turns, each in your own language.',
+  },
+  talk_to: {
+    'ta-IN': '{name} கிட்ட பேசுங்க',
+    'hi-IN': '{name} से बात करें',
+    'en-IN': 'Talk to {name}',
+  },
+  meet_turns: {
+    'ta-IN': 'மாறி மாறி பேசுவீங்க, 10 நிமிஷம் வரைக்கும்.',
+    'hi-IN': 'बारी-बारी से बात होगी, 10 मिनट तक।',
+    'en-IN': 'You take turns, for up to 10 minutes.',
+  },
+  meet_checked: {
+    'ta-IN': 'ஒவ்வொரு தடவையும் சரிபாத்து, மொழிபெயர்த்து அனுப்புவோம். இத Sarvam-ங்குற கம்பெனியோட AI பண்ணுது.',
+    'hi-IN': 'हर बार जाँचकर और अनुवाद करके भेजते हैं। यह Sarvam कंपनी का AI करता है।',
+    'en-IN': 'Each turn is checked and translated before it’s sent. AI from a company called Sarvam does this.',
+  },
+  ask_to_talk: {
+    'ta-IN': 'பேசலாமான்னு கேளுங்க',
+    'hi-IN': 'बात करने के लिए पूछें',
+    'en-IN': 'Ask to talk',
+  },
+  asking_them: {
+    'ta-IN': '{name} கிட்ட கேட்டுட்டு இருக்கோம்',
+    'hi-IN': '{name} से पूछ रहे हैं',
+    'en-IN': 'Asking {name}',
+  },
+  asking_left: {
+    'ta-IN': 'பதில் சொல்ல {count} நொடி இருக்கு. இந்த பக்கத்த மூடாதீங்க.',
+    'hi-IN': 'जवाब के लिए {count} सेकंड हैं। यह पेज खुला रखिए।',
+    'en-IN': 'They have {count} seconds to answer. Keep this page open.',
+  },
+  stop_asking: {
+    'ta-IN': 'வேண்டாம்',
+    'hi-IN': 'रहने दें',
+    'en-IN': 'Stop asking',
+  },
+  declined: {
+    'ta-IN': '{name} இப்போ பேச முடியல. அவங்க கதைய கேக்கலாம்.',
+    'hi-IN': '{name} अभी बात नहीं कर पा रहे। उनकी कहानी आप सुन सकते हैं।',
+    'en-IN': '{name} can’t talk right now. You can still listen to their story.',
+  },
+  try_both: {
+    'ta-IN': 'நேரடிப் பேச்சு எப்படி இருக்கும்னு பாருங்க',
+    'hi-IN': 'देखिए लाइव बातचीत कैसी होती है',
+    'en-IN': 'See how a live talk works',
+  },
+  live_title: {
+    'ta-IN': 'நேரடியா பேசுங்க',
+    'hi-IN': 'लाइव बात करें',
+    'en-IN': 'Talk live',
+  },
+  live_note: {
+    'ta-IN': 'உங்க கதைய கேட்ட ஒருத்தர் உங்ககிட்ட பேச கேக்கலாம். மாறி மாறி, 10 நிமிஷம் வரைக்கும். பேசினது எதுவும் வெச்சுக்க மாட்டோம்.',
+    'hi-IN': 'आपकी कहानी सुनने वाला कोई आपसे बात करना चाह सकता है। बारी-बारी से, 10 मिनट तक। कही गई कोई बात रखी नहीं जाती।',
+    'en-IN': 'Someone who heard your story can ask to talk with you. You take turns, for up to 10 minutes, and nothing said is kept.',
+  },
+  live_on: {
+    'ta-IN': 'இப்போ பேச தயார்',
+    'hi-IN': 'अभी बात कर सकते हैं',
+    'en-IN': 'I’m free to talk now',
+  },
+  live_off: {
+    'ta-IN': 'இப்போ வேண்டாம்',
+    'hi-IN': 'अब नहीं',
+    'en-IN': 'Stop',
+  },
+  live_open: {
+    'ta-IN': 'நீங்க இருக்கீங்கன்னு தெரியும். இந்த பக்கத்த திறந்தே வைங்க. ஒரு மணி நேரத்துல தானா நின்னுடும்.',
+    'hi-IN': 'लोगों को दिख रहा है कि आप बात कर सकते हैं। यह पेज खुला रखिए। एक घंटे में यह अपने-आप बंद हो जाएगा।',
+    'en-IN': 'People can see you’re free. Keep this page open. It switches off by itself after an hour.',
+  },
+  live_closed: {
+    'ta-IN': 'இப்போ நீங்க இருக்கீங்கன்னு காட்டல.',
+    'hi-IN': 'अब लोगों को नहीं दिख रहा कि आप बात कर सकते हैं।',
+    'en-IN': 'You’re no longer shown as free to talk.',
+  },
+  wants_ta: {
+    'ta-IN': 'தமிழ் பேசுற ஒருத்தர் உங்ககிட்ட பேச விரும்புறாங்க',
+    'hi-IN': 'तमिल बोलने वाला कोई आपसे बात करना चाहता है',
+    'en-IN': 'Someone who speaks Tamil would like to talk',
+  },
+  wants_hi: {
+    'ta-IN': 'ஹிந்தி பேசுற ஒருத்தர் உங்ககிட்ட பேச விரும்புறாங்க',
+    'hi-IN': 'हिंदी बोलने वाला कोई आपसे बात करना चाहता है',
+    'en-IN': 'Someone who speaks Hindi would like to talk',
+  },
+  wants_en: {
+    'ta-IN': 'இங்கிலீஷ் பேசுற ஒருத்தர் உங்ககிட்ட பேச விரும்புறாங்க',
+    'hi-IN': 'अंग्रेज़ी बोलने वाला कोई आपसे बात करना चाहता है',
+    'en-IN': 'Someone who speaks English would like to talk',
+  },
+  wants_left: {
+    'ta-IN': 'பதில் சொல்ல {count} நொடி இருக்கு',
+    'hi-IN': 'जवाब के लिए {count} सेकंड हैं',
+    'en-IN': '{count} seconds to answer',
+  },
+  talk_now: {
+    'ta-IN': 'பேசலாம்',
+    'hi-IN': 'बात करें',
+    'en-IN': 'Talk now',
+  },
+  not_now: {
+    'ta-IN': 'இப்போ முடியாது',
+    'hi-IN': 'अभी नहीं',
+    'en-IN': 'Not now',
+  },
+  wants_gone: {
+    'ta-IN': 'அவங்க கேக்குறத நிறுத்திட்டாங்க.',
+    'hi-IN': 'उन्होंने पूछना बंद कर दिया।',
+    'en-IN': 'They’ve stopped asking.',
+  },
+  both_title: {
+    'ta-IN': 'ரெண்டு பேராவும் பேசிப் பாருங்க',
+    'hi-IN': 'दोनों तरफ़ से बात करके देखिए',
+    'en-IN': 'Try both sides of a talk',
+  },
+  both_lead: {
+    'ta-IN': 'ரெண்டு பேருக்காகவும் நீங்களே பேசுங்க, இல்ல டைப் பண்ணுங்க. ஒவ்வொருத்தருக்கும் அது அவங்க மொழியில போகும். ராஹி ஒரு கற்பனை கதாபாத்திரம்.',
+    'hi-IN': 'दोनों की तरफ़ से आप ही बोलिए या लिखिए। हर बात सामने वाले को उसकी भाषा में मिलेगी। राही एक काल्पनिक किरदार है।',
+    'en-IN': 'Speak or type for both people. Each one gets it in their own language. Raahi is an invented character.',
+  },
+  both_you: {
+    'ta-IN': 'நீங்க பேசுற மொழி',
+    'hi-IN': 'आपकी भाषा',
+    'en-IN': 'You speak',
+  },
+  both_raahi: {
+    'ta-IN': 'ராஹி பேசுற மொழி',
+    'hi-IN': 'राही की भाषा',
+    'en-IN': 'Raahi speaks',
+  },
+  both_start: {
+    'ta-IN': 'ஆரம்பிக்கலாம்',
+    'hi-IN': 'शुरू करें',
+    'en-IN': 'Start',
+  },
+  your_side: {
+    'ta-IN': 'உங்க பக்கம்',
+    'hi-IN': 'आपकी तरफ़',
+    'en-IN': 'Your side',
+  },
+  raahi_side: {
+    'ta-IN': 'ராஹி பக்கம்',
+    'hi-IN': 'राही की तरफ़',
+    'en-IN': 'Raahi’s side',
+  },
+  new_there: {
+    'ta-IN': '{side}, புதுசா வந்திருக்கு',
+    'hi-IN': '{side}, नया आया है',
+    'en-IN': '{side}, something new',
+  },
+  both_again: {
+    'ta-IN': 'புதுசா ஆரம்பிக்கலாம்',
+    'hi-IN': 'नई बातचीत शुरू करें',
+    'en-IN': 'Start a new one',
+  },
+  error_hate: {
+    'ta-IN': 'இது போகல. யாரையோ தாக்குற மாதிரியோ மிரட்டுற மாதிரியோ இருக்கு. மறுபடி நடந்தா பேச்சு முடிஞ்சிடும்.',
+    'hi-IN': 'यह नहीं भेजा गया। इसमें किसी पर हमला या धमकी लगती है। दोबारा हुआ तो बातचीत ख़त्म हो जाएगी।',
+    'en-IN': 'This wasn’t sent. It seems to attack or threaten someone. If it happens again, the talk ends.',
+  },
+  error_their_turn: {
+    'ta-IN': 'அவங்க முதல்ல ஆரம்பிச்சுட்டாங்க. அவங்க முடிச்சதும் அனுப்புங்க.',
+    'hi-IN': 'उन्होंने पहले शुरू कर दिया। उनके बाद भेजिए।',
+    'en-IN': 'They started first. Please send yours when they’ve finished.',
+  },
+  error_not_available: {
+    'ta-IN': 'அவங்க இப்போ பேச முடியல.',
+    'hi-IN': 'वे अभी बात नहीं कर पा रहे।',
+    'en-IN': 'They can’t talk right now.',
+  },
+  error_over: {
+    'ta-IN': 'இந்த பேச்சு முடிஞ்சிடுச்சு.',
+    'hi-IN': 'यह बातचीत ख़त्म हो चुकी है।',
+    'en-IN': 'This talk has ended.',
+  },
 };
 
 export function t(key, language, blanks = {}) {

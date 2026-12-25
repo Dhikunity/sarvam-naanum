@@ -47,3 +47,6 @@ fieldset { display: grid; gap: .8rem; border: 1.5px solid var(--line); border-ra
 .caption textarea { font-weight: 400; }
 .caption.unsaved textarea { border-color: var(--me); border-width: 2.5px; }
 .steps { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-top: 1rem; }
+#talks { display: grid; gap: .6rem; }
+#talk-list { margin: .8rem 0 0; padding: 0; list-style: none; display: grid; gap: .5rem; }
+.reported { padding: .5rem .8rem; border: 1.5px solid var(--alert); border-radius: .5rem; font-weight: 600; }

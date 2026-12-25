@@ -81,9 +81,10 @@ class Budget:
         limit = self._settings.invited_limit_paise
         return self._take(_INVITED, "", paise, now, own=limit, network_limit=limit, total=None)
 
-    def allow_live(self, paise: float, now: datetime) -> bool:
+    def allow_live(self, talk: str, paise: float, now: datetime) -> bool:
+        """One talk may use at most 40% of the day's allowance, so it can't stop everyone else's."""
         limit = self._settings.live_limit_paise
-        return self._take(_LIVE, "", paise, now, own=limit, network_limit=limit, total=None)
+        return self._take(_LIVE, talk, paise, now, own=limit, network_limit=limit * 0.4, total=None)
 
     def _take(self, account: str, network: str, paise: float, now: datetime, *,
               own: float, network_limit: float, total: float | None) -> bool:

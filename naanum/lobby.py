@@ -242,17 +242,21 @@ class Lobby:
         """Raises Refused for anyone who isn't in a talk that is still going."""
         self._seat(seat)
 
-    def is_sample(self, seat: str) -> bool:
-        return self._seat(seat)[0].both
+    def whose_money(self, seat: str) -> str | None:
+        """The talk's id when it was opened with a room code, or None when one visitor is trying both sides."""
+        talk, _ = self._seat(seat)
+        return None if talk.both else talk.id
 
-    async def speak(self, seat: str, *, wav: bytes = b"", typed: str = "") -> dict:
+    async def speak(self, seat: str, *, wav: bytes = b"", typed: str = "", pay: Callable[[], None] = lambda: None) -> dict:
+        """`pay` is called once the turn is really theirs, and may raise to refuse it."""
         talk, role = self._seat(seat)
         if not talk.room.take_turn(role, self.clock()):
             return {"result": "busy" if talk.room.turn == role else "their_turn"}
         talk.room.start_check(role)
-        talk.returned.pop(role, None)
-        self._update(talk)
         try:
+            pay()
+            talk.returned.pop(role, None)
+            self._update(talk)
             checked = await check_turn(self._client, wav=wav, typed=typed, source=talk.people[role].language, settings=self._settings)
             if talk.room.ended:
                 return {"result": "ended"}
@@ -292,6 +296,7 @@ class Lobby:
         if isinstance(said, Stopped):
             return self._stop(talk, role, said)
         talk.count += 1
+        talk.people[role].typing_until = 0
         talk.turns.append(_Turn(talk.count, role, said))
         return {"result": "delivered"}
 
@@ -310,19 +315,15 @@ class Lobby:
             raise Refused("changed")
         return turn.said.audio
 
-    def voice_length(self, seat: str, turn_id: int) -> int:
-        """How many characters still have to be read aloud: 0 once it has been made."""
-        turn = self._turn(seat, turn_id)
-        return 0 if turn.voice else len(turn.said.caption)
-
-    async def voice(self, seat: str, turn_id: int) -> bytes:
-        """The translation, read by a computer voice. Made only when the listener asks for it."""
+    async def voice(self, seat: str, turn_id: int, *, pay: Callable[[int], None] = lambda letters: None) -> bytes:
+        """The translation, read by a computer voice. Made, and paid for, only when the listener asks for it."""
         talk, role = self._seat(seat)
         turn = self._turn(seat, turn_id)
         if turn.role == role:
             raise Refused("changed")
         async with turn.making:
             if turn.voice is None:
+                pay(len(turn.said.caption))
                 try:
                     turn.voice = await self._client.speak(turn.said.caption.replace("▇", ""), talk.people[role].language)
                 except SarvamError:

@@ -18,8 +18,8 @@ test('every text exists in all three languages, with the same blanks', () => {
 
 test('every text the pages ask for exists', () => {
   const used = [
-    ...['index.html', 'teller.html'].flatMap((page) => [...read(page).matchAll(/data-t(?:-label)?="(\w+)"/g)]),
-    ...['app.js', 'page.js', 'teller.js'].flatMap((code) => [...read(code).matchAll(/\bsay\('(\w+)'/g)]),
+    ...['index.html', 'teller.html', 'live.html', 'both.html'].flatMap((page) => [...read(page).matchAll(/data-t(?:-label)?="(\w+)"/g)]),
+    ...['app.js', 'page.js', 'teller.js', 'live.js', 'both.js'].flatMap((code) => [...read(code).matchAll(/\bsay\('(\w+)'/g)]),
     ...read('teller.js').matchAll(/\bwork\('(\w+)'/g),
   ].map((found) => found[1]);
   assert.ok(used.length > 20);

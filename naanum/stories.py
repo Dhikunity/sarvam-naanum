@@ -252,7 +252,7 @@ class StoryStore:
 
     def record_talk(self, room: str, started: str, ended: str, reason: str) -> None:
         with self._conn:
-            self._conn.execute("INSERT INTO talk VALUES (?, ?, ?, ?, NULL, NULL)", (room, started, ended, reason))
+            self._conn.execute("INSERT INTO talk (room, started, ended, reason) VALUES (?, ?, ?, ?)", (room, started, ended, reason))
 
     def report_talk(self, room: str, who: Literal["seeker", "teller"], reason: str) -> None:
         """Each person has their own place, so one report never hides the other."""
