@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Naanum</title>
+<meta name="description" content="Say what you are going through. Hear someone who has been through it too.">
+<meta name="theme-color" content="#1d2857">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+<script type="module" src="/static/app.js"></script>
+</head>
+<body data-sky="night">
+
+<header class="bar">
+  <button class="brand" id="to-start" lang="ta" data-t-label="to_start">நானும்</button>
+  <select id="language" data-t-label="language_label">
+    <option value="ta-IN" lang="ta">தமிழ்</option>
+    <option value="hi-IN" lang="hi">हिन्दी</option>
+    <option value="en-IN" lang="en">English</option>
+  </select>
+  <button class="quiet" id="get-help" data-t="help"></button>
+</header>
+
+<main>
+  <noscript><p class="note">Naanum needs JavaScript. If you need someone now, call <a href="tel:14416">14416</a>.</p></noscript>
+
+  <section data-screen="home" data-sky="night" hidden>
+    <h1 tabindex="-1" data-t="ask"></h1>
+    <p class="lead" data-t="tagline"></p>
+    <div class="speaker" id="home-speaker"></div>
+    <div class="chips">
+      <button class="chip" data-theme="exam" data-t="exam"></button>
+      <button class="chip" data-theme="job" data-t="job"></button>
+      <button class="chip" data-theme="money" data-t="money"></button>
+    </div>
+  </section>
+
+  <section data-screen="said" data-sky="night" hidden>
+    <h1 class="small" tabindex="-1" data-t="you_said"></h1>
+    <p class="words" id="said-words"></p>
+    <textarea id="said-edit" rows="4" maxlength="500" data-t-label="you_said" hidden></textarea>
+    <div class="actions">
+      <button class="main" id="said-yes" data-t="yes_thats_it"></button>
+      <button class="plain" id="said-again" data-t="say_again"></button>
+      <button class="link" id="said-change" data-t="edit"></button>
+    </div>
+  </section>
+
+  <section data-screen="story" data-sky="small-hours" hidden>
+    <h1 tabindex="-1" id="story-title"></h1>
+    <p class="note" id="story-speaks"></p>
+    <p class="tag" id="story-sample" data-t="sample" hidden></p>
+    <p class="question" id="story-question" hidden></p>
+
+    <div id="unanswered" hidden>
+      <h2 id="unanswered-title"></h2>
+      <p data-t="unanswered_more"></p>
+    </div>
+
+    <div id="clip">
+      <div class="player">
+        <button class="play" id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-shape"/></svg><span id="play-text"></span></button>
+        <svg class="wave" id="wave" viewBox="0 0 264 52" preserveAspectRatio="none" aria-hidden="true"></svg>
+      </div>
+      <p class="note" id="voice-note" hidden></p>
+      <p class="words" id="caption"></p>
+      <p class="note" id="caption-notes"></p>
+      <button class="link" id="show-original" aria-expanded="false" aria-controls="original" hidden></button>
+      <p class="original" id="original" hidden></p>
+      <div class="feeling" id="feeling" hidden>
+        <p id="feeling-text" data-t="feeling_question"></p>
+        <div class="row" id="feeling-answers">
+          <button class="chip" data-feeling="yes" data-t="feeling_yes"></button>
+          <button class="chip" data-feeling="little" data-t="feeling_little"></button>
+          <button class="chip" data-feeling="no" data-t="feeling_no"></button>
+        </div>
+      </div>
+    </div>
+
+    <p class="note" data-t="not_advice"></p>
+    <button class="link" id="story-help" data-t="help" hidden></button>
+
+    <div class="asking">
+      <h2 id="ask-title"></h2>
+      <div class="speaker" id="ask-speaker"></div>
+    </div>
+    <div class="actions">
+      <button class="plain" id="back-to-story" hidden></button>
+      <button class="plain" id="someone-else" data-t="someone_else" hidden></button>
+    </div>
+  </section>
+
+  <section data-screen="none" data-sky="small-hours" hidden>
+    <h1 tabindex="-1" data-t="none_title"></h1>
+    <div class="actions">
+      <button class="main" id="none-again" data-t="none_again"></button>
+    </div>
+    <div id="closest" hidden>
+      <p data-t="none_closest"></p>
+      <div class="actions"><button class="plain" id="closest-hear"></button></div>
+    </div>
+  </section>
+
+  <section data-screen="help" data-sky="morning" hidden>
+    <h1 tabindex="-1" data-t="help_title"></h1>
+    <div class="actions">
+      <a class="main call" href="tel:14416" data-t="help_call">Call Tele MANAS 14416</a>
+      <p class="note" data-t="help_free"></p>
+      <a class="plain" href="tel:112" data-t="help_danger">If someone is in danger right now, call 112</a>
+    </div>
+    <p data-t="help_trust"></p>
+    <div class="actions">
+      <button class="link" id="im-safe" data-t="im_safe" hidden></button>
+      <button class="link" id="help-back" data-t="go_back"></button>
+    </div>
+  </section>
+
+  <div class="notices">
+    <p id="busy" class="busy" role="status"></p>
+    <div role="alert">
+      <div id="problem" class="problem" hidden>
+        <p id="problem-text"></p>
+        <button class="link" id="problem-help" data-t="help"></button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<template id="speaker">
+  <div class="voice">
+    <button class="mic"><span class="mic-text"></span><span class="mic-left" aria-hidden="true"></span></button>
+    <p class="note mic-hint"></p>
+  </div>
+  <form class="typing" hidden>
+    <textarea rows="3" maxlength="500" enterkeyhint="send"></textarea>
+    <button class="main" data-t="continue"></button>
+  </form>
+  <button class="link swap"></button>
+</template>
+
+<audio id="audio" preload="metadata"></audio>
+</body>
+</html>

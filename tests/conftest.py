@@ -1,6 +1,12 @@
 import pytest
+from fastapi.testclient import TestClient
 
+from naanum.config import Settings
+from naanum.db import connect
 from naanum.sarvam import SarvamError, Transcript
+from naanum.stories import StoryStore
+from naanum.web.app import create_app
+from tests.helpers import add
 
 
 class FakeSarvam:
@@ -52,3 +58,29 @@ class FakeSarvam:
 @pytest.fixture
 def fake():
     return FakeSarvam()
+
+
+@pytest.fixture
+def settings(tmp_path):
+    return Settings(data_dir=tmp_path / "data")
+
+
+@pytest.fixture
+def conn(settings):
+    return connect(settings.data_dir)
+
+
+@pytest.fixture
+def store(conn, settings):
+    return StoryStore(conn, settings.data_dir)
+
+
+@pytest.fixture
+def api(settings, fake, conn):
+    with TestClient(create_app(settings, fake, conn), base_url="https://testserver") as client:
+        yield client
+
+
+@pytest.fixture
+def story(store):
+    return add(store)

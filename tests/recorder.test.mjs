@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { createRecorder } from '../naanum/static/recorder.js';
+
+const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
+
+function setup(t, { answer, supported = ['audio/webm;codecs=opus'] } = {}) {
+  t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
+  const seen = { done: [], errors: [], states: [], stopped: 0, asked: 0, type: null };
+  const stream = { getTracks: () => [{ stop: () => { seen.stopped += 1; } }] };
+  class FakeMediaRecorder extends EventTarget {
+    static isTypeSupported(type) { return supported.includes(type); }
+    constructor(_, options) { super(); this.state = 'inactive'; this.mimeType = options.mimeType ?? ''; seen.type = options.mimeType; }
+    start() { this.state = 'recording'; }
+    stop() {
+      this.state = 'inactive';
+      this.dispatchEvent(Object.assign(new Event('dataavailable'), { data: new Blob(['sound']) }));
+      this.dispatchEvent(new Event('stop'));
+    }
+  }
+  const devices = { getUserMedia: () => { seen.asked += 1; return answer ? answer(stream) : Promise.resolve(stream); } };
+  const button = new EventTarget();
+  const recorder = createRecorder({
+    button, maxSeconds: 28, devices, MediaRecorder: FakeMediaRecorder,
+    onDone: (blob) => seen.done.push(blob), onError: (code) => seen.errors.push(code), onState: (state) => seen.states.push(state),
+  });
+  const send = (type, extra = {}) => button.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { button: 0, ...extra }));
+  return { seen, recorder, stream, send, wait: (ms) => t.mock.timers.tick(ms) };
+}
+
+test('holding records and letting go finishes', async (t) => {
+  const { seen, send, wait } = setup(t);
+  send('pointerdown'); await settle(); wait(2000); send('pointerup');
+  assert.equal(seen.done.length, 1);
+  assert.equal(seen.stopped, 1, 'the microphone is switched off');
+  assert.equal(seen.states.at(-1).phase, 'idle');
+});
+
+test('a quick tap keeps recording until the next tap', async (t) => {
+  const { seen, send, wait } = setup(t);
+  send('pointerdown'); await settle(); wait(100); send('pointerup'); send('click', { detail: 1 }); wait(3000);
+  assert.equal(seen.done.length, 0);
+  assert.equal(seen.states.at(-1).mode, 'tap');
+  send('pointerdown'); send('pointerup'); send('click', { detail: 1 });
+  assert.equal(seen.done.length, 1);
+  assert.equal(seen.asked, 1, 'the second tap must not start again');
+});
+
+test('it stops by itself at 28 seconds and counts down', async (t) => {
+  const { seen, send, wait } = setup(t);
+  send('pointerdown'); await settle();
+  assert.equal(seen.states.at(-1).left, 28);
+  wait(18000);
+  assert.equal(seen.states.at(-1).left, 10);
+  wait(10000);
+  assert.equal(seen.done.length, 1);
+  send('pointerup');
+  assert.equal(seen.done.length, 1);
+});
+
+for (const key of [' ', 'Enter']) {
+  test(`the ${key === ' ' ? 'Space' : key} key works like holding, even when it repeats`, async (t) => {
+    const { seen, send, wait } = setup(t);
+    send('keydown', { key }); await settle(); wait(500); send('keydown', { key, repeat: true }); wait(1000); send('keyup', { key });
+    assert.equal(seen.done.length, 1);
+    assert.equal(seen.asked, 1);
+  });
+}
+
+test('a click from a screen reader starts and stops', async (t) => {
+  const { seen, send, wait } = setup(t);
+  send('click', { detail: 0 }); await settle(); wait(2000);
+  assert.equal(seen.states.at(-1).phase, 'recording');
+  send('click', { detail: 0 });
+  assert.equal(seen.done.length, 1);
+});
+
+test('letting go to answer the permission question never records by surprise', async (t) => {
+  let allow;
+  const { seen, send, wait, stream } = setup(t, { answer: () => new Promise((done) => { allow = done; }) });
+  send('pointerdown'); wait(2000); send('pointercancel');
+  allow(stream); await settle(); wait(3000);
+  assert.deepEqual([seen.done.length, seen.stopped, seen.errors], [0, 1, ['mic_ready']]);
+  assert.equal(seen.states.at(-1).phase, 'idle');
+});
+
+test('a blocked or missing microphone is explained', async (t) => {
+  for (const [name, code] of [['NotAllowedError', 'mic_blocked'], ['NotFoundError', 'mic_missing']]) {
+    await t.test(name, async (t) => {
+      const { seen, send } = setup(t, { answer: () => Promise.reject(Object.assign(new Error(), { name })) });
+      send('pointerdown'); await settle();
+      assert.deepEqual(seen.errors, [code]);
+      assert.equal(seen.states.at(-1).phase, 'idle');
+    });
+  }
+});
+
+test('leaving the screen throws the recording away', async (t) => {
+  const { seen, send, wait, recorder } = setup(t);
+  send('pointerdown'); await settle(); wait(1000); recorder.cancel();
+  assert.deepEqual([seen.done.length, seen.stopped], [0, 1]);
+});
+
+test('iPhones, which cannot record WebM, use MP4', async (t) => {
+  const { seen, send } = setup(t, { supported: ['audio/mp4'] });
+  send('pointerdown'); await settle();
+  assert.equal(seen.type, 'audio/mp4');
+});

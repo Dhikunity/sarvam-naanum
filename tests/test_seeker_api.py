@@ -5,9 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from naanum.config import Settings
-from naanum.db import connect
-from naanum.stories import Caption, StoryStore
 from naanum.web.app import create_app
+from tests.helpers import add
 
 SHARE = {"text": "I failed my exam", "language": "en-IN"}
 
@@ -18,44 +17,6 @@ def wav(length=2.0):
         w.setnchannels(1), w.setsampwidth(2), w.setframerate(16000)
         w.writeframes(b"\x01\x00" * int(16000 * length))
     return out.getvalue()
-
-
-@pytest.fixture
-def settings(tmp_path):
-    return Settings(data_dir=tmp_path / "data")
-
-
-@pytest.fixture
-def conn(settings):
-    return connect(settings.data_dir)
-
-
-@pytest.fixture
-def store(conn, settings):
-    return StoryStore(conn, settings.data_dir)
-
-
-@pytest.fixture
-def api(settings, fake, conn):
-    with TestClient(create_app(settings, fake, conn), base_url="https://testserver") as client:
-        yield client
-
-
-def add(store, *, published=True, **changes):
-    fields = dict(nickname="Kavin", language="hi-IN", theme="exam", title_en="Failed", summary_en="Hid it", consent_at="2026-12-26")
-    s = store.add_story(**(fields | changes))
-    captions = {"hi-IN": Caption("उस ▇▇▇ ने", False, True), "en-IN": Caption("That man", True, False), "ta-IN": Caption("அந்த ஆள்", True, True)}
-    store.add_clip(s.id, 1, b"sound-1", "rude original words", "gist", captions)
-    store.add_clip(s.id, 2, b"sound-2", "rude original words", "gist", captions)
-    if published:
-        store.teller_approves(s.id, revision=store.get(s.id).revision)
-        store.publish(s.id, revision=store.get(s.id).revision)
-    return s
-
-
-@pytest.fixture
-def story(store):
-    return add(store)
 
 
 def hear(api, audio=None):

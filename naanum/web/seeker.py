@@ -2,6 +2,7 @@
 
 import asyncio
 from datetime import datetime, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Request, Response, UploadFile
 from fastapi.responses import FileResponse
@@ -96,13 +97,25 @@ async def ask(request: Request, story_id: int, message: Message):
     return {"result": "clip", "clip": _clip_view(current, clip, message.language)}
 
 
+@router.get("/themes/{theme}")
+async def theme(request: Request, theme: Literal["exam", "job", "money"], lang: str):
+    """The example prompts on the first screen. They cost nothing, and real people come before samples."""
+    found = sorted((s for s in request.app.state.stories.published() if s.theme == theme), key=lambda s: s.is_sample)
+    if not found:
+        return {"result": "none"}
+    return {"result": "story", "story": _story_view(request, found[0], lang), "others": [s.id for s in found[1:]]}
+
+
+@router.get("/clips/{clip_id}")
+async def clip(request: Request, clip_id: int, lang: str):
+    story, found = _published_clip(request, clip_id)
+    return _clip_view(story, found, lang)
+
+
 @router.get("/clips/{clip_id}/audio")
 async def clip_audio(request: Request, clip_id: int):
-    clip = request.app.state.stories.clip(clip_id)
-    if clip is None:
-        raise ApiError("gone")
-    _published(request, clip.story_id)
-    return FileResponse(clip.audio, media_type="audio/mpeg", headers={"Cache-Control": "private, no-store"})
+    _, found = _published_clip(request, clip_id)
+    return FileResponse(found.audio, media_type="audio/mpeg", headers={"Cache-Control": "private, no-store"})
 
 
 @router.post("/stories/{story_id}/reached", status_code=204)
@@ -158,6 +171,13 @@ def _published(request: Request, story_id: int) -> Story:
     if found is None or found.status != "published":
         raise ApiError("gone")
     return found
+
+
+def _published_clip(request: Request, clip_id: int) -> tuple[Story, Clip]:
+    found = request.app.state.stories.clip(clip_id)
+    if found is None:
+        raise ApiError("gone")
+    return _published(request, found.story_id), found
 
 
 def _story_view(request: Request, story: Story, language: str) -> dict:

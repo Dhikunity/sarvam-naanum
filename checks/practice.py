@@ -1,0 +1,84 @@
+"""Opens Naanum on this Mac without a Sarvam key, to try the pages. Costs nothing and saves nothing.
+
+Run: uv run python -m checks.practice, then open http://localhost:8770
+
+Everything Sarvam would do is a simple stand-in. It cannot understand a voice, so speaking always gives
+the next sentence of the demo story. Typed words are matched by a short list of keywords. It says nothing
+about how well the real thing works.
+"""
+
+import asyncio
+import subprocess
+import tempfile
+from itertools import cycle
+from pathlib import Path
+
+import uvicorn
+from fastapi.responses import HTMLResponse
+
+from naanum.config import Settings
+from naanum.db import connect
+from naanum.publishing import load_samples
+from naanum.sarvam import Transcript
+from naanum.web.app import STATIC, create_app
+
+PORT = 8770
+NOTICE = ("Practice mode. Your voice is recorded but not understood: "
+          "speaking always gives the next line of the demo. Type to try your own words.")
+
+SPOKEN = cycle(["எக்ஸாம்ல ஃபெயில் ஆயிட்டேன். வீட்ல சொல்ல முடியல.", "வீட்ல யார்கிட்ட முதல்ல சொன்னீங்க?", "அவங்க கோவப்பட்டாங்களா?"])
+TOPICS = [
+    ("exam", "fail", "எக்ஸாம்", "ஃபெயில்", "பரீட்சை", "परीक्षा", "फेल"),
+    ("job", "work", "வேலை", "नौकरी"),
+    ("money", "savings", "பணம்", "பணத்த", "पैसे", "पैसा"),
+    ("told my", "you tell", "சொன்னீங்க", "बताया"),
+    ("helped", "உதவி", "मदद"),
+]
+VOICES = {"ta-IN": "Vani", "hi-IN": "Lekha", "en-IN": "Rishi"}
+
+
+class StandIn:
+    async def transcribe(self, wav, *, words=False):
+        await asyncio.sleep(0.8)
+        return Transcript(next(SPOKEN), "ta-IN")
+
+    async def translate(self, text, source, target):
+        return text
+
+    async def yes_probability(self, state, instructions):
+        return 0.0
+
+    async def choose(self, state, instructions, options):
+        await asyncio.sleep(0.8)
+
+        def topics(text):
+            return {i for i, words in enumerate(TOPICS) if any(word in text.lower() for word in words)}
+
+        asked = topics(state)
+        return {name: 0.5 if name == "none" else float(len(asked & topics(about))) for name, about in options.items()}
+
+    async def speak(self, text, language):
+        with tempfile.TemporaryDirectory() as folder:
+            spoken, mp3 = Path(folder, "a.aiff"), Path(folder, "a.mp3")
+            subprocess.run(["say", "-v", VOICES[language], "-o", spoken, text], check=True)
+            subprocess.run(["ffmpeg", "-v", "error", "-i", spoken, mp3], check=True)
+            return mp3.read_bytes()
+
+
+def main():
+    with tempfile.TemporaryDirectory() as folder:
+        settings = Settings(data_dir=Path(folder), proxy_hops=0)
+        app = create_app(settings, StandIn(), connect(settings.data_dir))
+        asyncio.run(load_samples(StandIn(), app.state.stories, Path("samples/stories.json")))
+        page = (STATIC / "index.html").read_text().replace("<header", f'<p class="practice">{NOTICE}</p>\n<header', 1)
+
+        async def home():
+            return HTMLResponse(page)
+
+        app.add_api_route("/", home)
+        app.router.routes.insert(0, app.router.routes.pop())  # before the real home page
+        uvicorn.run(app, host="127.0.0.1", port=PORT, proxy_headers=False, access_log=False)
+
+
+if __name__ == "__main__":
+    main()

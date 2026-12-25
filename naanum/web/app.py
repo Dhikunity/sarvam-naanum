@@ -8,10 +8,12 @@ import re
 import secrets
 import sqlite3
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from naanum.budget import Budget, network_of
 from naanum.config import Settings
@@ -24,6 +26,15 @@ from naanum.web.limits import BodyLimit, visitor_address
 
 BROWSER_COOKIE = "naanum_browser"
 MAX_BODY_BYTES = 5_000_000
+STATIC = Path(__file__).parent.parent / "static"
+
+# Pages load nothing from other companies, so nobody else learns that someone opened Naanum.
+_HEADERS = {
+    "Content-Security-Policy": "default-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'self'; object-src 'none'",
+    "Permissions-Policy": "microphone=(self), camera=(), geolocation=()",
+    "Referrer-Policy": "no-referrer",
+    "X-Content-Type-Options": "nosniff",
+}
 
 
 def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> FastAPI:
@@ -33,6 +44,11 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
     app.state.stories = StoryStore(conn, settings.data_dir)
     app.state.budget = Budget(conn, settings)
     app.include_router(seeker.router)
+    app.mount("/static", StaticFiles(directory=STATIC), name="static")
+
+    @app.get("/")
+    async def home():
+        return FileResponse(STATIC / "index.html")
 
     @app.exception_handler(ApiError)
     async def plain_error(_: Request, error: ApiError):
@@ -52,6 +68,8 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
         forwarded = request.headers.getlist("x-forwarded-for")
         request.state.network = network_of(visitor_address(connected, forwarded, settings.proxy_hops or 0))
         reply = await call_next(request)
+        reply.headers.update(_HEADERS)
+        reply.headers.setdefault("Cache-Control", "no-cache")
         if not known:
             reply.set_cookie(BROWSER_COOKIE, request.state.browser_id, max_age=60 * 60 * 24 * 90,
                              httponly=True, secure=True, samesite="lax")

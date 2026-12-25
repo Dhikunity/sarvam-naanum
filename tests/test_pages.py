@@ -1,0 +1,44 @@
+import re
+from pathlib import Path
+
+from tests.helpers import add
+
+
+def test_home_page_and_everything_it_loads(api):
+    page = api.get("/")
+    assert page.status_code == 200 and "text/html" in page.headers["content-type"]
+    links = re.findall(r'(?:src|href)="(/static/[^"]+)"', page.text)
+    assert links and all(api.get(link).status_code == 200 for link in links)
+
+
+def test_pages_load_nothing_from_other_companies(api):
+    page = api.get("/")
+    assert "default-src 'self'" in page.headers["content-security-policy"]
+    assert page.headers["referrer-policy"] == "no-referrer"
+    static = Path("naanum/static")
+    assert not [f.name for f in static.iterdir() if re.search(r"https?://(?!www\.w3\.org)", f.read_text())]
+
+
+def test_help_is_in_the_page_without_any_script(api):
+    assert 'href="tel:14416"' in api.get("/").text
+
+
+def test_example_prompt_is_free_and_puts_real_people_first(api, fake, store):
+    sample = add(store, is_sample=True, consent_at=None)
+    real = add(store)
+    add(store, theme="job")
+    body = api.get("/api/themes/exam?lang=ta-IN").json()
+    assert (body["result"], body["story"]["id"], body["others"]) == ("story", real.id, [sample.id])
+    assert body["story"]["clip"]["caption"]["text"] == "அந்த ஆள்" and fake.calls == []
+
+
+def test_example_prompt_without_a_story(api, story):
+    assert api.get("/api/themes/money?lang=ta-IN").json() == {"result": "none"}
+    assert api.get("/api/themes/secret?lang=ta-IN").status_code == 422
+
+
+def test_captions_can_be_read_in_another_language(api, store, story):
+    clip = store.clips(story.id)[1]
+    assert api.get(f"/api/clips/{clip.id}?lang=en-IN").json()["caption"]["text"] == "That man"
+    store.remove(story.id)
+    assert api.get(f"/api/clips/{clip.id}?lang=en-IN").json()["code"] == "gone"

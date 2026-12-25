@@ -1,0 +1,48 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from naanum.config import LANGUAGES
+from naanum.db import connect
+from naanum.publishing import load_samples
+from naanum.sarvam import SarvamError
+from naanum.stories import StoryStore
+
+SAMPLES = Path("samples/stories.json")
+
+
+@pytest.fixture
+def store(tmp_path):
+    return StoryStore(connect(tmp_path), tmp_path)
+
+
+async def test_samples_are_published_and_always_labelled(fake, store):
+    count = await load_samples(fake, store, SAMPLES)
+    stories = store.published()
+    assert count == len(stories) >= 4 and {s.theme for s in stories} == {"exam", "job", "money"}
+    assert all(s.is_sample and s.computer_voice and s.consent_at is None for s in stories)
+    for clip in (clip for s in stories for clip in store.clips(s.id)):
+        assert set(clip.captions) == set(LANGUAGES)
+    assert set(fake.called()) == {"speak"}
+
+
+async def test_loading_twice_adds_nothing_and_costs_nothing(fake, store):
+    await load_samples(fake, store, SAMPLES)
+    before = len(fake.calls)
+    assert await load_samples(fake, store, SAMPLES) == 0 and len(fake.calls) == before
+
+
+async def test_a_half_loaded_sample_is_never_left_behind(fake, store):
+    fake.fail_on = {"speak"}
+    with pytest.raises(SarvamError):
+        await load_samples(fake, store, SAMPLES)
+    fake.fail_on = set()
+    assert await load_samples(fake, store, SAMPLES) == len(store.published()) >= 4
+
+
+def test_samples_do_not_borrow_the_storyboard_people_and_stay_short():
+    for sample in json.loads(SAMPLES.read_text()):
+        assert sample["nickname"] not in ("Raahi", "Kadal")
+        for clip in sample["clips"]:
+            assert all(len(text.split()) <= 60 for text in clip["words"].values())
