@@ -1,9 +1,12 @@
-"""Turns whatever a phone records into plain 16 kHz mono sound."""
+"""Turns whatever a phone records into plain 16 kHz mono sound, and beeps words out of it."""
 
 import io
+import math
 import subprocess
+import sys
 import tempfile
 import wave
+from array import array
 from pathlib import Path
 
 from naanum.config import MAX_SECONDS
@@ -37,6 +40,28 @@ def to_mp3(wav: bytes) -> bytes:
     done = subprocess.run(["ffmpeg", "-v", "error", "-f", "wav", "-i", "pipe:0", "-b:a", "48k", "-f", "mp3", "pipe:1"],
                           input=wav, check=True, capture_output=True, timeout=15)
     return done.stdout
+
+
+def beep(wav: bytes, spans: list[tuple[float, float]]) -> bytes:
+    """A copy with a tone in place of the sound in each span. Everything else stays exactly the same."""
+    with wave.open(io.BytesIO(wav)) as sound:
+        shape, rate = sound.getparams(), sound.getframerate()
+        samples = array("h", sound.readframes(sound.getnframes()))
+    if sys.byteorder == "big":
+        samples.byteswap()
+    fade = rate // 200  # 5 ms, so the tone doesn't click
+    for start, end in spans:
+        first, last = max(0, round(start * rate)), min(len(samples), round(end * rate))
+        for i in range(first, last):
+            loudness = 6000 * min(1, (i - first) / fade, (last - 1 - i) / fade)
+            samples[i] = round(loudness * math.sin(2 * math.pi * 1000 * (i - first) / rate))
+    if sys.byteorder == "big":
+        samples.byteswap()
+    out = io.BytesIO()
+    with wave.open(out, "wb") as sound:
+        sound.setparams(shape)
+        sound.writeframes(samples.tobytes())
+    return out.getvalue()
 
 
 def seconds(wav: bytes) -> float:

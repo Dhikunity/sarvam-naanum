@@ -9,6 +9,7 @@ import re
 import secrets
 import sqlite3
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, Request
@@ -82,6 +83,13 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
     return app
 
 
+async def clear_old_recordings(stories: StoryStore) -> None:
+    """Nobody's unfinished recording is kept for more than about a day."""
+    while True:
+        stories.clear_waiting(datetime.now(timezone.utc))
+        await asyncio.sleep(60 * 60)
+
+
 def production() -> FastAPI:
     settings = Settings.from_env()
     if settings.proxy_hops is None:
@@ -93,7 +101,9 @@ def production() -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_: FastAPI):
+        cleaning = asyncio.create_task(clear_old_recordings(app.state.stories))
         yield
+        cleaning.cancel()
         await client.close()
 
     app.router.lifespan_context = lifespan

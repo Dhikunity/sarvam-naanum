@@ -1,22 +1,11 @@
-import io
-import wave
-
 import pytest
 from fastapi.testclient import TestClient
 
 from naanum.config import Settings
 from naanum.web.app import create_app
-from tests.helpers import add
+from tests.helpers import add, wav
 
 SHARE = {"text": "I failed my exam", "language": "en-IN"}
-
-
-def wav(length=2.0):
-    out = io.BytesIO()
-    with wave.open(out, "wb") as w:
-        w.setnchannels(1), w.setsampwidth(2), w.setframerate(16000)
-        w.writeframes(b"\x01\x00" * int(16000 * length))
-    return out.getvalue()
 
 
 def hear(api, audio=None):
@@ -227,3 +216,9 @@ def test_made_up_addresses_do_not_give_more_money(settings, fake, conn, story):
             api.cookies.clear()
             codes.append(api.post("/api/share", json=SHARE, headers={"x-forwarded-for": f"{fake_ip}, 203.0.113.7"}).status_code)
     assert codes == [200, 429]
+
+
+def test_a_beeped_clip_says_so(api, store, story):
+    assert api.get(f"/api/clips/{store.clips(story.id)[0].id}?lang=en-IN").json()["beeped"] is True
+    plain = add(store, transcript="nothing beeped")
+    assert api.get(f"/api/clips/{store.clips(plain.id)[0].id}?lang=en-IN").json()["beeped"] is False

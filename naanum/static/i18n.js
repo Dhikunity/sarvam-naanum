@@ -214,6 +214,11 @@ export const STRINGS = {
     'hi-IN': 'कुछ शब्द नरम किए गए हैं',
     'en-IN': 'Some words were made gentler',
   },
+  beeped: {
+    'ta-IN': 'சில வார்த்தைகள் பீப் பண்ணப்பட்டிருக்கு',
+    'hi-IN': 'कुछ शब्दों पर बीप लगाई गई है',
+    'en-IN': 'Some words were beeped',
+  },
   not_advice: {
     'ta-IN': 'இது ஒருத்தரோட அனுபவம், அறிவுரை இல்ல.',
     'hi-IN': 'यह एक इंसान का अनुभव है, सलाह नहीं।',

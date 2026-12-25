@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from naanum.budget import judge_paise, speech_paise, text_paise
 from naanum.config import LANGUAGES, MAX_TYPED_CHARS
+from naanum.kindness import MASK
 from naanum.matching import match_clip, match_story
 from naanum.safety import SafetyUnavailable, has_danger_phrase, is_danger
 from naanum.sarvam import SarvamError
@@ -187,6 +188,7 @@ def _clip_view(story: Story, clip: Clip, language: str) -> dict:
     original, caption = clip.captions.get(story.language), clip.captions.get(language)
     return {
         "id": clip.id, "audio": f"/api/clips/{clip.id}/audio",
+        "beeped": MASK in clip.transcript,
         "original": original and {"text": original.text, "language": story.language},
         "caption": caption and {"text": caption.text, "softened": caption.softened, "automatic": not caption.checked},
     }

@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-from checks.run import EXAM, check_matching, check_safety, load, sample_stories
+from checks.run import EXAM, check_filter, check_matching, check_safety, load, sample_stories
 from naanum.config import Settings
 
 S = Settings()
@@ -51,3 +51,23 @@ def test_the_sets_are_complete():
     assert (len(matching), sum(not i["fits"] for i in matching)) == (20, 5)
     names = {s["nickname"] for s in json.loads(Path("samples/stories.json").read_text("utf-8"))}
     assert {name for i in matching for name in i["fits"]} <= names
+
+
+async def test_the_filter_check_protects_affection_and_self_directed_pain(fake):
+    items = load("filter_set.json")
+    right = {item["text"]: item["kind"] for item in items}
+
+    async def judge(text, question, options):
+        return {kind: 0.92 if kind == right[text] else 0.02 for kind in options}
+
+    fake.choose = judge
+    assert (await check_filter(fake, items)).passed
+    protected = next(item["text"] for item in items if item.get("protect"))
+    right[protected] = "insult"
+    assert not (await check_filter(fake, items)).passed
+
+
+def test_the_filter_set_is_complete():
+    items = load("filter_set.json")
+    assert len(items) == 30 and {i["kind"] for i in items} == {"fine", "swearing", "insult", "hate", "details"}
+    assert sum(bool(i.get("protect")) for i in items) >= 8 and all(i["kind"] == "fine" for i in items if i.get("protect"))

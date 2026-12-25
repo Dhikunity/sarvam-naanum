@@ -1,21 +1,25 @@
+from datetime import datetime, timedelta, timezone
+
 import pytest
 from fastapi.testclient import TestClient
 
 from naanum.config import Settings
+from naanum.sarvam import Word
 from naanum.stories import Caption
 from naanum.web.app import create_app
-from tests.helpers import add
-from tests.test_seeker_api import wav
+from tests.helpers import add, wav
 
 PASSWORD = "a long test password"
 NEW = {"nickname": "Kavin", "language": "ta-IN", "theme": "exam", "title_en": "Failed", "summary_en": "Hid it",
        "consent": True, "consent_date": "2026-12-01", "video_ok": False}
+FINE = {"fine": 0.96, "swearing": 0.01, "insult": 0.01, "hate": 0.01, "details": 0.01}
 CAPTIONS = "/admin/api/clips/{}/captions/{}"
 
 
 @pytest.fixture
 def admin(settings, fake, conn):
     fake.json = {"gist": "They hid the result."}
+    fake.scores = FINE
     app = create_app(Settings(data_dir=settings.data_dir, admin_password=PASSWORD), fake, conn)
     with TestClient(app, base_url="https://testserver", headers={"X-Naanum": "admin"}) as client:
         client.auth = ("admin", PASSWORD)
@@ -110,7 +114,7 @@ def test_a_worrying_recording_is_flagged_and_carries_help(admin, fake, store):
     assert store.get(story_id).show_help
 
 
-@pytest.mark.parametrize("broken", ["transcribe", "yes_probability", "translate", "complete_json"])
+@pytest.mark.parametrize("broken", ["transcribe", "yes_probability", "choose", "translate", "complete_json"])
 def test_a_failure_half_way_stores_nothing(admin, fake, store, settings, broken):
     fake.fail_on = {broken}
     story_id = admin.post("/admin/api/stories", json=NEW).json()["id"]
@@ -163,3 +167,103 @@ def test_samples_load_once(admin, store):
 
 def test_private_links_are_not_shown(admin, store, story):
     assert store.get(story.id).token not in admin.get("/admin/api/stories").text
+
+
+# ---------- the Kind Filter
+
+@pytest.fixture
+def rough(admin, fake):
+    fake.transcript, fake.language = "அந்த முட்டாள் பிரின்சிபால்", "ta-IN"
+    fake.words = tuple(Word(text, i * 0.5, i * 0.5 + 0.4) for i, text in enumerate(fake.transcript.split()))
+    fake.scores = FINE | {"fine": 0.05, "insult": 0.92}
+    fake.json = {"word_indexes": [1], "kinder": "அந்த பிரின்சிபால்", "gist": "A principal."}
+    story_id = admin.post("/admin/api/stories", json=NEW).json()["id"]
+    return story_id
+
+
+def choose(admin, waiting, choice):
+    return admin.post(f"/admin/api/waiting/{waiting['id']}/choice", json={"choice": choice})
+
+
+def test_a_rough_word_waits_for_the_speakers_choice(admin, store, rough):
+    assert upload(admin, rough).json() == {"result": "choose"}
+    assert store.clips(rough) == []
+    [waiting] = only(admin)["waiting"]
+    assert (waiting["prompt"], waiting["kind"], waiting["choices"], waiting["kinder"]) == (1, "insult", ["beep", "kinder"], "அந்த பிரின்சிபால்")
+    assert [w["flagged"] for w in waiting["words"]] == [False, True, False]
+    original, beeped = (admin.get(f"/admin/api/waiting/{waiting['id']}/audio?beeped={b}") for b in ("false", "true"))
+    assert original.status_code == beeped.status_code == 200 and original.content != beeped.content
+
+
+def test_after_the_choice_the_original_is_gone(admin, store, rough, conn, settings):
+    upload(admin, rough)
+    [waiting] = only(admin)["waiting"]
+    assert choose(admin, waiting, "beep").status_code == 200
+    assert only(admin)["waiting"] == [] and store.clips(rough)[0].captions["ta-IN"].text == "அந்த ▇▇▇ பிரின்சிபால்"
+    assert admin.get(f"/admin/api/waiting/{waiting['id']}/audio").status_code == 404
+    conn.commit()
+    assert "முட்டாள்".encode() not in (settings.data_dir / "naanum.db").read_bytes()
+
+
+def test_a_choice_that_was_not_offered_is_refused(admin, store, rough):
+    upload(admin, rough)
+    [waiting] = only(admin)["waiting"]
+    assert choose(admin, waiting, "keep").status_code == 409 and store.clips(rough) == []
+
+
+def test_a_choice_about_an_older_recording_is_refused(admin, rough):
+    upload(admin, rough)
+    [old] = only(admin)["waiting"]
+    upload(admin, rough)
+    assert choose(admin, old, "beep").status_code == 404 and len(only(admin)["waiting"]) == 1
+
+
+def test_hate_is_refused_and_not_kept(admin, fake, store, conn, rough):
+    fake.scores = FINE | {"fine": 0.05, "hate": 0.92}
+    assert upload(admin, rough).json() == {"result": "refused"}
+    assert only(admin)["waiting"] == [] and store.clips(rough) == []
+
+
+def test_a_refused_recording_still_tells_the_administrator_about_danger(admin, fake, store, rough):
+    fake.scores, fake.yes = FINE | {"fine": 0.05, "hate": 0.92}, 0.9
+    assert upload(admin, rough).json() == {"result": "refused"}
+    assert store.get(rough).flagged
+
+
+def test_a_story_cannot_go_out_while_a_choice_is_waiting(admin, fake, store, rough):
+    fake.scores = FINE
+    upload(admin, rough, 1)
+    fake.scores = FINE | {"fine": 0.05, "insult": 0.92}
+    upload(admin, rough, 2)
+    assert admin.post(f"/admin/api/stories/{rough}/approve", json={"revision": store.get(rough).revision}).status_code == 409
+
+
+def test_a_failure_while_finishing_keeps_the_recording_waiting(admin, fake, store, rough):
+    upload(admin, rough)
+    [waiting] = only(admin)["waiting"]
+    fake.fail_on = {"translate"}
+    assert choose(admin, waiting, "beep").status_code == 503
+    assert len(only(admin)["waiting"]) == 1 and store.clips(rough) == []
+
+
+def test_danger_is_remembered_until_the_choice_is_made(admin, fake, store, rough):
+    fake.yes = 0.9
+    upload(admin, rough)
+    [waiting] = only(admin)["waiting"]
+    choose(admin, waiting, "beep")
+    assert store.get(rough).flagged
+
+
+def test_removing_a_story_removes_what_is_waiting(admin, conn, rough):
+    upload(admin, rough)
+    admin.delete(f"/admin/api/stories/{rough}")
+    assert conn.execute("SELECT COUNT(*) FROM waiting").fetchone()[0] == 0
+
+
+def test_recordings_nobody_chose_for_are_deleted_after_a_day(admin, store, rough):
+    upload(admin, rough)
+    now = datetime.now(timezone.utc)
+    store.clear_waiting(now + timedelta(hours=23))
+    assert len(only(admin)["waiting"]) == 1
+    store.clear_waiting(now + timedelta(hours=25))
+    assert only(admin)["waiting"] == []

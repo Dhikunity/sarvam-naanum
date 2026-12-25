@@ -320,7 +320,7 @@ function drawStory() {
   text('caption', clip.caption?.text ?? say('no_caption'));
   const translated = clip.caption && now.language !== story.language;
   text('caption-notes', clip.caption && [
-    translated && clip.caption.automatic && say('automatic'), clip.caption.softened && say('softened'),
+    translated && clip.caption.automatic && say('automatic'), clip.beeped && say('beeped'), clip.caption.softened && say('softened'),
   ].filter(Boolean).join('. '));
   const canShow = clip.original && now.language !== story.language;
   text('show-original', canShow && (now.showOriginal ? say('hide_original') : say(`show_${short(story.language)}`)));

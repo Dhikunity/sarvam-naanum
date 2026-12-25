@@ -3,6 +3,7 @@
 import secrets
 import sqlite3
 from dataclasses import dataclass, field
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Literal
 
@@ -30,6 +31,16 @@ class Clip:
     transcript: str
     gist_en: str
     captions: dict[str, Caption]
+
+
+@dataclass(frozen=True)
+class Waiting:
+    """A recording the speaker still has to choose about. Only they and the administrator can hear it."""
+    id: int
+    story_id: int
+    prompt: int
+    wav: bytes = field(repr=False)
+    prepared: str = field(repr=False)
 
 
 @dataclass(frozen=True)
@@ -89,6 +100,7 @@ class StoryStore:
         path.write_bytes(audio)
         with self._conn:
             self._conn.execute("DELETE FROM clip WHERE story_id = ? AND prompt = ?", (story_id, prompt))
+            self._conn.execute("DELETE FROM waiting WHERE story_id = ? AND prompt = ?", (story_id, prompt))
             added = self._conn.execute(
                 "INSERT INTO clip (story_id, prompt, audio, transcript, gist_en) VALUES (?, ?, ?, ?, ?)",
                 (story_id, prompt, path.name, transcript, gist_en),
@@ -120,6 +132,30 @@ class StoryStore:
     def clips(self, story_id: int) -> list[Clip]:
         rows = self._conn.execute("SELECT * FROM clip WHERE story_id = ? ORDER BY prompt, id", (story_id,))
         return [self._clip(row) for row in rows.fetchall()]
+
+    def hold(self, story_id: int, prompt: int, wav: bytes, prepared: str) -> None:
+        """Keeps a recording until the speaker chooses, replacing any earlier one for the same prompt."""
+        with self._conn:
+            self._conn.execute("DELETE FROM waiting WHERE story_id = ? AND prompt = ?", (story_id, prompt))
+            self._conn.execute("INSERT INTO waiting (story_id, prompt, wav, prepared, since) VALUES (?, ?, ?, ?, ?)",
+                               (story_id, prompt, wav, prepared, datetime.now(timezone.utc).isoformat()))
+
+    def drop(self, story_id: int, prompt: int) -> None:
+        with self._conn:
+            self._conn.execute("DELETE FROM waiting WHERE story_id = ? AND prompt = ?", (story_id, prompt))
+
+    def waiting(self, waiting_id: int) -> Waiting | None:
+        row = self._conn.execute("SELECT id, story_id, prompt, wav, prepared FROM waiting WHERE id = ?", (waiting_id,)).fetchone()
+        return Waiting(**dict(row)) if row else None
+
+    def all_waiting(self, story_id: int) -> list[Waiting]:
+        rows = self._conn.execute(
+            "SELECT id, story_id, prompt, wav, prepared FROM waiting WHERE story_id = ? ORDER BY prompt", (story_id,))
+        return [Waiting(**dict(row)) for row in rows.fetchall()]
+
+    def clear_waiting(self, now: datetime) -> None:
+        with self._conn:
+            self._conn.execute("DELETE FROM waiting WHERE since < ?", ((now - timedelta(hours=24)).isoformat(),))
 
     def set_caption(self, clip_id: int, language: str, caption: Caption) -> None:
         with self._conn:
@@ -171,6 +207,8 @@ class StoryStore:
         return {"yes": 0, "little": 0, "no": 0} | dict(self._conn.execute("SELECT answer, total FROM feeling").fetchall())
 
     def _move(self, story_id: int, before: Status, after: Status, revision: int, *, show_help: bool = False) -> None:
+        if after in ("review", "published") and self.all_waiting(story_id):
+            raise NotApproved("a recording is still waiting for the speaker's choice")
         with self._conn:
             moved = self._conn.execute(
                 "UPDATE story SET status = ?, show_help = (? OR flagged) WHERE id = ? AND status = ? AND revision = ?",

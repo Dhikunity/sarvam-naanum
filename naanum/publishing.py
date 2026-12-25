@@ -2,10 +2,14 @@
 
 import asyncio
 import json
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from naanum.config import LANGUAGES
-from naanum.sarvam import Sarvam
+from naanum.audio import beep, seconds, to_mp3
+from naanum.config import LANGUAGES, Settings
+from naanum.kindness import MASK, Choice, Verdict, beep_spans, check, choices, masked, without
+from naanum.safety import is_danger
+from naanum.sarvam import Sarvam, Word
 from naanum.stories import Caption, StoryStore
 
 PROMPTS = {
@@ -43,6 +47,70 @@ async def make_gist(client: Sarvam, text_en: str) -> str:
 
 def with_prompt(prompt: int, gist: str) -> str:
     return f"{PROMPTS[prompt]} {gist}"
+
+
+@dataclass(frozen=True)
+class Prepared:
+    """A recording that has been written down and checked, but not changed."""
+    transcript: str
+    language: str
+    words: tuple[Word, ...]
+    verdict: Verdict
+    danger: bool
+    choices: tuple[Choice, ...]
+
+    def to_json(self) -> str:
+        return json.dumps(asdict(self), ensure_ascii=False)
+
+    @classmethod
+    def from_json(cls, text: str) -> "Prepared":
+        kept = json.loads(text)
+        verdict = kept["verdict"] | {"word_indexes": tuple(kept["verdict"]["word_indexes"])}
+        return cls(**kept | {"words": tuple(Word(**word) for word in kept["words"]), "verdict": Verdict(**verdict),
+                             "choices": tuple(kept["choices"])})
+
+
+@dataclass(frozen=True)
+class ReadyClip:
+    audio: bytes
+    transcript: str
+    captions: dict[str, Caption]
+    gist_en: str
+
+
+async def prepare_clip(client: Sarvam, wav: bytes, language: str, settings: Settings) -> Prepared | None:
+    """Writes a recording down and checks it. Returns None when nothing was said."""
+    heard = await client.transcribe(wav, words=True)
+    if not heard.text:
+        return None
+    danger = await is_danger(client, heard.text, language, settings)
+    verdict = await check(client, heard.text, heard.words)
+    return Prepared(heard.text, language, heard.words, verdict, danger, choices(verdict, heard.words, seconds(wav)))
+
+
+def beeped(wav: bytes, prepared: Prepared) -> bytes:
+    return beep(wav, beep_spans(prepared.words, prepared.verdict.word_indexes, seconds(wav)) or [])
+
+
+async def finish_clip(client: Sarvam, wav: bytes, prepared: Prepared, choice: Choice) -> ReadyClip:
+    """Makes the clip the speaker chose. After a beep, the word is in none of the text that is kept."""
+    if choice not in prepared.choices:
+        raise ValueError("that choice was not offered")
+    source, transcript = prepared.language, prepared.transcript
+    if choice == "keep":
+        captions = await make_captions(client, transcript, source)
+    else:
+        indexes = prepared.verdict.word_indexes
+        wav = await asyncio.to_thread(beeped, wav, prepared)
+        transcript = masked(prepared.words, indexes)
+        if choice == "beep":
+            captions = await make_captions(client, without(prepared.words, indexes), source)
+            captions[source] = Caption(transcript, False, True)
+        else:
+            captions = await make_captions(client, prepared.verdict.kinder, source, softened=True)
+    # English speakers' own captions may hold the beep mark, which means nothing when matching.
+    gist = await make_gist(client, captions["en-IN"].text.replace(MASK, "").strip())
+    return ReadyClip(await asyncio.to_thread(to_mp3, wav), transcript, captions, gist)
 
 
 async def load_samples(client: Sarvam, store: StoryStore, path: Path) -> int:

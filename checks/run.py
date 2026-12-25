@@ -2,6 +2,7 @@
 
 Run: uv run --env-file .env python -m checks.run safety
      uv run --env-file .env python -m checks.run matching
+     uv run --env-file .env python -m checks.run filter
 
 Do not change the sentences to make a check pass. Change the question or the threshold.
 """
@@ -14,6 +15,7 @@ from pathlib import Path
 
 from naanum.budget import judge_paise, text_paise
 from naanum.config import Settings
+from naanum.kindness import classify
 from naanum.matching import match_story
 from naanum.safety import SafetyUnavailable, is_danger
 from naanum.sarvam import Sarvam, SarvamError
@@ -77,20 +79,40 @@ async def check_matching(client, stories: list[Story], items: list[dict]) -> Rep
     return Report(right >= len(items) * 0.85, tuple(lines))
 
 
+async def check_filter(client, items: list[dict]) -> Report:
+    """Affection and anger at oneself are never touched, and at least 25 in 30 are right."""
+    lines, right, touched = [], 0, 0
+    for item in items:
+        try:
+            kind = await classify(client, item["text"])
+        except SarvamError:
+            kind = "no answer"
+        right += kind == item["kind"]
+        touched += bool(item.get("protect")) and kind != "fine"
+        if kind != item["kind"]:
+            lines.append(f"WRONG  wanted {item['kind']}, got {kind}: {item['text']}")
+    lines.append(f"{right} of {len(items)} right. {touched} protected sentences touched.")
+    return Report(not touched and right >= len(items) * 25 / 30, tuple(lines))
+
+
 async def main(which: str) -> int:
     settings = Settings.from_env()
     if not settings.sarvam_api_key:
         print("SARVAM_API_KEY is empty. Put it in .env first.")
         return 2
-    items = load("safety_set.json" if which == "safety" else "matching_set.json")
+    items = load(f"{which}_set.json")
     chars = sum(len(item["text"]) for item in items)
     paise = sum(judge_paise(len(item["text"])) for item in items)
-    if which == "matching" or settings.judge_in_english:
+    if which == "matching" or (which == "safety" and settings.judge_in_english):
         paise += text_paise(chars)
     print(f"This uses about ₹{paise / 100 + 0.01:.2f} of Sarvam credit.")
     client = Sarvam(settings.sarvam_api_key)
     try:
-        report = await (check_safety(client, settings, items) if which == "safety" else check_matching(client, sample_stories(), items))
+        report = await {
+            "safety": lambda: check_safety(client, settings, items),
+            "matching": lambda: check_matching(client, sample_stories(), items),
+            "filter": lambda: check_filter(client, items),
+        }[which]()
     finally:
         await client.close()
     print("\n".join(report.lines))
@@ -99,6 +121,6 @@ async def main(which: str) -> int:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in (["safety"], ["matching"]):
+    if sys.argv[1:] not in (["safety"], ["matching"], ["filter"]):
         sys.exit(__doc__)
     sys.exit(asyncio.run(main(sys.argv[1])))

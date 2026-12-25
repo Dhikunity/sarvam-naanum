@@ -37,6 +37,15 @@ CREATE TABLE IF NOT EXISTS caption (
     checked INTEGER NOT NULL,
     PRIMARY KEY (clip_id, language)
 );
+CREATE TABLE IF NOT EXISTS waiting (  -- recordings held until the speaker chooses, for a day at most
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    story_id INTEGER NOT NULL REFERENCES story ON DELETE CASCADE,
+    prompt INTEGER NOT NULL,
+    wav BLOB NOT NULL,
+    prepared TEXT NOT NULL,
+    since TEXT NOT NULL,
+    UNIQUE (story_id, prompt)
+);
 CREATE TABLE IF NOT EXISTS reach (
     story_id INTEGER NOT NULL REFERENCES story ON DELETE CASCADE,
     browser_id TEXT NOT NULL,

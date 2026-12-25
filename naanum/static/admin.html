@@ -73,6 +73,21 @@
   </section>
 </template>
 
+<template id="waiting">
+  <div class="waiting">
+    <h4></h4>
+    <p class="why"></p>
+    <p class="words"></p>
+    <p class="kinder" hidden></p>
+    <div class="versions">
+      <label>As recorded <audio controls preload="none"></audio></label>
+      <label class="beeped" hidden>With the beep <audio controls preload="none"></audio></label>
+    </div>
+    <p class="ask"></p>
+    <div class="steps"></div>
+  </div>
+</template>
+
 <template id="caption">
   <form class="caption">
     <label><span></span><textarea rows="3" required maxlength="1000"></textarea></label>

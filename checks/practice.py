@@ -18,16 +18,20 @@ from pathlib import Path
 import uvicorn
 from fastapi.responses import HTMLResponse
 
+from naanum.audio import seconds
 from naanum.config import Settings
 from naanum.db import connect
+from naanum.kindness import KINDS
 from naanum.publishing import load_samples
-from naanum.sarvam import Transcript
+from naanum.sarvam import Transcript, Word
 from naanum.web.app import STATIC, create_app
 
 PORT = 8770
 NOTICE = ("Practice mode. Your voice is recorded but not understood: "
           "speaking always gives the next line of the demo. Type to try your own words.")
 
+ROUGH = "அந்த முட்டாள் பிரின்சிபால் எல்லார் முன்னாடியும் என்னைக் கிண்டல் பண்ணார்."
+KINDER = "அந்த பிரின்சிபால் எல்லார் முன்னாடியும் என்னைக் கிண்டல் பண்ணார்."
 SPOKEN = cycle(["எக்ஸாம்ல ஃபெயில் ஆயிட்டேன். வீட்ல சொல்ல முடியல.", "வீட்ல யார்கிட்ட முதல்ல சொன்னீங்க?", "அவங்க கோவப்பட்டாங்களா?"])
 TOPICS = [
     ("exam", "fail", "எக்ஸாம்", "ஃபெயில்", "பரீட்சை", "परीक्षा", "फेल"),
@@ -42,6 +46,10 @@ VOICES = {"ta-IN": "Vani", "hi-IN": "Lekha", "en-IN": "Rishi"}
 class StandIn:
     async def transcribe(self, wav, *, words=False):
         await asyncio.sleep(0.8)
+        if words:  # a storyteller's recording: pretend it holds one rough word, spread over its real length
+            text, step = ROUGH, seconds(wav) / len(ROUGH.split())
+            timed = tuple(Word(word, i * step, (i + 0.9) * step) for i, word in enumerate(text.split()))
+            return Transcript(text, "ta-IN", timed)
         return Transcript(next(SPOKEN), "ta-IN")
 
     async def translate(self, text, source, target):
@@ -51,6 +59,8 @@ class StandIn:
         return 0.0
 
     async def choose(self, state, instructions, options):
+        if set(options) == set(KINDS):
+            return {kind: 0.9 if kind == ("insult" if "முட்டாள்" in state else "fine") else 0.02 for kind in options}
         await asyncio.sleep(0.8)
 
         def topics(text):
@@ -60,7 +70,7 @@ class StandIn:
         return {name: 0.5 if name == "none" else float(len(asked & topics(about))) for name, about in options.items()}
 
     async def complete_json(self, system, user, name, schema):
-        return {"gist": f"(practice) {user}"}
+        return {"word_indexes": [1], "kinder": KINDER} if name == "rough_words" else {"gist": f"(practice) {user}"}
 
     async def speak(self, text, language):
         return await asyncio.to_thread(self._speak, text, language)

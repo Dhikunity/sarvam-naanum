@@ -5,6 +5,17 @@ const STATUS = {
   draft: 'Waiting for the storyteller’s approval', review: 'Approved by the storyteller, waiting for you',
   published: 'On the public site', declined: 'Declined',
 };
+const WHY = {
+  swearing: ['One word may hurt someone', 'There is a swear word in this recording.'],
+  insult: ['One word may hurt someone', 'Part of this recording insults a person.'],
+  details: ['This gives away private details', 'A name, number, address or place could identify someone.'],
+  unsure: ['Please listen to this one', 'The Kind Filter isn’t sure about this recording. Nothing has been changed.'],
+};
+const CHOICES = {
+  beep: ['Beep the word', 'The word is beeped, and left out of the captions.'],
+  kinder: ['Use the kinder caption', 'The word is beeped, and the caption is marked as softened.'],
+  keep: ['It’s fine, keep it', ''],
+};
 let prompts = {};
 
 async function call(path, options = {}) {
@@ -27,8 +38,7 @@ async function act(control, doing, action, done) {
   control.disabled = true;
   tell(doing);
   try {
-    await action();
-    tell(done);
+    tell(await action() ?? done);
   } catch (error) { tell(error.message, true); }
   control.disabled = false;
 }
@@ -77,14 +87,15 @@ function drawStory(story) {
   const open = story.status === 'draft' || story.status === 'review';
   card.querySelector('.clips').append(...Object.entries(prompts).map(([number, question]) => {
     const clip = story.clips.find((one) => one.prompt === Number(number));
-    return clip || open ? drawClip(story, card, Number(number), question, clip, open, unsaved) : '';
+    const waiting = story.waiting.find((one) => one.prompt === Number(number));
+    return clip || open ? drawClip(story, card, Number(number), question, clip, open, unsaved, waiting) : '';
   }));
 
   const step = (path, body, doing, done) => (control) => {
     if (unsaved()) return tell('Save your caption changes first.', true);
     act(control, doing, async () => { await send('POST', `/stories/${story.id}/${path}`, body()); await reload(card, story.id); }, done);
   };
-  const steps = card.querySelector('.steps');
+  const steps = card.querySelector(':scope > .steps'); // not the choices inside a clip
   if (story.status === 'draft' && story.clips.some((clip) => clip.prompt === 1)) {
     const heard = tick('The storyteller has heard these exact clips and agreed to them');
     const approve = button('Record their approval', 'main', step('approve', () => ({ revision: story.revision }), 'Saving…', 'Approval recorded.'));
@@ -100,17 +111,18 @@ function drawStory(story) {
       button('Decline', '', step('decline', () => ({}), 'Saving…', 'Declined.')),
     );
   }
-  steps.append(button('Remove for good', 'danger', (control) => {
+  steps.append(button('Remove this story for good', 'danger', (control) => {
     if (!confirm(`Remove ${story.nickname}’s story, recordings and captions for good? This can’t be undone.`)) return;
     act(control, 'Removing…', async () => { await call(`/stories/${story.id}`, { method: 'DELETE' }); card.remove(); }, 'Removed.');
   }));
   return card;
 }
 
-function drawClip(story, card, number, question, clip, open, unsaved) {
+function drawClip(story, card, number, question, clip, open, unsaved, waiting) {
   const part = make('clip');
   part.querySelector('h3').textContent = `${number}. ${question}`;
   part.querySelector('.recorded').hidden = !clip;
+  if (waiting) part.querySelector('h3').after(drawWaiting(story, card, waiting, unsaved));
   if (clip) {
     part.querySelector('audio').src = clip.audio;
     part.querySelector('.gist').textContent = `Used for matching: ${clip.gist}`;
@@ -126,11 +138,59 @@ function drawClip(story, card, number, question, clip, open, unsaved) {
     form.append('prompt', number);
     form.append('audio', file.files[0], 'recording');
     act(file, 'Listening and writing captions. This can take a few seconds…', async () => {
-      await call(`/stories/${story.id}/clips`, { method: 'POST', body: form });
+      const { result } = await call(`/stories/${story.id}/clips`, { method: 'POST', body: form });
       await reload(card, story.id);
-    }, 'Recording added. Please listen to it and check the captions.');
+      return {
+        added: 'Recording added. Please listen to it and check the captions.',
+        choose: 'This recording needs the storyteller’s choice. See below.',
+        refused: 'Not added, and not kept. It attacks or threatens people, so Naanum can’t publish it. They can record it again.',
+      }[result];
+    });
   });
   return part;
+}
+
+function drawWaiting(story, card, waiting, unsaved) {
+  const panel = make('waiting');
+  const [title, why] = WHY[waiting.kind];
+  panel.querySelector('h4').textContent = title;
+  panel.querySelector('.why').textContent = why;
+  const words = panel.querySelector('.words');
+  words.lang = story.language;
+  if (waiting.words.length) {
+    words.append(...waiting.words.flatMap(({ text, flagged }) => {
+      const piece = document.createElement(flagged ? 'mark' : 'span');
+      piece.textContent = text;
+      return [piece, ' '];
+    }));
+  } else words.textContent = waiting.text;
+  if (waiting.kinder) {
+    panel.querySelector('.kinder').hidden = false;
+    panel.querySelector('.kinder').textContent = `Kinder caption: ${waiting.kinder}`;
+  }
+  const [original, beeped] = panel.querySelectorAll('audio');
+  original.src = waiting.audio;
+  if (waiting.words.some((word) => word.flagged) && waiting.choices.length) {
+    panel.querySelector('.beeped').hidden = false;
+    beeped.src = `${waiting.audio}?beeped=true`;
+  }
+  panel.querySelector('.ask').textContent = waiting.choices.length === 0
+    ? 'The word can’t be beeped here. Ask the storyteller to record it again.'
+    : waiting.kind === 'unsure' ? 'Listen first. Keep it only if it wouldn’t hurt or identify anyone. Otherwise ask them to record it again.'
+      : 'Ask the storyteller which they prefer. They can also record it again.';
+  panel.querySelector('.steps').append(...waiting.choices.map((choice) => {
+    const [name, meaning] = CHOICES[choice];
+    const made = button(name, 'main', (control) => {
+      if (unsaved()) return tell('Save your caption changes first.', true);
+      act(control, 'Making the clip…', async () => {
+        await send('POST', `/waiting/${waiting.id}/choice`, { choice });
+        await reload(card, story.id);
+      }, 'Clip made. Please listen to it and check the captions.');
+    });
+    made.title = meaning;
+    return made;
+  }));
+  return panel;
 }
 
 function drawCaption(story, card, clip, language) {

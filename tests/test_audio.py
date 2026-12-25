@@ -1,10 +1,11 @@
 import io
 import subprocess
 import wave
+from array import array
 
 import pytest
 
-from naanum.audio import BadAudio, seconds, to_mp3, to_wav
+from naanum.audio import BadAudio, beep, seconds, to_mp3, to_wav
 
 
 def tone(length, path, *codec):
@@ -42,3 +43,25 @@ def test_kept_recordings_are_small_and_play_everywhere(tmp_path):
     wav = to_wav(tone(2, tmp_path / "a.wav"))
     mp3 = to_mp3(wav)
     assert len(mp3) < len(wav) and seconds(to_wav(mp3)) == pytest.approx(2, abs=0.1)
+
+
+def samples(wav):
+    with wave.open(io.BytesIO(wav)) as w:
+        return array("h", w.readframes(w.getnframes()))
+
+
+def test_beep_replaces_only_that_part_and_keeps_the_length(tmp_path):
+    wav = to_wav(tone(2, tmp_path / "a.wav"))
+    kept = bytes(wav)
+    beeped = beep(wav, [(0.5, 1.0)])
+    before, after = samples(wav), samples(beeped)
+    assert len(before) == len(after) and wav == kept
+    assert before[:8000] == after[:8000] and before[16000:] == after[16000:]
+    # The voice under the beep is gone, not just covered: the same beep comes out whatever was said.
+    silent = beep(to_wav(tone(2, tmp_path / "b.wav", "-af", "volume=0")), [(0.5, 1.0)])
+    assert after[8000:16000] == samples(silent)[8000:16000] and max(after[8000:16000]) > 3000
+
+
+def test_beeps_at_the_very_edges(tmp_path):
+    wav = to_wav(tone(1, tmp_path / "a.wav"))
+    assert len(samples(beep(wav, [(0.0, 0.2), (0.9, 99)]))) == len(samples(wav))
