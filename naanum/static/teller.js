@@ -1,7 +1,7 @@
 import { arrive, petals } from './motion.js';
 import { connect } from './connection.js';
 import { LANGUAGES, t } from './i18n.js';
-import { call, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage } from './page.js';
+import { call, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, follow, keepLanguage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
 const LAST = 6;
@@ -468,7 +468,12 @@ on('live-on', startTalking);
 on('live-off', () => { stopTalking(); draw(); });
 on('talk-now', () => line?.send({ type: 'accept' }));
 on('not-now', () => { line?.send({ type: 'decline' }); now.wanted = null; draw(); });
-$('language').addEventListener('change', (event) => { now.language = event.target.value; keepLanguage(now.language); draw(); });
+$('language').addEventListener('change', (event) => {
+  follow($('agree').elements.language, now.language, event.target.value);
+  now.language = event.target.value;
+  keepLanguage(now.language);
+  draw();
+});
 addEventListener('hashchange', () => { if (location.hash.slice(1) !== now.key) begin(); });
 
 $('agree').elements.other_voice.addEventListener('change', draw);

@@ -5,17 +5,22 @@ import { createRecorder } from './recorder.js';
 
 const $ = (id) => document.getElementById(id);
 
+/** English, until someone chooses another language or speaks one. */
 export function firstLanguage() {
   try {
     const kept = localStorage.getItem('language');
     if (LANGUAGES.includes(kept)) return kept;
   } catch { /* storage can be switched off */ }
-  const spoken = (navigator.languages ?? []).map((name) => name.slice(0, 2));
-  return LANGUAGES.find((name) => name.startsWith(spoken.find((s) => ['ta', 'hi', 'en'].includes(s)) ?? 'en'));
+  return 'en-IN';
 }
 
 export function keepLanguage(language) {
   try { localStorage.setItem('language', language); } catch { /* storage can be switched off */ }
+}
+
+/** The language someone will speak follows the language of the page, until they choose another. */
+export function follow(field, before, language) {
+  if (field.value === before) field.value = language;
 }
 
 /** Returns the answer, or throws {code, show_help} with a reason the pages can say. */
@@ -36,6 +41,7 @@ export function drawTexts(language) {
   $('language').value = language;
   for (const part of document.querySelectorAll('[data-t]')) part.textContent = t(part.dataset.t, language);
   for (const part of document.querySelectorAll('[data-t-label]')) part.setAttribute('aria-label', t(part.dataset.tLabel, language));
+  for (const part of document.querySelectorAll('.icon [data-t-label], .icon[data-t-label]')) part.title = part.getAttribute('aria-label'); // an icon says what it is when pointed at
 }
 
 export function drawProblem(problem, language) {

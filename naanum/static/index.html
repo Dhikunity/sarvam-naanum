@@ -15,12 +15,15 @@
 
 <header class="bar">
   <button class="brand" id="to-start" lang="ta" data-t-label="to_start">நானும்</button>
-  <select id="language" data-t-label="language_label">
-    <option value="ta-IN" lang="ta">தமிழ்</option>
-    <option value="hi-IN" lang="hi">हिन्दी</option>
-    <option value="en-IN" lang="en">English</option>
-  </select>
-  <button class="quiet" id="get-help" data-t="help"></button>
+  <span class="icon picker">
+    <select id="language" data-t-label="language_label">
+      <option value="en-IN" lang="en">English</option>
+      <option value="ta-IN" lang="ta">தமிழ்</option>
+      <option value="hi-IN" lang="hi">हिन्दी</option>
+    </select>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><text x="2.5" y="13" font-size="12">A</text><text x="10" y="19.5" font-size="11.5" lang="ta">அ</text></svg>
+  </span>
+  <button class="icon help" id="get-help" data-t-label="help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="4"/><path d="M5.3 5.3l3.9 3.9M14.8 14.8l3.9 3.9M18.7 5.3l-3.9 3.9M9.2 14.8l-3.9 3.9"/></svg></button>
 </header>
 
 <main>

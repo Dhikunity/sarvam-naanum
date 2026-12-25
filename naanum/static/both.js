@@ -1,6 +1,6 @@
 import { arrive } from './motion.js';
 import { t } from './i18n.js';
-import { call, drawProblem, drawTexts, firstLanguage, keepLanguage } from './page.js';
+import { call, drawProblem, drawTexts, firstLanguage, follow, keepLanguage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
 const now = { screen: 'start', language: firstLanguage(), busy: null, problem: null, side: 'seeker', fresh: new Set(), before: 'start' };
@@ -72,7 +72,14 @@ const help = () => { now.before = now.screen; go('help'); };
 $('get-help').addEventListener('click', help);
 $('problem-help').addEventListener('click', help);
 $('help-back').addEventListener('click', () => go(now.before));
-$('language').addEventListener('change', (event) => { now.language = event.target.value; keepLanguage(now.language); draw(); });
+$('language').addEventListener('change', (event) => {
+  const { language, other } = $('start').elements;
+  follow(language, now.language, event.target.value);
+  if (other.value === language.value) other.value = language.value === 'hi-IN' ? 'ta-IN' : 'hi-IN';
+  now.language = event.target.value;
+  keepLanguage(now.language);
+  draw();
+});
 
 $('start').elements.language.value = now.language;
 $('start').elements.other.value = now.language === 'hi-IN' ? 'ta-IN' : 'hi-IN';
