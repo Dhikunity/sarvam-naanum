@@ -1,3 +1,4 @@
+import inspect
 import pytest
 
 from naanum.web import app as web_app
@@ -66,3 +67,20 @@ def test_app_does_not_start_online_with_a_weak_admin_password(monkeypatch, tmp_p
     monkeypatch.setenv("ADMIN_PASSWORD", "naanum")
     with pytest.raises(SystemExit, match="ADMIN_PASSWORD"):
         web_app.production()
+
+
+def _everything_called(dependant):
+    yield dependant.call
+    for needed in dependant.dependencies:
+        yield from _everything_called(needed)
+
+
+def test_nothing_runs_beside_the_event_loop(api):
+    """FastAPI runs a plain `def` in another thread. Two threads on the one database connection can get each
+    other's rows, so one storyteller's private link could open, or remove, somebody else's story."""
+    from naanum.web import admin, live, seeker, teller
+    routes = [route for part in (admin, live, seeker, teller) for route in part.router.routes]
+    called = {call for route in routes for call in _everything_called(route.dependant) if call}
+    assert len(routes) > 40 and teller._mine in called and admin.admin_only in called
+    beside = {call for call in called if not (inspect.iscoroutinefunction(call) or inspect.iscoroutinefunction(type(call).__call__))}
+    assert beside == set()

@@ -109,6 +109,7 @@ CREATE TABLE IF NOT EXISTS spending (
 def connect(data_dir: Path) -> sqlite3.Connection:
     data_dir.mkdir(parents=True, exist_ok=True)
     # The app is one worker on one event loop, so one shared connection is enough.
+    # Routes and dependencies must therefore be `async def`. tests/test_limits.py checks that.
     conn = sqlite3.connect(data_dir / "naanum.db", check_same_thread=False)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")

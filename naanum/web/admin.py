@@ -28,7 +28,7 @@ SAMPLES = ROOT.parent / "samples" / "stories.json"
 _basic = HTTPBasic(auto_error=False)
 
 
-def admin_only(request: Request, given: Annotated[HTTPBasicCredentials | None, Depends(_basic)]) -> None:
+async def admin_only(request: Request, given: Annotated[HTTPBasicCredentials | None, Depends(_basic)]) -> None:
     password = request.app.state.settings.admin_password
     if password is None or given is None or not secrets.compare_digest(given.password.encode(), password.encode()):
         raise HTTPException(401, "The administrator password is needed.", {"WWW-Authenticate": 'Basic realm="Naanum"'})

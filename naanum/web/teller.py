@@ -30,7 +30,8 @@ STARTING_PAISE = 100
 Key = Annotated[str, Header(alias="X-Naanum-Story")]
 
 
-def _mine(request: Request, key: Key = "") -> Story:
+async def _mine(request: Request, key: Key = "") -> Story:
+    # async on purpose: a plain def runs in another thread, where two people's links can be mixed up (see db.connect)
     found = request.app.state.stories.by_token(key) if key else None
     if found is None:
         raise ApiError("gone")
@@ -81,7 +82,7 @@ async def look(request: Request, key: Key = ""):
     store, questions = request.app.state.stories, request.app.state.questions
     if key and store.is_invited(key):
         return {"status": "invited"}
-    story = _mine(request, key)
+    story = await _mine(request, key)
     answered = questions.answered(story.id)
     return {
         "nickname": story.nickname, "language": story.language, "status": story.status, "revision": story.revision,
