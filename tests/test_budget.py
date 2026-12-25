@@ -84,7 +84,7 @@ def test_starting_costs_nobody_anything_but_one_network_cannot_go_on_all_day(bud
     assert budget.allow_start("home", "story", NOON + timedelta(days=1))
 
 
-def test_every_place_the_filter_runs_pays_for_two_second_opinions():
+def test_every_place_the_filter_runs_pays_for_three_second_opinions():
     from naanum.budget import answer_paise, judge_paise, turn_paise, weigh_paise
-    assert turn_paise(100) >= text_paise(100) + 2 * (judge_paise(100) + weigh_paise(100))
-    assert answer_paise(100, typed=False) >= text_paise(200) + 2 * (judge_paise(100) + weigh_paise(100))
+    assert turn_paise(100) >= text_paise(100) + 3 * (judge_paise(100) + weigh_paise(100))
+    assert answer_paise(100, typed=False) >= text_paise(200) + 3 * (judge_paise(100) + weigh_paise(100))

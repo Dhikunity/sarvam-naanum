@@ -6,7 +6,7 @@ from naanum.config import LANGUAGES, Settings
 from naanum.publishing import Prepared, finish_clip, make_captions, make_gist, prepare_clip
 from naanum.sarvam import Word
 from naanum.stories import Caption
-from tests.helpers import rough_word, wav
+from tests.helpers import rough_if, rough_word, wav
 
 
 async def test_own_words_count_as_checked_and_translations_do_not(fake):
@@ -36,14 +36,14 @@ WORDS = tuple(Word(text, i * 0.3 + 0.1, i * 0.3 + 0.35) for i, text in enumerate
 @pytest.fixture
 def rough(fake):
     fake.transcript, fake.language, fake.words = "उस गधे प्रिंसिपल ने मज़ाक उड़ाया", "hi-IN", WORDS
-    fake.scores = {"fine": 0.02, "swearing": 0.02, "insult": 0.9, "hate": 0.03, "details": 0.03}
+    fake.scores = rough_if("गधे")
     fake.json = rough_word("गधे", gist="A principal mocked them.")
     return fake
 
 
 async def test_danger_is_checked_before_kindness(rough):
     prepared = await prepare_clip(rough, wav(), "hi-IN", Settings())
-    assert rough.called() == ["transcribe", "yes_probability", "choose", "complete_json"]
+    assert rough.called() == ["transcribe", "yes_probability", "choose", "complete_json", "choose", "choose"]
     assert (prepared.verdict.kind, prepared.danger, prepared.choices) == ("insult", False, ("beep", "kinder"))
 
 
@@ -72,3 +72,15 @@ async def test_only_offered_choices_can_be_made(rough):
     prepared = await prepare_clip(rough, wav(), "hi-IN", Settings())
     with pytest.raises(ValueError):
         await finish_clip(rough, wav(), prepared, "keep")
+
+
+async def test_a_story_that_is_still_rough_after_the_beep_must_be_recorded_again(rough):
+    rough.scores = {"fine": 0.02, "swearing": 0.02, "insult": 0.9, "hate": 0.03, "details": 0.03}
+    prepared = await prepare_clip(rough, wav(), "hi-IN", Settings())
+    assert prepared.verdict.kind == "insult" and prepared.choices == ()
+
+
+async def test_a_replacement_that_is_no_gentler_is_not_offered_for_a_story(rough):
+    rough.json = rough_word("गधे", "उल्लू", gist="g")
+    rough.scores = lambda said: rough_if("गधे" if "गधे" in said else "उल्लू")(said)
+    assert (await prepare_clip(rough, wav(), "hi-IN", Settings())).choices == ("beep",)

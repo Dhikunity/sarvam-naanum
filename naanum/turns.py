@@ -7,8 +7,8 @@ from typing import Literal
 
 from naanum.audio import seconds, to_mp3
 from naanum.config import LANGUAGES, Settings
-from naanum.kindness import Choice, Verdict, check, choices, classify, masked, without
-from naanum.publishing import Prepared, beeped
+from naanum.kindness import Choice, check, choices, classify, masked
+from naanum.publishing import Prepared, beeped, instead, still_fine
 from naanum.safety import SafetyUnavailable, is_danger
 from naanum.sarvam import Sarvam, SarvamError, Word
 
@@ -53,8 +53,10 @@ async def check_turn(client: Sarvam, *, wav: bytes, typed: str, source: str, set
         # Nobody listens before a live turn goes out, so one the filter isn't sure of has to be said another way.
         offered = () if verdict.kind == "unsure" else choices(verdict, words, length)
         if verdict.kind not in ("fine", "unsure"):
-            # What would be sent instead is new, and partly written by a model that read a stranger's words.
-            offered = await _still_fine(client, offered, words, verdict, language, settings, spoken=length is not None)
+            async def passes(said: str) -> bool:
+                return not await is_danger(client, said, language, settings) and await classify(client, said) == "fine"
+
+            offered = await still_fine(offered, words, verdict, passes, spoken=length is not None)
     except (SarvamError, SafetyUnavailable):
         return Stopped("unavailable")
     if verdict.kind == "hate":
@@ -68,7 +70,7 @@ async def deliver_turn(client: Sarvam, prepared: Prepared, wav: bytes, choice: C
         raise ValueError("that choice was not offered")
     text = say = prepared.transcript
     if choice != "keep":
-        text = say = _instead(choice, prepared.words, prepared.verdict)
+        text = say = instead(choice, prepared.words, prepared.verdict)
     if choice == "beep":
         text = masked(prepared.words, prepared.verdict.word_indexes)
     try:
@@ -81,24 +83,6 @@ async def deliver_turn(client: Sarvam, prepared: Prepared, wav: bytes, choice: C
     if not prepared.typed:
         sound = await asyncio.to_thread(to_mp3, wav if choice == "keep" else beeped(wav, prepared))
     return Delivered(text, prepared.language, caption, sound, prepared.typed, choice != "keep", choice == "kinder")
-
-
-def _instead(choice: Choice, words: tuple[Word, ...], verdict: Verdict) -> str:
-    return verdict.kinder if choice == "kinder" else without(words, verdict.word_indexes)
-
-
-async def _still_fine(client: Sarvam, offered: tuple[Choice, ...], words: tuple[Word, ...], verdict: Verdict,
-                      language: str, settings: Settings, *, spoken: bool) -> tuple[Choice, ...]:
-    """Only the choices whose own words pass both checks."""
-    async def passes(choice: Choice) -> bool:
-        said = _instead(choice, words, verdict)
-        return not await is_danger(client, said, language, settings) and await classify(client, said) == "fine"
-
-    passed = await asyncio.gather(*(passes(choice) for choice in offered))
-    fine = tuple(choice for choice, ok in zip(offered, passed, strict=True) if ok)
-    if spoken and "beep" in offered and "beep" not in fine:
-        return ()  # kinder words are sent with the beeped recording, and that is still rough
-    return fine
 
 
 def _written_in(text: str, usual: str) -> str:

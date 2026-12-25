@@ -101,7 +101,9 @@ Results on the real service, 25 December 2026:
 
 `filter_fresh` is the fair test, because we had already seen the `filter` sentences while improving the wording. These are
 small sets that we wrote ourselves. In both flagged cases a friend's rude but loving Hindi greeting was taken for an insult.
-The speaker is then offered a beep. Nothing is changed without them.
+The speaker then can't send it as it is: they choose the beep, a gentler word if there is one, or say it again. Nothing is
+changed without them. These checks measure only the kind of sentence. Which words get beeped was improved afterwards, and
+is not measured here.
 
 We also recorded one rough sentence in Tamil, Hindi and English with a computer voice, and wrote the beeped sound down
 again. The rough word was gone and the other words were still there.
@@ -112,7 +114,8 @@ again. The rough word was gone and the other words were still there.
 - The danger check can miss things, which is why the help button is on every screen.
 - Translations are sometimes wrong, and can even turn the meaning around: "made fun of me" once became "was proud". The
   original words can always be opened next to them, and story captions can be corrected before they go online. In a live talk nobody checks.
-- The Kind Filter can miss a rough word, beep one too many, or take a friend's teasing for an insult.
+- The Kind Filter can miss a rough word, beep one too many, or take a friend's teasing for an insult. The gentler word it
+  suggests can also shift the meaning, so the speaker reads it before choosing it.
 - Live talk is by turns, not a phone call. Real people can only meet through a link with a room code.
 - A question's reply is shown only in the browser that sent it.
 - Tamil and Hindi interface text still needs checking by more native speakers.

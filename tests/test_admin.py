@@ -7,7 +7,7 @@ from naanum.config import Settings
 from naanum.sarvam import Word
 from naanum.stories import Caption
 from naanum.web.app import create_app
-from tests.helpers import add, rough_word, wav
+from tests.helpers import add, rough_if, rough_word, wav
 
 PASSWORD = "a long test password"
 NEW = {"nickname": "Kavin", "language": "ta-IN", "theme": "exam", "title_en": "Failed", "summary_en": "Hid it",
@@ -175,7 +175,7 @@ def test_private_links_are_not_shown(admin, store, story):
 def rough(admin, fake):
     fake.transcript, fake.language = "அந்த முட்டாள் பிரின்சிபால்", "ta-IN"
     fake.words = tuple(Word(text, i * 0.5, i * 0.5 + 0.4) for i, text in enumerate(fake.transcript.split()))
-    fake.scores = FINE | {"fine": 0.05, "insult": 0.92}
+    fake.scores = rough_if("முட்டாள்")
     fake.json = rough_word("முட்டாள்", gist="A principal.")
     story_id = admin.post("/admin/api/stories", json=NEW).json()["id"]
     return story_id
@@ -233,7 +233,7 @@ def test_a_refused_recording_still_tells_the_administrator_about_danger(admin, f
 def test_a_story_cannot_go_out_while_a_choice_is_waiting(admin, fake, store, rough):
     fake.scores = FINE
     upload(admin, rough, 1)
-    fake.scores = FINE | {"fine": 0.05, "insult": 0.92}
+    fake.scores = rough_if("முட்டாள்")
     upload(admin, rough, 2)
     assert admin.post(f"/admin/api/stories/{rough}/approve", json={"revision": store.get(rough).revision}).status_code == 409
 

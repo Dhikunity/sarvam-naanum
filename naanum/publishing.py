@@ -2,12 +2,13 @@
 
 import asyncio
 import json
+from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from naanum.audio import beep, seconds, to_mp3
 from naanum.config import LANGUAGES, Settings
-from naanum.kindness import MASK, Choice, Verdict, beep_spans, check, choices, masked, without
+from naanum.kindness import MASK, Choice, Verdict, beep_spans, check, choices, classify, masked, without
 from naanum.safety import is_danger
 from naanum.sarvam import Sarvam, Word
 from naanum.stories import Caption, Clip, StoryStore
@@ -105,7 +106,28 @@ async def _checked(client: Sarvam, text: str, words: tuple[Word, ...], language:
                    length: float | None) -> Prepared:
     danger = await is_danger(client, text, language, settings)
     verdict = await check(client, text, words)
-    return Prepared(text, language, words, verdict, danger, choices(verdict, words, length), typed=length is None)
+    offered = choices(verdict, words, length)
+    if verdict.word_indexes:
+        # An administrator listens to every story, so one that is only a close call may still go to them.
+        async def passes(said: str) -> bool:
+            return await classify(client, said) in ("fine", "unsure")
+
+        offered = await still_fine(offered, words, verdict, passes, spoken=length is not None)
+    return Prepared(text, language, words, verdict, danger, offered, typed=length is None)
+
+
+def instead(choice: Choice, words: tuple[Word, ...], verdict: Verdict) -> str:
+    return verdict.kinder if choice == "kinder" else without(words, verdict.word_indexes)
+
+
+async def still_fine(offered: tuple[Choice, ...], words: tuple[Word, ...], verdict: Verdict,
+                     passes: Callable[[str], Awaitable[bool]], *, spoken: bool) -> tuple[Choice, ...]:
+    """Only the choices whose own words pass. What would go out instead is new, and partly written by a model."""
+    passed = await asyncio.gather(*(passes(instead(choice, words, verdict)) for choice in offered))
+    fine = tuple(choice for choice, ok in zip(offered, passed, strict=True) if ok)
+    if spoken and "beep" in offered and "beep" not in fine:
+        return ()  # kinder words are sent with the beeped recording, and that is still rough
+    return fine
 
 
 def beeped(wav: bytes, prepared: Prepared) -> bytes:

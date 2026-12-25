@@ -9,7 +9,7 @@ from naanum.config import Settings
 from naanum.sarvam import Word
 from naanum.stories import StoryStore
 from naanum.web.app import create_app
-from tests.helpers import rough_word, wav
+from tests.helpers import rough_if, rough_word, wav
 
 FINE = {"fine": 0.96, "swearing": 0.01, "insult": 0.01, "hate": 0.01, "details": 0.01}
 AGREED = {"nickname": "Kadal", "language": "ta-IN", "theme": "exam", "adult": True, "consent": True, "video_ok": False}
@@ -23,7 +23,7 @@ def tamil(fake):
 
 
 def rough(fake, kind="insult"):
-    fake.scores = FINE | {"fine": 0.05, kind: 0.92}
+    fake.scores = rough_if("முட்டாள்", kind)
 
 
 def key(token):

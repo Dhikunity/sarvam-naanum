@@ -45,13 +45,13 @@ def weigh_paise(chars: int) -> float:
 
 
 def answer_paise(chars: int, *, typed: bool) -> float:
-    """One storyteller's answer: checks, two translations, a summary, and a computer voice if it was typed."""
-    return text_paise(chars) * (3 if typed else 2) + (judge_paise(chars) + weigh_paise(chars)) * 2 + 10
+    """One storyteller's answer: checks (what would replace a rough word is checked too), two translations, a summary, and a computer voice if it was typed."""
+    return text_paise(chars) * (3 if typed else 2) + (judge_paise(chars) + weigh_paise(chars)) * 3 + 10
 
 
 def turn_paise(chars: int) -> float:
     """One turn of a live talk: checks, finding rough words, and one translation."""
-    return text_paise(chars) + (judge_paise(chars) + weigh_paise(chars)) * 2 + 5
+    return text_paise(chars) + (judge_paise(chars) + weigh_paise(chars)) * 3 + 5
 
 
 def network_of(address: str | None) -> str:

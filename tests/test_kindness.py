@@ -199,7 +199,22 @@ async def test_it_is_not_asked_again_and_again(fake):
     assert (await check(fake, TEXT, WORDS)).kind == "unsure" and fake.called().count("complete_json") == 2
 
 
-async def test_a_word_that_was_never_said_does_not_hide_one_that_was(fake):
+@pytest.mark.parametrize("what", ["insult", "private detail"])
+async def test_a_rough_word_we_cannot_place_makes_it_unsure(fake, what):
+    """It may be there, spelled another way. Beeping only the other one would look finished when it isn't."""
     judged(fake, "insult")
-    fake.json["found"].append({"word": "awful", "what": "insult", "gentler": ""})
-    assert (await check(fake, TEXT, WORDS)).word_indexes == (1,)
+    fake.json["found"].append({"word": "98400 00000", "what": what, "gentler": ""})
+    assert await check(fake, TEXT, WORDS) == Verdict("unsure", (), None)
+
+
+async def test_a_private_detail_beside_an_insult_is_beeped_and_never_put_in_other_words(fake):
+    judged(fake, "insult")
+    fake.json["found"].append({"word": "principal", "what": "private detail", "gentler": "Kumar"})
+    assert await check(fake, TEXT, WORDS) == Verdict("insult", (1, 2), None)
+
+
+async def test_a_number_is_found_however_it_was_grouped(fake):
+    judged(fake, "details")
+    fake.json = rough_word("9000011111", what="private detail")
+    words = [Word(text, 0, 1) for text in "Call 90000 11111 now".split()]
+    assert (await check(fake, "", words)).word_indexes == (1, 2)

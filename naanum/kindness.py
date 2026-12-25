@@ -113,33 +113,57 @@ async def check(client: Sarvam, text: str, words: Sequence[Word]) -> Verdict:
             break
     else:
         return Verdict("unsure", (), None)
-    indexes = tuple(sorted({i for start, end, _ in places for i in range(start, end)}))
-    # A gentler wording could still give a private detail away, so none is offered for those.
-    return Verdict(kind, indexes, None if kind == "details" else _kinder(words, indexes, places))
+    indexes = tuple(sorted({i for place in places for i in range(place.start, place.end)}))
+    # A gentler wording could still give a private detail away, so none is offered when there is one.
+    private = kind == "details" or any(place.private for place in places)
+    return Verdict(kind, indexes, None if private else _kinder(words, indexes, places))
 
 
-def _places(found, words: Sequence[Word]) -> list[tuple[int, int, object]]:
-    """Where each rough word was said, as (start, end, gentler word). A word that was never said is left out."""
+@dataclass(frozen=True)
+class _Place:
+    start: int
+    end: int
+    private: bool
+    gentler: object  # whatever the model gave
+
+
+def _places(found, words: Sequence[Word]) -> list[_Place]:
+    """Where each rough word was said. Empty if any of them can't be placed: it may be there, spelled another way."""
     said, places = [_plain(word.text) for word in words], []
     for item in found if isinstance(found, list) else ():
         if not isinstance(item, dict) or item.get("what") not in _ROUGH:
             continue
-        rough = [_plain(part) for part in item["word"].split()] if isinstance(item.get("word"), str) else []
-        places += [(i, i + len(rough), item.get("gentler")) for i in range(len(said)) if rough and said[i:i + len(rough)] == rough]
+        spans = _spans(_plain(item["word"]) if isinstance(item.get("word"), str) else "", said)
+        if not spans:
+            return []
+        places += [_Place(start, end, item["what"] == "private detail", item.get("gentler")) for start, end in spans]
     return places
 
 
-def _kinder(words: Sequence[Word], indexes: Collection[int], places: Sequence[tuple[int, int, object]]) -> str | None:
+def _spans(rough: str, said: Sequence[str]) -> list[tuple[int, int]]:
+    """Every run of whole words that spells this, however it was spaced. "9000011111" is found in "90000 11111"."""
+    spans = []
+    for start in range(len(said)):
+        joined, end = "", start
+        while said[start] and end < len(said) and len(joined) < len(rough):
+            joined, end = joined + said[end], end + 1
+        if rough and joined == rough:
+            spans.append((start, end))
+    return spans
+
+
+def _kinder(words: Sequence[Word], indexes: Collection[int], places: Sequence[_Place]) -> str | None:
     """The same sentence with a gentler word, or no word, in place of each rough one. We make the swap, not the model,
     so nothing else they said can change."""
     text = " ".join(word.text for word in words)
     rough = {_plain(words[i].text) for i in indexes}
     swaps: dict[int, str] = {}
-    for start, end, gentler in places:
-        if not isinstance(gentler, str) or _plain(gentler) in rough or not _one_word(gentler, text):
+    for place in places:
+        gentler = place.gentler
+        if not isinstance(gentler, str) or gentler and _plain(gentler) in rough or not _one_word(gentler, text):
             return None
-        last = words[end - 1].text
-        swaps.setdefault(start, gentler and gentler + last[len(last.rstrip(_MARKS)):])
+        last = words[place.end - 1].text
+        swaps.setdefault(place.start, gentler and gentler + last[len(last.rstrip(_MARKS)):])
     kinder = " ".join(filter(None, (swaps.get(i, "") if i in indexes else word.text for i, word in enumerate(words))))
     return kinder or None
 
@@ -157,7 +181,8 @@ _MARKS = ".,!?;:।'\"“”‘’()…"
 
 
 def _plain(word: str) -> str:
-    return word.strip(_MARKS).casefold()
+    """Only its letters and digits, so that punctuation, spacing and capitals don't matter."""
+    return "".join(c for c in unicodedata.normalize("NFC", word.casefold()) if unicodedata.category(c)[0] in "LMN")
 
 
 def beep_spans(words: Sequence[Word], indexes: Collection[int], length: float) -> list[tuple[float, float]] | None:
