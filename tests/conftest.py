@@ -1,0 +1,54 @@
+import pytest
+
+from naanum.sarvam import SarvamError, Transcript
+
+
+class FakeSarvam:
+    """Stands in for Sarvam. Set the answers, then read `calls`."""
+
+    def __init__(self):
+        self.calls: list[tuple[str, tuple]] = []
+        self.fail_on: set[str] = set()
+        self.yes = 0.0
+        self.scores: dict[str, float] = {}
+        self.transcript = "I failed my exam"
+        self.language = "en-IN"
+        self.words = ()
+        self.json: dict = {}
+
+    def called(self) -> list[str]:
+        return [name for name, _ in self.calls]
+
+    def _record(self, name, *args):
+        self.calls.append((name, args))
+        if name in self.fail_on:
+            raise SarvamError(f"{name} failed")
+
+    async def transcribe(self, wav, *, words=False):
+        self._record("transcribe", wav, words)
+        return Transcript(self.transcript, self.language, self.words)
+
+    async def translate(self, text, source, target):
+        self._record("translate", text, source, target)
+        return f"[{target}] {text}"
+
+    async def speak(self, text, language):
+        self._record("speak", text, language)
+        return b"mp3:" + text.encode()
+
+    async def choose(self, state, instructions, options):
+        self._record("choose", state, instructions, options)
+        return self.scores
+
+    async def yes_probability(self, state, instructions):
+        self._record("yes_probability", state, instructions)
+        return self.yes
+
+    async def complete_json(self, system, user, name, schema):
+        self._record("complete_json", system, user, name, schema)
+        return self.json
+
+
+@pytest.fixture
+def fake():
+    return FakeSarvam()

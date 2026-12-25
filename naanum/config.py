@@ -1,0 +1,45 @@
+"""Settings that come from the environment, and the product's fixed rules."""
+
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass, field
+from pathlib import Path
+
+LANGUAGES = ("ta-IN", "hi-IN", "en-IN")
+
+# Provisional: Bulbul's default voice, until the day-one listening test.
+VOICES = {language: "shubh_enhi_ads" for language in LANGUAGES}
+
+DANGER_THRESHOLD = 0.3
+KINDNESS_CONFIDENCE = 0.6
+MAX_SECONDS = 30
+MAX_TYPED_CHARS = 500
+
+
+def _codes(value: str) -> frozenset[str]:
+    return frozenset(code.strip() for code in value.split(",") if code.strip())
+
+
+@dataclass(frozen=True)
+class Settings:
+    sarvam_api_key: str = field(default="", repr=False)
+    admin_password: str = field(default="", repr=False)
+    data_dir: Path = Path("data")
+    room_codes: frozenset[str] = field(default=frozenset(), repr=False)
+    invite_codes: frozenset[str] = field(default=frozenset(), repr=False)
+    daily_limit_paise: int = 5000
+    browser_limit_paise: int = 1000
+    judge_in_english: bool = False
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str] = os.environ) -> "Settings":
+        return cls(
+            sarvam_api_key=env.get("SARVAM_API_KEY", ""),
+            admin_password=env.get("ADMIN_PASSWORD", ""),
+            data_dir=Path(env.get("DATA_DIR") or "data"),
+            room_codes=_codes(env.get("ROOM_CODES", "")),
+            invite_codes=_codes(env.get("INVITE_CODES", "")),
+            daily_limit_paise=int(env.get("DAILY_LIMIT_PAISE") or 5000),
+            browser_limit_paise=int(env.get("BROWSER_LIMIT_PAISE") or 1000),
+            judge_in_english=env.get("JUDGE_IN_ENGLISH", "").lower() == "true",
+        )
