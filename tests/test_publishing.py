@@ -1,3 +1,4 @@
+import json
 from dataclasses import replace
 
 import pytest
@@ -84,3 +85,9 @@ async def test_a_replacement_that_is_no_gentler_is_not_offered_for_a_story(rough
     rough.json = rough_word("गधे", "उल्लू", gist="g")
     rough.scores = lambda said: rough_if("गधे" if "गधे" in said else "उल्लू")(said)
     assert (await prepare_clip(rough, wav(), "hi-IN", Settings())).choices == ("beep",)
+
+
+async def test_a_recording_held_before_close_calls_were_noted_still_opens(rough):
+    kept = json.loads((await prepare_clip(rough, wav(), "hi-IN", Settings())).to_json())
+    del kept["unsure_choices"]
+    assert Prepared.from_json(json.dumps(kept)).unsure_choices == ()

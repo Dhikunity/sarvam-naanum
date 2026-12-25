@@ -63,7 +63,8 @@ async def choose(request: Request, held: Waiting, choice: Choice) -> dict:
         raise ApiError("changed")
     finishing.add(held.id)
     try:
-        await _finish(request, held.story_id, held.prompt, held.wav, prepared, choice, waiting_id=held.id, question_id=held.question_id)
+        await _finish(request, held.story_id, held.prompt, held.wav, prepared, choice, waiting_id=held.id,
+                      unsure=choice in prepared.unsure_choices, question_id=held.question_id)
     finally:
         finishing.discard(held.id)
     return {"result": "added"}

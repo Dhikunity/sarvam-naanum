@@ -219,6 +219,16 @@ def test_an_unsure_answer_is_kept_and_the_administrator_is_told(api, fake, store
     assert store.clips(story.id)[0].unsure
 
 
+@pytest.mark.parametrize("left,unsure", [({kind: 0.2 for kind in FINE}, True), (FINE, False)])
+def test_the_administrator_is_told_when_the_beeped_answer_is_still_a_close_call(api, fake, store, token, left, unsure):
+    fake.scores = lambda said: rough_if("முட்டாள்")(said) if "முட்டாள்" in said else left
+    record(api, token)
+    [waiting] = look(api, token).json()["waiting"]
+    assert choose(api, token, waiting, "beep").json() == {"result": "added"}
+    [story] = store.all()
+    assert store.clips(story.id)[0].unsure is unsure
+
+
 # ---------- approving, reaching people and removing
 
 def test_approval_sends_the_story_to_the_administrator_with_a_description(api, store, token):

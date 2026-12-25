@@ -64,6 +64,7 @@ class Prepared:
     danger: bool
     choices: tuple[Choice, ...]
     typed: bool = False  # a computer voice reads it: it was typed, or the speaker chose another voice
+    unsure_choices: tuple[Choice, ...] = ()  # offered, but the administrator is told to listen closely
 
     def to_json(self) -> str:
         return json.dumps(asdict(self), ensure_ascii=False)
@@ -73,7 +74,7 @@ class Prepared:
         kept = json.loads(text)
         verdict = kept["verdict"] | {"word_indexes": tuple(kept["verdict"]["word_indexes"])}
         return cls(**kept | {"words": tuple(Word(**word) for word in kept["words"]), "verdict": Verdict(**verdict),
-                             "choices": tuple(kept["choices"])})
+                             "choices": tuple(kept["choices"]), "unsure_choices": tuple(kept.get("unsure_choices", ()))})
 
 
 @dataclass(frozen=True)
@@ -106,14 +107,16 @@ async def _checked(client: Sarvam, text: str, words: tuple[Word, ...], language:
                    length: float | None) -> Prepared:
     danger = await is_danger(client, text, language, settings)
     verdict = await check(client, text, words)
-    offered = choices(verdict, words, length)
+    offered, kinds = choices(verdict, words, length), {}
     if verdict.word_indexes:
         # An administrator listens to every story, so one that is only a close call may still go to them.
         async def passes(said: str) -> bool:
-            return await classify(client, said) in ("fine", "unsure")
+            kinds[said] = await classify(client, said)
+            return kinds[said] in ("fine", "unsure")
 
         offered = await still_fine(offered, words, verdict, passes, spoken=length is not None)
-    return Prepared(text, language, words, verdict, danger, offered, typed=length is None)
+    unsure = tuple(choice for choice in offered if kinds.get(instead(choice, words, verdict)) == "unsure")
+    return Prepared(text, language, words, verdict, danger, offered, typed=length is None, unsure_choices=unsure)
 
 
 def instead(choice: Choice, words: tuple[Word, ...], verdict: Verdict) -> str:
