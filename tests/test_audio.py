@@ -4,7 +4,7 @@ import wave
 
 import pytest
 
-from naanum.audio import BadAudio, seconds, to_wav
+from naanum.audio import BadAudio, seconds, to_mp3, to_wav
 
 
 def tone(length, path, *codec):
@@ -36,3 +36,9 @@ def test_an_upload_cannot_make_us_read_other_files(tmp_path):
 
 def test_a_very_long_recording_is_not_fully_decoded(tmp_path):
     assert 30 < seconds(to_wav(tone(300, tmp_path / "long.webm", "-c:a", "libopus"))) < 33
+
+
+def test_kept_recordings_are_small_and_play_everywhere(tmp_path):
+    wav = to_wav(tone(2, tmp_path / "a.wav"))
+    mp3 = to_mp3(wav)
+    assert len(mp3) < len(wav) and seconds(to_wav(mp3)) == pytest.approx(2, abs=0.1)

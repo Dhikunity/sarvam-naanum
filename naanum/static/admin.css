@@ -1,0 +1,34 @@
+:root { --ink: #1b2148; --paper: #fffdf8; --line: #c9cbe0; --me: #f6b23c; --alert: #a8322b; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1rem/1.5 "Anek Latin", "Anek Tamil", "Anek Devanagari", "Noto Sans Tamil", "Noto Sans Devanagari", system-ui, sans-serif; }
+main { max-width: 62rem; margin: 0 auto; padding: 1.5rem 1.25rem 4rem; }
+h1, h2, h3, p { margin: 0 0 .5rem; overflow-wrap: anywhere; }
+h1 { font-size: 1.9rem; }
+h2 { font-size: 1.4rem; }
+h3 { font-size: 1.05rem; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { min-height: 2.75rem; padding: .4rem 1rem; border: 1.5px solid var(--ink); border-radius: .5rem; background: none; cursor: pointer; }
+button.main { background: var(--me); font-weight: 600; }
+button.danger { border-color: var(--alert); color: var(--alert); }
+button:disabled { opacity: .5; cursor: default; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+input:not([type="checkbox"]), select, textarea { display: block; width: 100%; min-height: 2.6rem; margin-top: .2rem; padding: .45rem .6rem; border: 1.5px solid var(--line); border-radius: .4rem; background: #fff; }
+input[type="checkbox"] { width: 1.2rem; height: 1.2rem; flex: none; margin: .15rem 0 0; }
+.tick { display: flex; gap: .6rem; align-items: flex-start; }
+#message { position: sticky; top: 0; z-index: 1; padding: .7rem 1rem; border-radius: .5rem; background: var(--ink); color: var(--paper); }
+#message:empty { display: none; }
+#message.bad { background: var(--alert); }
+details, article, .samples { margin-top: 1.5rem; padding-top: 1.5rem; border-top: 1.5px solid var(--line); }
+summary { font-size: 1.2rem; font-weight: 600; cursor: pointer; }
+#new-story { display: grid; gap: 1rem; max-width: 40rem; margin-top: 1rem; }
+fieldset { display: grid; gap: .8rem; border: 1.5px solid var(--line); border-radius: .5rem; padding: 1rem; }
+.warning { padding: .6rem .8rem; border: 1.5px solid var(--alert); border-radius: .5rem; color: var(--alert); font-weight: 600; }
+.clip { padding: 1rem 0; border-top: 1px solid var(--line); }
+.clip audio { width: 100%; max-width: 26rem; }
+.captions { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1rem; margin: .6rem 0; }
+.caption { display: grid; gap: .5rem; align-content: start; justify-items: start; }
+.caption > label:first-child { width: 100%; font-weight: 600; }
+.caption textarea { font-weight: 400; }
+.caption.unsaved textarea { border-color: var(--me); border-width: 2.5px; }
+.steps { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-top: 1rem; }

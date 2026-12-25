@@ -110,6 +110,9 @@ class StoryStore:
     def published(self) -> list[Story]:
         return [_story(row) for row in self._conn.execute("SELECT * FROM story WHERE status = 'published' ORDER BY id")]
 
+    def all(self) -> list[Story]:
+        return [_story(row) for row in self._conn.execute("SELECT * FROM story ORDER BY id DESC")]
+
     def clip(self, clip_id: int) -> Clip | None:
         row = self._conn.execute("SELECT * FROM clip WHERE id = ?", (clip_id,)).fetchone()
         return self._clip(row) if row else None

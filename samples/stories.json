@@ -1,78 +1,50 @@
 [
-  {
-    "nickname": "Baarish", "language": "hi-IN", "theme": "exam",
-    "title_en": "Failed two college papers and hid it",
-    "summary_en": "Failed two college exam papers, hid the result from family, told an elder sister first, and passed later",
-    "clips": [
-      {"prompt": 1, "words": {
-        "hi-IN": "कॉलेज के दूसरे साल में मेरे दो पेपर रह गए। रिज़ल्ट मैंने अपने फ़ोन में ही छुपा लिया। घर पर सबसे कहा, सब ठीक है।",
-        "ta-IN": "காலேஜ் ரெண்டாவது வருஷத்துல எனக்கு ரெண்டு பேப்பர் போச்சு. ரிசல்ட்ட என் ஃபோன்லயே மறைச்சு வெச்சேன். வீட்ல எல்லார்கிட்டயும் எல்லாம் ஓகேன்னு சொன்னேன்.",
-        "en-IN": "In my second year of college I failed two papers. I kept the result hidden on my phone. At home I told everyone it was fine."}},
-      {"prompt": 2, "words": {
-        "hi-IN": "सबसे पहले मैंने अपनी बड़ी बहन को बताया। फ़ोन पर बस इतना कहा, दीदी, मुझे मदद चाहिए। फिर पापा को बताते समय वो मेरे साथ खड़ी रही।",
-        "ta-IN": "முதல்ல என் அக்காகிட்ட தான் சொன்னேன். ஃபோன்ல, அக்கா, எனக்கு ஹெல்ப் வேணும்னு மட்டும் சொன்னேன். அப்புறம் அப்பாகிட்ட சொல்லும்போது அவ என் கூட நின்னா.",
-        "en-IN": "I told my elder sister first. On the phone I only said, I need help. Then she stood beside me when I told my father."}},
-      {"prompt": 4, "words": {
-        "hi-IN": "हर शाम एक दोस्त के साथ एक घंटा पढ़ाई। बस एक घंटा। छह महीने बाद दोनों पेपर निकल गए।",
-        "ta-IN": "தினமும் சாயங்காலம் ஒரு ஃப்ரெண்ட் கூட ஒரு மணி நேரம் படிச்சேன். ஒரே ஒரு மணி நேரம். ஆறு மாசத்துல ரெண்டு பேப்பரும் க்ளியர் ஆச்சு.",
-        "en-IN": "What helped was one hour of study with a friend every evening. Just one hour. Six months later I cleared both papers."}}
-    ]
-  },
-  {
-    "nickname": "Megam", "language": "ta-IN", "theme": "exam",
-    "title_en": "Failed the Class 12 exam while friends celebrated",
-    "summary_en": "Failed the Class 12 exam, stayed alone in a room, told mother first, and wrote one subject again",
-    "clips": [
-      {"prompt": 1, "words": {
-        "ta-IN": "ப்ளஸ் டூ எக்ஸாம்ல நான் ஃபெயில். அன்னிக்கு ஃப்ரெண்ட்ஸ் எல்லாரும் ஸ்வீட் குடுத்துட்டு இருந்தாங்க. நான் ரூம் கதவ மூடிட்டு உக்காந்துட்டேன்.",
-        "hi-IN": "बारहवीं की परीक्षा में मेरा रिज़ल्ट फेल आया। उस दिन सारे दोस्त मिठाई बाँट रहे थे। मैंने अपने कमरे का दरवाज़ा बंद कर लिया।",
-        "en-IN": "I failed my Class 12 exam. That day all my friends were handing out sweets. I shut the door of my room and just sat there."}},
-      {"prompt": 2, "words": {
-        "ta-IN": "அம்மாகிட்ட தான் முதல்ல சொன்னேன். அவங்க எதுவும் கேக்கல. சாப்பிட வான்னு மட்டும் சொன்னாங்க.",
-        "hi-IN": "सबसे पहले माँ को बताया। उन्होंने कुछ नहीं पूछा। बस इतना कहा, आओ, खाना खा लो।",
-        "en-IN": "I told my mother first. She didn't ask me anything. She only said, come and eat."}},
-      {"prompt": 4, "words": {
-        "ta-IN": "சப்ளிமெண்டரி எக்ஸாம் இருக்குன்னு ஒரு டீச்சர் சொன்னாங்க. ஒரு சப்ஜெக்ட் மட்டும் மறுபடி எழுதினேன். இப்போ டிப்ளமோ படிக்கிறேன்.",
-        "hi-IN": "एक टीचर ने बताया कि सप्लीमेंट्री परीक्षा भी होती है। मैंने बस एक विषय दोबारा लिखा। अब मेरा डिप्लोमा चल रहा है।",
-        "en-IN": "What helped was a teacher telling me about the supplementary exam. I wrote just one subject again. Now I'm studying for a diploma."}}
-    ]
-  },
-  {
-    "nickname": "Karai", "language": "ta-IN", "theme": "job",
-    "title_en": "Lost a job and pretended to go to work",
-    "summary_en": "Lost a job in a sudden meeting, pretended to go to the office for two weeks, then told a younger brother",
-    "clips": [
-      {"prompt": 1, "words": {
-        "ta-IN": "ஒரு காலைல பத்து நிமிஷ மீட்டிங்ல என் வேலை போச்சு. ரெண்டு வாரம் தினமும் ஆபீஸ் போற மாதிரி கிளம்பி, பார்க்ல உக்காந்துட்டு இருந்தேன்.",
-        "hi-IN": "एक सुबह दस मिनट की मीटिंग में मेरी नौकरी चली गई। दो हफ़्ते तक मैंने रोज़ ऑफ़िस जाने का दिखावा किया और पूरा दिन पार्क में काटा।",
-        "en-IN": "One morning I lost my job in a ten-minute meeting. For two weeks I left home as if I was going to the office, and sat in a park."}},
-      {"prompt": 2, "words": {
-        "ta-IN": "என் தம்பிகிட்ட தான் முதல்ல சொன்னேன். பார்க்ல இருந்தே ஃபோன் பண்ணேன். அவன் அன்னிக்கே என்னைப் பாக்க வந்துட்டான்.",
-        "hi-IN": "सबसे पहले छोटे भाई को बताया। पार्क से ही फ़ोन किया। वो उसी दिन मुझसे मिलने आ गया।",
-        "en-IN": "I told my younger brother first. I called him from the park itself. He came to see me that same day."}},
-      {"prompt": 4, "words": {
-        "ta-IN": "முன்னாடி என் கூட வேலை செஞ்ச பத்து பேருக்கு மெசேஜ் அனுப்பினேன். ஒன்பது பேர் பதில் சொல்லல. ஒருத்தர் சொன்னார். அதுவே போதுமா இருந்துச்சு.",
-        "hi-IN": "मैंने साथ काम कर चुके दस लोगों को मैसेज किया। नौ ने जवाब नहीं दिया। एक ने दिया। वही काफ़ी था।",
-        "en-IN": "What helped was sending a message to ten people I used to work with. Nine didn't reply. One did. That was enough."}}
-    ]
-  },
-  {
-    "nickname": "Naav", "language": "hi-IN", "theme": "money",
-    "title_en": "Lost four years of savings in a friend's shop",
-    "summary_en": "Lost savings by putting money in a friend's shop that closed, and told mother a month later",
-    "clips": [
-      {"prompt": 1, "words": {
-        "hi-IN": "मैंने अपनी चार साल की बचत एक दोस्त की दुकान में लगा दी। आठ महीने में दुकान बंद हो गई। मुझे लगा, सब मेरी गलती है।",
-        "ta-IN": "நாலு வருஷ சேமிப்ப ஒரு ஃப்ரெண்டோட கடையில போட்டேன். எட்டு மாசத்துல கடை மூடிட்டாங்க. எல்லாம் என் தப்புன்னு நினைச்சேன்.",
-        "en-IN": "I put four years of savings into a friend's shop. The shop closed in eight months. I felt it was all my fault."}},
-      {"prompt": 2, "words": {
-        "hi-IN": "माँ को एक महीने बाद बताया। पहले मैंने सारा हिसाब एक काग़ज़ पर लिखा, फिर वो काग़ज़ उनके हाथ में दे दिया।",
-        "ta-IN": "ஒரு மாசம் கழிச்சு அம்மாகிட்ட சொன்னேன். முதல்ல எல்லா கணக்கையும் ஒரு பேப்பர்ல எழுதி, அந்த பேப்பர அவங்க கையில குடுத்தேன்.",
-        "en-IN": "I told my mother a month later. First I wrote all the accounts on a sheet of paper, then I put that paper in her hand."}},
-      {"prompt": 4, "words": {
-        "hi-IN": "मैंने हर महीने बस पाँच सौ रुपये अलग रखने से शुरुआत की। रकम छोटी थी, पर नींद वापस आने लगी।",
-        "ta-IN": "மாசம் ஐநூறு ரூபா மட்டும் தனியா வெக்க ஆரம்பிச்சேன். சின்ன தொகை தான். ஆனா தூக்கம் திரும்ப வந்துச்சு.",
-        "en-IN": "What helped was putting aside just five hundred rupees a month. It was a small amount, but I began to sleep again."}}
-    ]
-  }
+  {"nickname": "Baarish", "language": "hi-IN", "theme": "exam", "title_en": "Failed two college papers and hid it", "summary_en": "Failed two college exam papers, hid the result from family, told an elder sister first, and passed later", "clips": [
+    {"prompt": 1, "words": {"hi-IN": "कॉलेज के दूसरे साल में मेरे दो पेपर रह गए। रिज़ल्ट मैंने अपने फ़ोन में ही छुपा लिया। घर पर सबसे कहा, सब ठीक है।", "ta-IN": "காலேஜ் ரெண்டாவது வருஷத்துல எனக்கு ரெண்டு பேப்பர் போச்சு. ரிசல்ட்ட என் ஃபோன்லயே மறைச்சு வெச்சேன். வீட்ல எல்லார்கிட்டயும் எல்லாம் ஓகேன்னு சொன்னேன்.", "en-IN": "In my second year of college I failed two papers. I kept the result hidden on my phone. At home I told everyone it was fine."}},
+    {"prompt": 2, "words": {"hi-IN": "सबसे पहले मैंने अपनी बड़ी बहन को बताया। फ़ोन पर बस इतना कहा, दीदी, मुझे मदद चाहिए। फिर पापा को बताते समय वो मेरे साथ खड़ी रही।", "ta-IN": "முதல்ல என் அக்காகிட்ட தான் சொன்னேன். ஃபோன்ல, அக்கா, எனக்கு ஹெல்ப் வேணும்னு மட்டும் சொன்னேன். அப்புறம் அப்பாகிட்ட சொல்லும்போது அவ என் கூட நின்னா.", "en-IN": "I told my elder sister first. On the phone I only said, I need help. Then she stood beside me when I told my father."}},
+    {"prompt": 3, "words": {"hi-IN": "जिस दिन दोस्तों ने पार्टी के लिए बुलाया। मैंने बीमारी का बहाना बनाया। पूरी रात नींद नहीं आई।", "ta-IN": "ஃப்ரெண்ட்ஸ் பார்ட்டிக்கு கூப்பிட்ட அன்னிக்கு தான். உடம்பு சரியில்லன்னு சொல்லிட்டேன். ராத்திரி பூரா தூக்கம் வரல.", "en-IN": "The day my friends called me to a party. I pretended to be ill. I couldn't sleep all night."}},
+    {"prompt": 4, "words": {"hi-IN": "हर शाम एक दोस्त के साथ एक घंटा पढ़ाई। बस एक घंटा। छह महीने बाद दोनों पेपर निकल गए।", "ta-IN": "தினமும் சாயங்காலம் ஒரு ஃப்ரெண்ட் கூட ஒரு மணி நேரம் படிச்சேன். ஒரே ஒரு மணி நேரம். ஆறு மாசத்துல ரெண்டு பேப்பரும் க்ளியர் ஆச்சு.", "en-IN": "One hour of study with a friend every evening. Just one hour. Six months later I cleared both papers."}},
+    {"prompt": 5, "words": {"hi-IN": "अब मेरा एक नियम है। बुरी ख़बर उसी दिन किसी एक को बतानी है।", "ta-IN": "இப்போ எனக்கு ஒரு ரூல் இருக்கு. கெட்ட செய்தின்னா அன்னிக்கே யாராவது ஒருத்தர்கிட்ட சொல்லிடணும்.", "en-IN": "Now I have one rule. Bad news has to be told to at least one person the same day."}},
+    {"prompt": 6, "words": {"hi-IN": "पूरी दुनिया को बताने की ज़रूरत नहीं। बस एक इंसान चुनिए। आज ही।", "ta-IN": "ஊருக்கே சொல்ல வேண்டாம். ஒருத்தர மட்டும் தேர்ந்தெடுங்க. இன்னிக்கே.", "en-IN": "You don't have to tell the whole world. Choose just one person. Today."}}
+  ]},
+  {"nickname": "Megam", "language": "ta-IN", "theme": "exam", "title_en": "Failed the Class 12 exam while friends celebrated", "summary_en": "Failed the Class 12 exam, stayed alone in a room, told mother first, and wrote one subject again", "clips": [
+    {"prompt": 1, "words": {"ta-IN": "ப்ளஸ் டூ எக்ஸாம்ல நான் ஃபெயில். அன்னிக்கு ஃப்ரெண்ட்ஸ் எல்லாரும் ஸ்வீட் குடுத்துட்டு இருந்தாங்க. நான் ரூம் கதவ மூடிட்டு உக்காந்துட்டேன்.", "hi-IN": "बारहवीं की परीक्षा में मेरा रिज़ल्ट फेल आया। उस दिन सारे दोस्त मिठाई बाँट रहे थे। मैंने अपने कमरे का दरवाज़ा बंद कर लिया।", "en-IN": "I failed my Class 12 exam. That day all my friends were handing out sweets. I shut the door of my room and just sat there."}},
+    {"prompt": 2, "words": {"ta-IN": "அம்மாகிட்ட தான் முதல்ல சொன்னேன். அவங்க எதுவும் கேக்கல. சாப்பிட வான்னு மட்டும் சொன்னாங்க.", "hi-IN": "सबसे पहले माँ को बताया। उन्होंने कुछ नहीं पूछा। बस इतना कहा, आओ, खाना खा लो।", "en-IN": "I told my mother first. She didn't ask me anything. She only said, come and eat."}},
+    {"prompt": 3, "words": {"ta-IN": "மார்க் ஷீட் வாங்க ஸ்கூலுக்கு போன நாள். எல்லாரும் எந்த காலேஜ்னு கேட்டுட்டே இருந்தாங்க. பதில் சொல்லாம வீட்டுக்கு வந்துட்டேன்.", "hi-IN": "वो दिन जब स्कूल से मार्कशीट लेनी थी। सब पूछ रहे थे, कौन सा कॉलेज? बिना जवाब दिए मैंने घर का रास्ता पकड़ लिया।", "en-IN": "The day I went to school for my mark sheet. Everyone kept asking which college. I went home without answering."}},
+    {"prompt": 4, "words": {"ta-IN": "சப்ளிமெண்டரி எக்ஸாம் இருக்குன்னு ஒரு டீச்சர் சொன்னாங்க. ஒரு சப்ஜெக்ட் மட்டும் மறுபடி எழுதினேன். இப்போ டிப்ளமோ படிக்கிறேன்.", "hi-IN": "एक टीचर ने बताया कि सप्लीमेंट्री परीक्षा भी होती है। मैंने बस एक विषय दोबारा लिखा। अब मेरा डिप्लोमा चल रहा है।", "en-IN": "A teacher told me about the supplementary exam. I wrote just one subject again. Now I'm studying for a diploma."}},
+    {"prompt": 5, "words": {"ta-IN": "முன்னாடி மார்க் தான் நான்னு நினைச்சேன். இப்போ அப்படி இல்ல. புரியலன்னா கேள்வி கேக்க பயப்படுறதும் இல்ல.", "hi-IN": "पहले लगता था, मेरे नंबर ही मेरी पहचान हैं। अब ऐसा नहीं लगता। कुछ समझ न आए, तो सवाल पूछने में डर भी नहीं लगता।", "en-IN": "I used to think my marks were who I am. I don't think that now. And when I don't understand something, I'm not afraid to ask."}},
+    {"prompt": 6, "words": {"ta-IN": "இன்னிக்கு எல்லாமே முடிஞ்சு போன மாதிரி தோணும். ஆனா அப்படி இல்ல. முதல்ல சாப்பிடுங்க. மத்தத நாளைக்கு பாக்கலாம்.", "hi-IN": "आज लगेगा कि सब ख़त्म हो गया। ऐसा नहीं है। पहले खाना खा लीजिए। बाक़ी कल देखेंगे।", "en-IN": "Today it will feel as if everything is over. It isn't. Eat first. The rest can wait until tomorrow."}}
+  ]},
+  {"nickname": "Karai", "language": "ta-IN", "theme": "job", "title_en": "Lost a job and pretended to go to work", "summary_en": "Lost a job in a sudden meeting, pretended to go to the office for two weeks, then told a younger brother", "clips": [
+    {"prompt": 1, "words": {"ta-IN": "ஒரு காலைல பத்து நிமிஷ மீட்டிங்ல என் வேலை போச்சு. ரெண்டு வாரம் தினமும் ஆபீஸ் போற மாதிரி கிளம்பி, பார்க்ல உக்காந்துட்டு இருந்தேன்.", "hi-IN": "एक सुबह दस मिनट की मीटिंग में मेरी नौकरी चली गई। दो हफ़्ते तक मैंने रोज़ ऑफ़िस जाने का दिखावा किया और पूरा दिन पार्क में काटा।", "en-IN": "One morning I lost my job in a ten-minute meeting. For two weeks I left home as if I was going to the office, and sat in a park."}},
+    {"prompt": 2, "words": {"ta-IN": "என் தம்பிகிட்ட தான் முதல்ல சொன்னேன். பார்க்ல இருந்தே ஃபோன் பண்ணேன். அவன் அன்னிக்கே என்னைப் பாக்க வந்துட்டான்.", "hi-IN": "सबसे पहले छोटे भाई को बताया। पार्क से ही फ़ोन किया। वो उसी दिन मुझसे मिलने आ गया।", "en-IN": "I told my younger brother first. I called him from the park itself. He came to see me that same day."}},
+    {"prompt": 3, "words": {"ta-IN": "சம்பளம் வர்ற நாள் தான் ரொம்ப கஷ்டம். வீட்ல எல்லாரும் சாதாரணமா இருந்தாங்க. இந்த மாசம் பணம் வராதுன்னு எனக்கு மட்டும் தான் தெரியும்.", "hi-IN": "सबसे मुश्किल था तनख़्वाह वाला दिन। घर में सब रोज़ की तरह थे। सिर्फ़ मुझे पता था कि इस महीने पैसे नहीं आएँगे।", "en-IN": "Payday was the hardest. Everyone at home was just as usual. Only I knew that no money was coming this month."}},
+    {"prompt": 4, "words": {"ta-IN": "முன்னாடி என் கூட வேலை செஞ்ச பத்து பேருக்கு மெசேஜ் அனுப்பினேன். ஒன்பது பேர் பதில் சொல்லல. ஒருத்தர் சொன்னார். அதுவே போதுமா இருந்துச்சு.", "hi-IN": "मैंने साथ काम कर चुके दस लोगों को मैसेज किया। नौ ने जवाब नहीं दिया। एक ने दिया। वही काफ़ी था।", "en-IN": "I sent a message to ten people I used to work with. Nine didn't reply. One did. That was enough."}},
+    {"prompt": 5, "words": {"ta-IN": "புது வேலை கிடைக்க நாலு மாசம் ஆச்சு. சம்பளம் கொஞ்சம் கம்மி. ஆனா இப்போ வேலைய பத்தி வீட்ல எதையும் மறைக்கிறது இல்ல.", "hi-IN": "नई नौकरी मिलने में चार महीने लगे। तनख़्वाह थोड़ी कम है। पर अब घर पर काम की कोई बात छुपी नहीं रहती।", "en-IN": "It took four months to find a new job. The pay is a little less. But now I hide nothing about work at home."}},
+    {"prompt": 6, "words": {"ta-IN": "வேலை போனத வெச்சு உங்கள நீங்களே எடை போடாதீங்க. பார்க்ல தனியா உக்காராதீங்க. ஒருத்தருக்கு ஃபோன் பண்ணுங்க.", "hi-IN": "नौकरी जाने से अपनी क़ीमत मत आँकिए। पार्क में अकेले मत बैठिए। किसी एक को फ़ोन कीजिए।", "en-IN": "Don't measure yourself by a lost job. Don't sit alone in the park. Call one person."}}
+  ]},
+  {"nickname": "Naav", "language": "hi-IN", "theme": "money", "title_en": "Lost four years of savings in a friend's shop", "summary_en": "Lost savings by putting money in a friend's shop that closed, and told mother a month later", "clips": [
+    {"prompt": 1, "words": {"hi-IN": "मैंने अपनी चार साल की बचत एक दोस्त की दुकान में लगा दी। आठ महीने में दुकान बंद हो गई। मुझे लगा, सब मेरी गलती है।", "ta-IN": "நாலு வருஷ சேமிப்ப ஒரு ஃப்ரெண்டோட கடையில போட்டேன். எட்டு மாசத்துல கடை மூடிட்டாங்க. எல்லாம் என் தப்புன்னு நினைச்சேன்.", "en-IN": "I put four years of savings into a friend's shop. The shop closed in eight months. I felt it was all my fault."}},
+    {"prompt": 2, "words": {"hi-IN": "माँ को एक महीने बाद बताया। पहले मैंने सारा हिसाब एक काग़ज़ पर लिखा, फिर वो काग़ज़ उनके हाथ में दे दिया।", "ta-IN": "ஒரு மாசம் கழிச்சு அம்மாகிட்ட சொன்னேன். முதல்ல எல்லா கணக்கையும் ஒரு பேப்பர்ல எழுதி, அந்த பேப்பர அவங்க கையில குடுத்தேன்.", "en-IN": "I told my mother a month later. First I wrote all the accounts on a sheet of paper, then I put that paper in her hand."}},
+    {"prompt": 3, "words": {"hi-IN": "जिस दिन दुकान का बोर्ड उतरा। मेरा दोस्त रो रहा था। मुझे उस पर ग़ुस्सा भी आ रहा था और तरस भी।", "ta-IN": "கடை போர்ட கழட்டின அன்னிக்கு. என் ஃப்ரெண்ட் அழுதுட்டு இருந்தான். எனக்கு அவன் மேல கோவமும் வந்துச்சு, பாவமாவும் இருந்துச்சு.", "en-IN": "The day the shop's sign came down. My friend was crying. I was angry with him, and I felt sorry for him too."}},
+    {"prompt": 4, "words": {"hi-IN": "मैंने हर महीने बस पाँच सौ रुपये अलग रखने से शुरुआत की। रकम छोटी थी, पर नींद वापस आने लगी।", "ta-IN": "மாசம் ஐநூறு ரூபா மட்டும் தனியா வெக்க ஆரம்பிச்சேன். சின்ன தொகை தான். ஆனா தூக்கம் திரும்ப வந்துச்சு.", "en-IN": "I started by putting aside just five hundred rupees a month. It was a small amount, but I began to sleep again."}},
+    {"prompt": 5, "words": {"hi-IN": "दोस्ती बच गई। अब पैसों की हर बात हम लिखकर करते हैं।", "ta-IN": "எங்க நட்பு உடையல. இப்போ பணத்த பத்தின எல்லாத்தையும் எழுதி வெச்சுக்கிறோம்.", "en-IN": "The friendship survived. Now we put everything about money in writing."}},
+    {"prompt": 6, "words": {"hi-IN": "ख़ुद को सज़ा मत दीजिए। सारा हिसाब एक काग़ज़ पर लिखिए। सामने दिखेगा, तो डर थोड़ा छोटा लगेगा।", "ta-IN": "உங்கள நீங்களே தண்டிச்சுக்காதீங்க. எல்லா கணக்கையும் ஒரு பேப்பர்ல எழுதுங்க. கண்ணு முன்னாடி இருந்தா பயம் கொஞ்சம் சின்னதா தெரியும்.", "en-IN": "Don't punish yourself. Write all the accounts on a sheet of paper. Once you can see it, the fear feels a little smaller."}}
+  ]},
+  {"nickname": "Subah", "language": "hi-IN", "theme": "job", "title_en": "Contract ended and nine interviews went nowhere", "summary_en": "Contract job ended suddenly, was turned down in nine interviews, told a neighbour first, and later found a permanent job", "clips": [
+    {"prompt": 1, "words": {"hi-IN": "मेरा कॉन्ट्रैक्ट अचानक ख़त्म हो गया। उसके बाद नौ इंटरव्यू दिए। हर बार वही जवाब, हम आपको बताएँगे।", "ta-IN": "என் கான்ட்ராக்ட் திடீர்னு முடிஞ்சு போச்சு. அதுக்கப்புறம் ஒன்பது இன்டர்வியூ போனேன். ஒவ்வொரு தடவையும் அதே பதில், நாங்க அப்புறம் சொல்றோம்.", "en-IN": "My contract ended suddenly. After that I went to nine interviews. Every time it was the same answer, we'll let you know."}},
+    {"prompt": 2, "words": {"hi-IN": "सबसे पहले पड़ोस की आंटी को बताया। उन्होंने चाय पिलाई और कहा, मेरे बेटे के साथ भी यही हुआ था।", "ta-IN": "முதல்ல பக்கத்து வீட்டு ஆன்ட்டிகிட்ட சொன்னேன். அவங்க டீ குடுத்து, என் பையனுக்கும் இதே தான் நடந்துச்சுன்னு சொன்னாங்க.", "en-IN": "I told the aunty next door first. She gave me tea and said, the same thing happened to my son."}},
+    {"prompt": 3, "words": {"hi-IN": "नौवें इंटरव्यू के बाद बस स्टॉप पर तीन बसें निकल गईं। मुझसे उठा ही नहीं गया।", "ta-IN": "ஒன்பதாவது இன்டர்வியூ முடிஞ்சு பஸ் ஸ்டாப்ல உக்காந்திருந்தேன். மூணு பஸ் போயிடுச்சு. என்னால எழுந்திரிக்கவே முடியல.", "en-IN": "After the ninth interview, three buses went past me at the bus stop. I just couldn't get up."}},
+    {"prompt": 4, "words": {"hi-IN": "मैंने एक कॉपी में हर इंटरव्यू का एक सवाल लिखना शुरू किया। दसवीं बार तक जवाब तैयार थे।", "ta-IN": "ஒவ்வொரு இன்டர்வியூல கேட்ட ஒரு கேள்விய ஒரு நோட்ல எழுத ஆரம்பிச்சேன். பத்தாவது தடவ பதில் ரெடியா இருந்துச்சு.", "en-IN": "I started writing down one question from every interview in a notebook. By the tenth, I had the answers ready."}},
+    {"prompt": 5, "words": {"hi-IN": "अब मेरी नौकरी पक्की है। फिर भी वो कॉपी मैंने संभालकर रखी है।", "ta-IN": "இப்போ எனக்கு நிரந்தர வேலை இருக்கு. ஆனாலும் அந்த நோட்ட பத்திரமா வெச்சிருக்கேன்.", "en-IN": "I have a permanent job now. I've still kept that notebook safe."}},
+    {"prompt": 6, "words": {"hi-IN": "जवाब न आने से आपकी क़ीमत कम नहीं होती। आज एक अर्ज़ी भेजिए, फिर बाहर टहल आइए।", "ta-IN": "பதில் வரலன்னா உங்க மதிப்பு குறையாது. இன்னிக்கு ஒரு அப்ளிகேஷன் அனுப்புங்க, அப்புறம் வெளில ஒரு நடை போயிட்டு வாங்க.", "en-IN": "No reply doesn't make you worth less. Send one application today, then go out for a walk."}}
+  ]},
+  {"nickname": "Vidiyal", "language": "ta-IN", "theme": "money", "title_en": "Lost borrowed money in online trading", "summary_en": "Lost savings and borrowed money in online share trading, avoided calls about the loan, told an elder brother first, and repaid it slowly", "clips": [
+    {"prompt": 1, "words": {"ta-IN": "ஃபோன்ல ஷேர் டிரேடிங் ஆரம்பிச்சேன். முதல் மாசம் லாபம் வந்துச்சு. அப்புறம் கடன் வாங்கி போட்டேன். மூணு நாள்ல எல்லாம் போச்சு.", "hi-IN": "मैंने फ़ोन पर शेयर ट्रेडिंग शुरू की। पहले महीने फ़ायदा हुआ। फिर उधार लेकर पैसे लगाए। तीन दिन में सब डूब गया।", "en-IN": "I started share trading on my phone. The first month I made a profit. Then I borrowed money and put it in. In three days it was all gone."}},
+    {"prompt": 2, "words": {"ta-IN": "என் அண்ணன்கிட்ட தான் முதல்ல சொன்னேன். அவன் திட்டல. எவ்வளவு கடன், யார்கிட்டன்னு மட்டும் கேட்டான்.", "hi-IN": "सबसे पहले बड़े भाई को बताया। उसने डाँटा नहीं। बस पूछा, कितना उधार है और किससे लिया है।", "en-IN": "I told my elder brother first. He didn't scold me. He only asked how much I owed, and to whom."}},
+    {"prompt": 3, "words": {"ta-IN": "கடன் குடுத்த ஃப்ரெண்ட் ஃபோன் பண்ண நாள். நான் எடுக்கல. அவன் பன்னிரண்டு தடவ கூப்பிட்டான்.", "hi-IN": "जिस दिन उधार देने वाले दोस्त का फ़ोन आया। मैंने नहीं उठाया। उसने बारह बार फ़ोन किया।", "en-IN": "The day the friend who lent me money called. I didn't pick up. He called twelve times."}},
+    {"prompt": 4, "words": {"ta-IN": "டிரேடிங் ஆப்ப ஃபோன்ல இருந்து எடுத்துட்டேன். கடன் குடுத்தவங்ககிட்ட நேரா பேசி, மாசா மாசம் கொஞ்சமா குடுக்குறேன்னு சொன்னேன்.", "hi-IN": "मैंने ट्रेडिंग ऐप फ़ोन से हटा दिया। जिनसे उधार लिया था, उनसे सीधे बात की और हर महीने थोड़ा लौटाने की बात तय की।", "en-IN": "I removed the trading app from my phone. I spoke directly to the people I owed and told them I'd pay a little back every month."}},
+    {"prompt": 5, "words": {"ta-IN": "கடன் முடிய ஒன்றரை வருஷம் ஆச்சு. இப்போ ஃபோன் அடிச்சா பயம் இல்ல.", "hi-IN": "उधार चुकाने में डेढ़ साल लगा। अब फ़ोन बजता है, तो डर नहीं लगता।", "en-IN": "It took a year and a half to clear the loan. Now I'm not afraid when the phone rings."}},
+    {"prompt": 6, "words": {"ta-IN": "போன பணத்த ஒரே நாள்ல திரும்ப எடுக்க பாக்காதீங்க. இன்னிக்கு நிறுத்துங்க. ஒருத்தர்கிட்ட உண்மைய சொல்லுங்க.", "hi-IN": "डूबा हुआ पैसा एक ही दिन में वापस लाने की कोशिश मत कीजिए। आज रुक जाइए। किसी एक को सच बताइए।", "en-IN": "Don't try to win back the lost money in one day. Stop today. Tell one person the truth."}}
+  ]}
 ]

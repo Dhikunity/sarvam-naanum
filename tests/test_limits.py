@@ -58,3 +58,11 @@ def test_app_does_not_start_online_without_knowing_its_proxy(monkeypatch, tmp_pa
     monkeypatch.delenv("PROXY_HOPS", raising=False)
     with pytest.raises(SystemExit, match="PROXY_HOPS"):
         web_app.production()
+
+
+def test_app_does_not_start_online_with_a_weak_admin_password(monkeypatch, tmp_path):
+    monkeypatch.setenv("DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PROXY_HOPS", "1")
+    monkeypatch.setenv("ADMIN_PASSWORD", "naanum")
+    with pytest.raises(SystemExit, match="ADMIN_PASSWORD"):
+        web_app.production()

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Naanum stories</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/admin.css">
+<script type="module" src="/static/admin.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Stories</h1>
+    <p id="totals"></p>
+  </header>
+  <p id="message" role="status"></p>
+
+  <details id="adding">
+    <summary>Add a story</summary>
+    <form id="new-story">
+      <label>Nickname, never their real name <input name="nickname" required maxlength="200" autocomplete="off"></label>
+      <label>Language they speak
+        <select name="language" required>
+          <option value="ta-IN">Tamil</option><option value="hi-IN">Hindi</option><option value="en-IN">English</option>
+        </select>
+      </label>
+      <label>Theme
+        <select name="theme" required>
+          <option value="exam">Exam</option><option value="job">Job</option><option value="money">Money</option>
+        </select>
+      </label>
+      <label>Title in English, used to find the story <input name="title_en" required maxlength="200" placeholder="Failed an exam and hid it for eleven days"></label>
+      <label>One-line summary in English, used to find the story <input name="summary_en" required maxlength="200"></label>
+      <fieldset>
+        <legend>What they agreed to</legend>
+        <label class="tick"><input type="checkbox" name="consent" required> They are 18 or over. They know strangers will hear this on a public website, that Sarvam’s service processes the recording, that people may recognise their voice, and that they can ask for it to be removed at any time.</label>
+        <label>Date they agreed <input type="date" name="consent_date" required></label>
+        <label class="tick"><input type="checkbox" name="video_ok"> It may also appear in our hackathon video.</label>
+      </fieldset>
+      <button class="main">Add story</button>
+    </form>
+  </details>
+
+  <div id="stories"></div>
+
+  <section class="samples">
+    <h2>Sample stories</h2>
+    <p>Six written stories, read by a computer voice and always labelled as samples. Loading them uses about ₹10 of Sarvam credit, once.</p>
+    <button id="load-samples">Load the samples</button>
+  </section>
+</main>
+
+<template id="story">
+  <article>
+    <h2></h2>
+    <p class="facts"></p>
+    <p class="warning" hidden>The safety check was triggered by this story. If you publish it, the help link is shown beside it.</p>
+    <div class="clips"></div>
+    <div class="steps"></div>
+  </article>
+</template>
+
+<template id="clip">
+  <section class="clip">
+    <h3></h3>
+    <div class="recorded">
+      <audio controls preload="none"></audio>
+      <p class="gist"></p>
+      <div class="captions"></div>
+    </div>
+    <label class="upload"><span></span> <input type="file" accept="audio/*,.opus,.ogg,.m4a,.webm,.mp4"></label>
+  </section>
+</template>
+
+<template id="caption">
+  <form class="caption">
+    <label><span></span><textarea rows="3" required maxlength="1000"></textarea></label>
+    <label class="tick"><input type="checkbox"> Checked by someone who speaks it</label>
+    <button>Save</button>
+  </form>
+</template>
+</body>
+</html>

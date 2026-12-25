@@ -1,6 +1,5 @@
 """What someone looking for a story can do: speak, share, listen and ask."""
 
-import asyncio
 from datetime import datetime, timezone
 from typing import Literal
 
@@ -8,14 +7,14 @@ from fastapi import APIRouter, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from naanum.audio import BadAudio, seconds, to_wav
 from naanum.budget import judge_paise, speech_paise, text_paise
-from naanum.config import LANGUAGES, MAX_SECONDS, MAX_TYPED_CHARS
+from naanum.config import LANGUAGES, MAX_TYPED_CHARS
 from naanum.matching import match_clip, match_story
 from naanum.safety import SafetyUnavailable, has_danger_phrase, is_danger
 from naanum.sarvam import SarvamError
 from naanum.stories import Clip, Feeling, Story
 from naanum.web.errors import ApiError
+from naanum.web.uploads import read_recording
 
 router = APIRouter(prefix="/api")
 
@@ -34,15 +33,7 @@ class FeelingAnswer(BaseModel):
 
 @router.post("/hear")
 async def hear(request: Request, audio: UploadFile):
-    try:
-        wav = await asyncio.to_thread(to_wav, await audio.read())
-    except BadAudio:
-        raise ApiError("silent") from None
-    length = seconds(wav)
-    if length < 0.5:
-        raise ApiError("silent")
-    if length > MAX_SECONDS:
-        raise ApiError("too_long")
+    wav, length = await read_recording(audio)
     _spend(request, speech_paise(length))
     try:
         heard = await request.app.state.client.transcribe(wav)

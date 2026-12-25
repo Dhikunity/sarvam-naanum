@@ -32,6 +32,13 @@ def to_wav(data: bytes) -> bytes:
             raise BadAudio from error
 
 
+def to_mp3(wav: bytes) -> bytes:
+    """The kept copy: small, and playable on every phone."""
+    done = subprocess.run(["ffmpeg", "-v", "error", "-f", "wav", "-i", "pipe:0", "-b:a", "48k", "-f", "mp3", "pipe:1"],
+                          input=wav, check=True, capture_output=True, timeout=15)
+    return done.stdout
+
+
 def seconds(wav: bytes) -> float:
     with wave.open(io.BytesIO(wav)) as sound:
         return sound.getnframes() / sound.getframerate()

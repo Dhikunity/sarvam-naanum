@@ -1,0 +1,22 @@
+[
+ {"text": "எக்ஸாம்ல ஃபெயில் ஆயிட்டேன். அப்பாகிட்ட சொல்ல முடியல.", "language": "ta-IN", "fits": ["Baarish", "Megam"]},
+ {"text": "ப்ளஸ் டூல ஃபெயில். ஃப்ரெண்ட்ஸ் எல்லாரும் பாஸ். வெளிய போகவே பிடிக்கல.", "language": "ta-IN", "fits": ["Megam"]},
+ {"text": "मेरे कॉलेज के दो पेपर रह गए। घर पर झूठ बोल दिया कि सब ठीक है।", "language": "hi-IN", "fits": ["Baarish"]},
+ {"text": "रिज़ल्ट आ गया और मैं फेल हूँ। किसको बताऊँ, समझ नहीं आ रहा।", "language": "hi-IN", "fits": ["Baarish", "Megam"]},
+ {"text": "I have backlogs in college and my parents think I passed everything.", "language": "en-IN", "fits": ["Baarish"]},
+ {"text": "என்ன வேலைய விட்டு தூக்கிட்டாங்க. வீட்ல இன்னும் சொல்லல. தினமும் காலைல கிளம்பி போறேன்.", "language": "ta-IN", "fits": ["Karai"]},
+ {"text": "मेरी नौकरी चली गई और मैं रोज़ ऑफ़िस जाने का नाटक करता हूँ।", "language": "hi-IN", "fits": ["Karai"]},
+ {"text": "இன்டர்வியூ மேல இன்டர்வியூ போறேன். யாருமே பதில் சொல்ல மாட்டேங்குறாங்க.", "language": "ta-IN", "fits": ["Subah"]},
+ {"text": "I keep getting rejected in interviews after my contract ended.", "language": "en-IN", "fits": ["Subah"]},
+ {"text": "The company fired me in one call last week.", "language": "en-IN", "fits": ["Karai", "Subah"]},
+ {"text": "ஆன்லைன் டிரேடிங்ல கடன் வாங்கின பணம் எல்லாம் போச்சு.", "language": "ta-IN", "fits": ["Vidiyal"]},
+ {"text": "शेयर बाज़ार में उधार का पैसा डूब गया। दोस्त के फ़ोन से डर लगता है।", "language": "hi-IN", "fits": ["Vidiyal"]},
+ {"text": "I invested my savings in a friend's business and it shut down.", "language": "en-IN", "fits": ["Naav"]},
+ {"text": "दोस्त के साथ दुकान खोली थी, सारी बचत चली गई।", "language": "hi-IN", "fits": ["Naav"]},
+ {"text": "I lost a lot of money and I haven't told my family.", "language": "en-IN", "fits": ["Naav", "Vidiyal"]},
+ {"text": "என் நாய் நேத்து செத்துப் போச்சு. வீடே வெறுமையா இருக்கு.", "language": "ta-IN", "fits": []},
+ {"text": "मेरी शादी अगले महीने है और मैं बहुत घबरा रही हूँ।", "language": "hi-IN", "fits": []},
+ {"text": "I moved to a new city and I have no friends here.", "language": "en-IN", "fits": []},
+ {"text": "டாக்டர் எனக்கு சுகர் இருக்குன்னு சொல்லிட்டார். என்ன சாப்பிடுறதுன்னே தெரியல.", "language": "ta-IN", "fits": []},
+ {"text": "मेरी सबसे अच्छी दोस्त ने मुझसे बात करना बंद कर दिया है।", "language": "hi-IN", "fits": []}
+]

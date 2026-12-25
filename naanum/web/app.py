@@ -4,6 +4,7 @@ Run with: uvicorn --factory naanum.web.app:production --no-proxy-headers
 The app reads the proxy header itself, using PROXY_HOPS, so uvicorn must not change the address first.
 """
 
+import asyncio
 import re
 import secrets
 import sqlite3
@@ -20,7 +21,7 @@ from naanum.config import Settings
 from naanum.db import connect
 from naanum.sarvam import Sarvam
 from naanum.stories import StoryStore
-from naanum.web import seeker
+from naanum.web import admin, seeker
 from naanum.web.errors import ApiError
 from naanum.web.limits import BodyLimit, visitor_address
 
@@ -43,7 +44,9 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
     app.state.client = client
     app.state.stories = StoryStore(conn, settings.data_dir)
     app.state.budget = Budget(conn, settings)
+    app.state.samples_lock = asyncio.Lock()
     app.include_router(seeker.router)
+    app.include_router(admin.router)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
     @app.get("/")
@@ -69,7 +72,7 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
         request.state.network = network_of(visitor_address(connected, forwarded, settings.proxy_hops or 0))
         reply = await call_next(request)
         reply.headers.update(_HEADERS)
-        reply.headers.setdefault("Cache-Control", "no-cache")
+        reply.headers.setdefault("Cache-Control", "no-store" if request.url.path.startswith("/admin") else "no-cache")
         if not known:
             reply.set_cookie(BROWSER_COOKIE, request.state.browser_id, max_age=60 * 60 * 24 * 90,
                              httponly=True, secure=True, samesite="lax")
@@ -83,6 +86,8 @@ def production() -> FastAPI:
     settings = Settings.from_env()
     if settings.proxy_hops is None:
         raise SystemExit("Set PROXY_HOPS: 0 on your own computer, usually 1 on a host. See .env.example.")
+    if settings.admin_password is not None and len(settings.admin_password) < 12:
+        raise SystemExit("ADMIN_PASSWORD must be at least 12 characters. Anyone on the internet can try to guess it.")
     client = Sarvam(settings.sarvam_api_key)
     app = create_app(settings, client, connect(settings.data_dir))
 

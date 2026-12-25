@@ -1,6 +1,7 @@
 """Opens Naanum on this Mac without a Sarvam key, to try the pages. Costs nothing and saves nothing.
 
 Run: uv run python -m checks.practice, then open http://localhost:8770
+The administrator page is at http://localhost:8770/admin and needs no password here.
 
 Everything Sarvam would do is a simple stand-in. It cannot understand a voice, so speaking always gives
 the next sentence of the demo story. Typed words are matched by a short list of keywords. It says nothing
@@ -8,6 +9,7 @@ about how well the real thing works.
 """
 
 import asyncio
+import base64
 import subprocess
 import tempfile
 from itertools import cycle
@@ -43,7 +45,7 @@ class StandIn:
         return Transcript(next(SPOKEN), "ta-IN")
 
     async def translate(self, text, source, target):
-        return text
+        return text if source == target else f"({target[:2]}, practice) {text}"
 
     async def yes_probability(self, state, instructions):
         return 0.0
@@ -57,7 +59,13 @@ class StandIn:
         asked = topics(state)
         return {name: 0.5 if name == "none" else float(len(asked & topics(about))) for name, about in options.items()}
 
+    async def complete_json(self, system, user, name, schema):
+        return {"gist": f"(practice) {user}"}
+
     async def speak(self, text, language):
+        return await asyncio.to_thread(self._speak, text, language)
+
+    def _speak(self, text, language):
         with tempfile.TemporaryDirectory() as folder:
             spoken, mp3 = Path(folder, "a.aiff"), Path(folder, "a.mp3")
             subprocess.run(["say", "-v", VOICES[language], "-o", spoken, text], check=True)
@@ -65,9 +73,22 @@ class StandIn:
             return mp3.read_bytes()
 
 
+class OpenAdmin:
+    """Sends the practice password by itself. This server only listens on this Mac."""
+
+    def __init__(self, app, password):
+        self._app = app
+        self._header = (b"authorization", b"Basic " + base64.b64encode(f"admin:{password}".encode()))
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] == "http" and scope["path"].startswith("/admin"):
+            scope = scope | {"headers": [*scope["headers"], self._header]}
+        await self._app(scope, receive, send)
+
+
 def main():
     with tempfile.TemporaryDirectory() as folder:
-        settings = Settings(data_dir=Path(folder), proxy_hops=0)
+        settings = Settings(data_dir=Path(folder), proxy_hops=0, admin_password="practice only")
         app = create_app(settings, StandIn(), connect(settings.data_dir))
         asyncio.run(load_samples(StandIn(), app.state.stories, Path("samples/stories.json")))
         page = (STATIC / "index.html").read_text().replace("<header", f'<p class="practice">{NOTICE}</p>\n<header', 1)
@@ -77,7 +98,7 @@ def main():
 
         app.add_api_route("/", home)
         app.router.routes.insert(0, app.router.routes.pop())  # before the real home page
-        uvicorn.run(app, host="127.0.0.1", port=PORT, proxy_headers=False, access_log=False)
+        uvicorn.run(OpenAdmin(app, settings.admin_password), host="127.0.0.1", port=PORT, proxy_headers=False, access_log=False)
 
 
 if __name__ == "__main__":
