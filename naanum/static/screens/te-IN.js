@@ -216,6 +216,7 @@ export default {
   your_turn: "మీ వంతు",
   next_voice: "తర్వాతి వాయిస్",
   naanum_word: "నానుమ్",
+  ask_word: "అడగండి",
   open_voice: "ఏదైనా {name}ని అడగండి",
   send_topic: "స్నేహితులకు పంపండి",
   tab_feed: "ఫీడ్",

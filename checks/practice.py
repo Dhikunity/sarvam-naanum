@@ -30,13 +30,7 @@ from naanum.voices import QUESTIONS
 from naanum.web.app import STATIC, create_app
 
 PORT = 8770
-NOTICE = ("Practice mode. Your voice is recorded but not understood: "
-          "speaking always gives the next line of the demo. Type to try your own words.")
-TELL_NOTICE = ("Practice mode. Your voice is recorded and played back, but the words shown are always a demo line. "
-               "Type to try your own words, for example with முட்டாள் in them.")
-
-BOTH_NOTICE = ("Practice mode. Speaking always gives a Tamil demo line, and translations are pretend. "
-               "Type to try your own words, for example with முட்டாள் in them.")
+NOTICE = "Practice. What you say is swapped for a demo line."
 ROOM = "practice-room"
 
 ROUGH = "அந்த முட்டாள் பிரின்சிபால் எல்லார் முன்னாடியும் என்னைக் கிண்டல் பண்ணார்."
@@ -171,8 +165,8 @@ def main():
         asyncio.run(load_samples(StandIn(), app.state.stories, Path("samples/stories.json")))
         asyncio.run(add_own_voice(app.state.stories))
         asyncio.run(add_quick_voices(app.state.stories))
-        for path, file, notice in (("/", "index.html", NOTICE), ("/tell", "teller.html", TELL_NOTICE), ("/both", "both.html", BOTH_NOTICE)):
-            page = (STATIC / file).read_text().replace("<header", f'<p class="practice">{notice}</p>\n<header', 1)
+        for path, file in (("/", "index.html"), ("/tell", "teller.html"), ("/both", "both.html")):
+            page = (STATIC / file).read_text().replace("<header", f'<p class="practice">{NOTICE}</p>\n<header', 1)
             app.router.add_route(path, serve(page))
             app.router.routes.insert(0, app.router.routes.pop())  # before the real page
         print(f"Live talk link: http://localhost:{PORT}/#room={ROOM}")

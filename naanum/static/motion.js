@@ -164,17 +164,6 @@ export function createTurning(svg) {
 
 // ---------- two people
 
-/** Two circles come together, as in the Naanum sign: someone, and someone who has been there too. */
-export function meet(svg) {
-  if (!moving()) return;
-  const [me, them] = svg.querySelectorAll('circle'), shared = svg.querySelector('path');
-  gsap.killTweensOf([me, them, shared]);
-  gsap.timeline()
-    .fromTo(me, { x: -34, opacity: 0 }, { x: 0, opacity: 1, duration: 0.9, ease: 'back.out(1.7)' }, 0.1)
-    .fromTo(them, { x: 34, opacity: 0 }, { x: 0, opacity: 1, duration: 0.9, ease: 'back.out(1.7)' }, 0.1)
-    .fromTo(shared, { scale: 0, transformOrigin: '50% 50%' }, { scale: 1, duration: 0.5, ease: 'back.out(3)' }, 0.75);
-}
-
 /** The example of two languages. Plays when it is first seen, and again only when asked. */
 export function createBridge(holder) {
   const again = holder.querySelector('button'), bubbles = holder.querySelectorAll('.bubble'), knots = holder.querySelectorAll('.knot');

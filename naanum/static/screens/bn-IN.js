@@ -216,6 +216,7 @@ export default {
   your_turn: "আপনার পালা",
   next_voice: "পরের কণ্ঠস্বর",
   naanum_word: "নাানুম",
+  ask_word: "জিজ্ঞেস করুন",
   open_voice: "{name}-কে কিছু জিজ্ঞেস করুন",
   send_topic: "বন্ধুদের কাছে পাঠান",
   tab_feed: "ফিড",

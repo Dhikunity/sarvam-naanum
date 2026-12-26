@@ -1,8 +1,8 @@
 import { connect } from './connection.js';
-import { createFeed } from './feed.js';
+import { createFeed, nameIcons } from './feed.js';
 import { about, isQuestion, shownIn, t, translatedNote } from './i18n.js';
 import { fillLanguages, languageOf, htmlLang, nameOf } from './languages.js';
-import { arrive, createBridge, createDance, createKolam, createLooking, createTurning, meet, petals } from './motion.js';
+import { arrive, createBridge, createDance, createKolam, createLooking, createTurning, petals } from './motion.js';
 import { smaller } from './photo.js';
 import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, forgetVoice, keepLanguage, keptVoices, sendLink, whenTextsArrive, scrollPage } from './page.js';
 
@@ -79,7 +79,6 @@ function go(screen, { remember = true } = {}) {
   if (screen === 'home') lookForVoices();
   if (screen === 'find') pattern.begin();
   if (screen === 'timeline') lookAtTimeline();
-  if (screen === 'story') meet($('meeting'));
   section.querySelector('h1').focus({ preventScroll: true });
 }
 
@@ -552,7 +551,9 @@ function drawStory() {
   $('story-sample').hidden = !story.is_sample;
   $('legal-help').hidden = story.theme !== 'legal';
   $('abroad-help').hidden = story.theme !== 'abroad';
-  text('story-answers', isQuestion(story.answers) && say(`q_${story.answers}`));
+  $('story-face').textContent = [...name][0].toUpperCase();
+  $('story-face').dataset.colour = story.id % 5;
+  text('story-answers', !question && isQuestion(story.answers) && say(`q_${story.answers}`));
   text('story-question', question);
   $('story-help').hidden = !story.show_help;
   text('ask-title', say('ask_person', { name }));
@@ -576,13 +577,8 @@ function drawStory() {
   $('send-question').disabled = Boolean(now.busy);
   $('sent').textContent = now.sent ? say(`question_${now.sent}`, { name }) : '';
   if (!clip) return;
-  $('counts').textContent = heardBy(story);
-  for (const button of document.querySelectorAll('[data-tap]')) {
-    const kind = button.dataset.tap, on = story.mine.includes(kind);
-    button.setAttribute('aria-pressed', on);
-    button.textContent = say({ naanum: 'say_naanum', saved: on ? 'saved' : 'save', reposted: on ? 'reposted' : 'repost' }[kind]);
-  }
-  $('send-voice').textContent = now.copied === story.id ? say('link_ready') : say('send_on');
+  $('counts').textContent = now.copied === story.id ? say('link_ready') : heardBy(story);
+  nameIcons($('story-does'), story, say, { busy: Boolean(now.busy) });
   if ($('wave').dataset.clip !== String(clip.id)) { drawWave(); $('wave').dataset.clip = clip.id; }
   drawProgress();
   text('voice-note', clip.computer_voice && (story.is_sample ? say('computer_voice') : say('computer_voice_real')));
@@ -651,7 +647,6 @@ $('language').addEventListener('change', (event) => {
   if (now.screen === 'timeline') lookAtTimeline();
 });
 on('send-today', () => now.today && send('today', `/?q=${now.today.question}`, say(`q_${now.today.question}`)));
-on('send-voice', () => sendVoice(now.story));
 on('send-timeline', () => now.timeline?.link && send('timeline', `/?timeline=${now.timeline.link}`, 'Naanum'));
 const tabs = { feed: startAgain, find: findAgain, timeline: () => { leave(); now.copied = null; go('timeline'); } };
 for (const link of $('tabs').children) {
@@ -660,7 +655,10 @@ for (const link of $('tabs').children) {
 }
 on('timeline-home', startAgain);
 on('theirs-home', startAgain);
-for (const button of document.querySelectorAll('[data-tap]')) button.addEventListener('click', () => tap(now.story, button.dataset.tap, button));
+for (const button of $('story-does').children) {
+  const kind = button.dataset.do;
+  button.addEventListener('click', () => (kind === 'send' ? sendVoice(now.story) : tap(now.story, kind, button)));
+}
 for (const chip of document.querySelectorAll('[data-theme]')) {
   chip.addEventListener('click', () => work('finding', () => call(`/themes/${chip.dataset.theme}?lang=${now.language}`), found));
 }
@@ -669,6 +667,7 @@ for (const chip of document.querySelectorAll('[data-feeling]')) {
 }
 
 on('free-talk', () => go('meet'));
+on('story-back', () => history.back());
 on('meet-back', () => history.back());
 on('stop-asking', () => { stopAsking(); go('story'); });
 $('send').addEventListener('submit', (event) => { event.preventDefault(); sendQuestion(); });

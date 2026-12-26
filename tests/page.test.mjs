@@ -92,3 +92,11 @@ test('no function on a page reuses a name the page imports, which would hide it'
     assert.deepEqual(names.filter((name) => taken.includes(name)), [], page);
   }
 });
+
+test('one voice on its own has a way back, and the same icons as in the feed', () => {
+  const html = readFileSync(new URL('../naanum/static/index.html', import.meta.url), 'utf8');
+  const story = html.match(/<section data-screen="story"[^]*?<\/section>/)[0], post = html.match(/<template id="post">[^]*?<\/template>/)[0];
+  assert.match(story, /<button[^>]*id="story-back"[^>]*data-t-label="go_back"/);
+  const icon = (part, name) => part.match(new RegExp(`<button[^>]*data-(?:do|tap)="${name}"[^>]*>(<svg[^]*?</svg>)`))?.[1];
+  for (const name of ['naanum', 'reposted', 'saved', 'send']) assert.ok(icon(story, name) && icon(story, name) === icon(post, name), name);
+});

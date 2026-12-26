@@ -114,11 +114,12 @@
   </section>
 
   <section data-screen="story" data-sky="night" hidden>
-    <svg class="meeting" id="meeting" viewBox="0 0 132 72" aria-hidden="true"><circle class="me" cx="46" cy="36" r="30"/><circle class="them" cx="86" cy="36" r="30"/><path d="M66 13.6a30 30 0 0 1 0 44.8a30 30 0 0 1 0-44.8z"/></svg>
-    <h1 tabindex="-1" id="story-title"></h1>
-    <p class="note" id="story-speaks"></p>
+    <div class="who">
+      <button class="back" id="story-back" data-t-label="go_back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <span class="face" id="story-face" aria-hidden="true"></span>
+      <div><h1 class="small" tabindex="-1" id="story-title"></h1><p class="note" id="story-speaks"></p></div>
+    </div>
     <p class="tag" id="story-sample" data-t="sample" hidden></p>
-    <p class="asked-them" id="story-answers" hidden></p>
     <p class="question" id="story-question" hidden></p>
 
     <div id="unanswered" hidden>
@@ -133,27 +134,30 @@
       <p id="sent" role="status"></p>
     </div>
 
-    <div id="clip">
+    <div class="post" id="clip">
+      <p class="asked-them" id="story-answers" hidden></p>
+      <p class="words" id="caption"></p>
+      <button class="link" id="show-original" aria-expanded="false" aria-controls="original" hidden></button>
+      <p class="original" id="original" hidden></p>
       <div class="player">
         <button class="play" id="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-shape"/></svg><span id="play-text"></span></button>
         <svg class="wave" id="wave" viewBox="0 0 264 52" preserveAspectRatio="none" aria-hidden="true"></svg>
       </div>
-      <p class="note" id="voice-note" hidden></p>
-      <p class="words" id="caption"></p>
-      <p class="note" id="caption-notes"></p>
+      <div class="small">
+        <p class="note" id="voice-note" hidden></p>
+        <p class="note" id="caption-notes"></p>
+        <p class="note" id="counts"></p>
+      </div>
       <div class="their-voice" id="their-voice" hidden>
         <button class="plain" id="hear-theirs"></button>
         <p class="note" id="their-voice-note"></p>
       </div>
-      <p class="note" id="counts"></p>
-      <div class="taps">
-        <button class="tap naanum" data-tap="naanum"></button>
-        <button class="tap" data-tap="saved"></button>
-        <button class="tap" data-tap="reposted"></button>
-        <button class="tap" id="send-voice" data-t="send_on"></button>
+      <div class="does" id="story-does">
+        <button data-do="naanum"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg><b></b></button>
+        <button data-do="reposted"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10V8a2 2 0 0 1 2-2h11M15 3l3 3-3 3M19 14v2a2 2 0 0 1-2 2H6M9 21l-3-3 3-3"/></svg><b></b></button>
+        <button data-do="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10v15l-5-4-5 4z"/></svg><b></b></button>
+        <button data-do="send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5L10 14M20.5 3.5l-6.5 17-4-6.5-6.5-4z"/></svg><b></b></button>
       </div>
-      <button class="link" id="show-original" aria-expanded="false" aria-controls="original" hidden></button>
-      <p class="original" id="original" hidden></p>
       <div class="feeling" id="feeling" hidden>
         <p id="feeling-text" data-t="feeling_question"></p>
         <div class="row" id="feeling-answers">
@@ -312,9 +316,9 @@
     <div class="does">
       <button data-do="naanum"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg><b></b></button>
       <button data-do="reposted"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10V8a2 2 0 0 1 2-2h11M15 3l3 3-3 3M19 14v2a2 2 0 0 1-2 2H6M9 21l-3-3 3-3"/></svg><b></b></button>
-      <button data-do="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10v15l-5-4-5 4z"/></svg></button>
-      <button data-do="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11h-8.5L7 20.5v-4H4z"/></svg></button>
-      <button data-do="send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5L10 14M20.5 3.5l-6.5 17-4-6.5-6.5-4z"/></svg></button>
+      <button data-do="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10v15l-5-4-5 4z"/></svg><b></b></button>
+      <button data-do="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11h-8.5L7 20.5v-4H4z"/></svg><b></b></button>
+      <button data-do="send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5L10 14M20.5 3.5l-6.5 17-4-6.5-6.5-4z"/></svg><b></b></button>
     </div>
   </li>
 </template>

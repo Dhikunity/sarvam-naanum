@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { createListening, sizeOf, wordsSaid } from '../naanum/static/feed.js';
+import { createListening, sizeOf, underIcon, wordsSaid } from '../naanum/static/feed.js';
 
 const css = readFileSync(new URL('../naanum/static/style.css', import.meta.url), 'utf8');
 
@@ -47,4 +47,15 @@ test('white words can be read on every colour a voice can have', () => {
   const tones = [...css.matchAll(/\.slides \[data-colour="(\d)"\] \{ --tone: (#\w{6}); \}/g)];
   assert.deepEqual(tones.map(([, n]) => n), ['0', '1', '2', '3', '4']);
   for (const [, n, hex] of tones) assert.ok(1.05 / (light(hex) + 0.05) >= 4.5, `colour ${n}`);
+});
+
+test('every icon beside a voice says what it does, and how many people did it', () => {
+  const say = (key) => ({ naanum_word: 'Naanum', repost: 'Repost', save: 'Save', ask_word: 'Ask', send_on: 'Send' }[key]);
+  const voice = { naanum: 3, reposted: 0 };
+  assert.deepEqual(['naanum', 'reposted', 'saved', 'ask', 'send'].map((kind) => underIcon(kind, voice, say)), ['Naanum 3', 'Repost', 'Save', 'Ask', 'Send']);
+});
+
+test('a card in a timeline has less room, so its icons show only the counts', () => {
+  const say = (key) => ({ naanum_word: 'Naanum' }[key] ?? 'word');
+  assert.deepEqual(['naanum', 'reposted', 'saved'].map((kind) => underIcon(kind, { naanum: 0, reposted: 2 }, say, true)), ['Naanum', '2', '']);
 });

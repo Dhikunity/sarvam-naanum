@@ -1828,6 +1828,11 @@ export const STRINGS = {
     'hi-IN': 'मैं भी',
     'en-IN': 'Naanum',
   },
+  ask_word: {
+    'ta-IN': 'கேள்வி',
+    'hi-IN': 'पूछिए',
+    'en-IN': 'Ask',
+  },
   open_voice: {
     'ta-IN': '{name} கிட்ட கேளுங்க',
     'hi-IN': '{name} से कुछ पूछिए',

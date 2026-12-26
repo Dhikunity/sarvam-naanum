@@ -16,6 +16,23 @@ export function wordsSaid(words, part) {
 
 export const sizeOf = (text) => (text.length <= 90 ? 'big' : text.length <= 200 ? 'middle' : 'small');
 
+const WORDS = { naanum: 'naanum_word', reposted: 'repost', saved: 'save', ask: 'ask_word', send: 'send_on' };
+/** What stands with an icon. `few` is for cards, where there is only room for the counts. */
+export const underIcon = (kind, voice, say, few = false) => [(!few || kind === 'naanum') && say(WORDS[kind]), voice[kind] || ''].filter(Boolean).join(' ');
+
+/** Names every icon in `holder`, for the eye and for a screen reader. */
+export function nameIcons(holder, voice, say, { few = false, busy = false } = {}) {
+  const long = { naanum: 'say_naanum', reposted: voice.mine.includes('reposted') ? 'reposted' : 'repost', saved: voice.mine.includes('saved') ? 'saved' : 'save', send: 'send_on', ask: 'open_voice' };
+  for (const button of holder.querySelectorAll('[data-do]')) {
+    const kind = button.dataset.do;
+    button.title = say(long[kind], { name: voice.nickname });
+    button.setAttribute('aria-label', [button.title, voice[kind] > 0 && voice[kind]].filter(Boolean).join(', '));
+    if (!['send', 'ask'].includes(kind)) button.setAttribute('aria-pressed', voice.mine.includes(kind));
+    button.disabled = busy;
+    button.querySelector('b').textContent = underIcon(kind, voice, say, few);
+  }
+}
+
 /** Nothing plays until someone asks for it. After that, swiping to the next voice plays it, until they pause. */
 export function createListening() {
   let on = false, at = null;
@@ -164,16 +181,7 @@ export function createFeed({ audio, language, call, busy, topic, copied, onPlay,
       part('.round-play path').setAttribute('d', on ? PAUSE : PLAY);
       part('.round-play').setAttribute('aria-label', `${on ? say('pause') : say('listen')}: ${now.nickname}`);
       text('.heard', copied() === now.id ? say('link_ready') : now.heard ? say('heard_by', { count: now.heard }) : !now.naanum && !now.reposted && say('first_listener'));
-      const names = { naanum: 'say_naanum', reposted: now.mine.includes('reposted') ? 'reposted' : 'repost', saved: now.mine.includes('saved') ? 'saved' : 'save', send: 'send_on', ask: 'open_voice' };
-      for (const button of item.querySelectorAll('[data-do]')) {
-        const kind = button.dataset.do;
-        button.setAttribute('aria-label', [say(names[kind], { name: now.nickname }), now[kind] > 0 && now[kind]].filter(Boolean).join(', '));
-        button.title = say(names[kind], { name: now.nickname });
-        if (!['send', 'ask'].includes(kind)) button.setAttribute('aria-pressed', now.mine.includes(kind));
-        button.disabled = busy();
-        const count = button.querySelector('b');
-        if (count) count.textContent = [kind === 'naanum' && say('naanum_word'), now[kind] || ''].filter(Boolean).join(' ');
-      }
+      nameIcons(item, now, say, { few: place === null, busy: busy() });
       post.progress();
     };
     return post;
