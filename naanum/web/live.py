@@ -157,7 +157,7 @@ async def say(request: Request, line: OnLine = ""):
         mine.session.close()
         _lines(request).drop(line)
     else:
-        mine.session.message(message)
+        mine.session.message(message, there=False)  # only reading shows that, or messages could pile up for a page that never does
     return Response(status_code=204)
 
 

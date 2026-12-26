@@ -9,6 +9,7 @@ import secrets
 import time
 from collections.abc import Callable
 
+MOST = 50  # messages that may wait for one page. A page that reads never has more than a few.
 FORGET_AFTER = 60  # seconds a last message waits for a page that never came back
 
 
@@ -22,6 +23,10 @@ class Line:
 
     def send(self, message: dict) -> None:
         self._count += 1
+        if message["type"] == "state":  # it says everything, so an older one that wasn't read yet is of no use
+            self._messages = [one for one in self._messages if one[1]["type"] != "state"]
+        if len(self._messages) >= MOST:  # nobody is reading. Should the page come back, this makes it join again.
+            self._messages, message = [], {"type": "dropped"}
         self._messages.append((self._count, message))
         self._news.set()
 

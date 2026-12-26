@@ -324,3 +324,14 @@ async def test_time_keeps_running_after_an_error(monkeypatch):
         await real(0)
     task.cancel()
     assert lobby.ticks > 2
+
+
+def test_only_reading_shows_that_a_page_is_there(web):
+    with Page(web) as page:
+        page.send_json({"as": "seat", "seat": both(web)["seeker"]})
+        [session] = web.app.state.lobby.sessions
+        session.seen = 5.0
+        page.send_json({"type": "typing"})
+        assert session.seen == 5.0
+        page.ask(after=0)
+        assert session.seen > 5.0

@@ -49,11 +49,12 @@ class Session:
         self.on_close: Callable[[], None] = lambda: None
         self.open = True
 
-    def message(self, message: dict) -> None:
+    def message(self, message: dict, *, there: bool = True) -> None:
         kind = message.get("type")
         if not self.open or not isinstance(kind, str):
             return
-        self.seen = self._lobby.clock()
+        if there:
+            self.seen = self._lobby.clock()
         self.on_message(kind, message)
 
     def close(self) -> None:
