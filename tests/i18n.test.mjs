@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { AUTOMATIC, STRINGS, WRITTEN, about, isQuestion, loadTexts, screenLanguage, t, translatedNote } from '../naanum/static/i18n.js';
+import { AUTOMATIC, STRINGS, TOPICS, WRITTEN, about, isQuestion, loadTexts, screenLanguage, t, translatedNote } from '../naanum/static/i18n.js';
 import { LANGUAGES, hasVoice, languageOf, htmlLang, nameOf } from '../naanum/static/languages.js';
 
 const read = (name) => readFileSync(new URL(`../naanum/static/${name}`, import.meta.url), 'utf8');
@@ -20,7 +20,7 @@ test('every text exists in all three written languages, with the same blanks', (
 test('every text the pages ask for exists', () => {
   const used = [
     ...['index.html', 'teller.html', 'live.html', 'both.html'].flatMap((page) => [...read(page).matchAll(/data-t(?:-label)?="(\w+)"/g)]),
-    ...['app.js', 'page.js', 'teller.js', 'live.js', 'both.js'].flatMap((code) => [...read(code).matchAll(/\bsay\('(\w+)'/g)]),
+    ...['app.js', 'feed.js', 'page.js', 'teller.js', 'live.js', 'both.js'].flatMap((code) => [...read(code).matchAll(/\bsay\('(\w+)'/g)]),
     ...read('teller.js').matchAll(/\bwork\('(\w+)'/g),
   ].map((found) => found[1]);
   assert.ok(used.length > 20);
@@ -43,8 +43,9 @@ test('the storyteller sees the same six questions the server knows', () => {
 
 test('every shared question the server knows is on the pages, in the same words', () => {
   const asked = [...server('voices').matchAll(/^ {4}"(\w+)": Question\("(.+?)", /gm)].map(([, name, text]) => [name, text]);
-  assert.equal(asked.length, 8);
+  assert.equal(asked.length, 9);
   for (const [name, text] of asked) assert.equal(STRINGS[`q_${name}`]['en-IN'], text);
+  assert.deepEqual([...TOPICS].sort(), asked.map(([name]) => name).sort());
   assert.ok(isQuestion('unstuck') && !isQuestion('nope') && !isQuestion(null));
 });
 

@@ -11,11 +11,10 @@
 <script defer src="/static/vendor/gsap.min.js"></script>
 <script type="module" src="/static/app.js"></script>
 </head>
-<body data-sky="sunrise">
+<body class="app" data-sky="sunrise">
 
 <header class="bar">
   <button class="brand" id="to-start" lang="ta" data-t-label="to_start">நானும்</button>
-  <button class="icon" id="to-timeline" data-t-label="timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10v15l-5-4-5 4z" stroke-linejoin="round"/></svg></button>
   <span class="icon picker">
     <select id="language" data-t-label="language_label">
       <option value="en-IN" lang="en">English</option>
@@ -30,23 +29,21 @@
 
   <section data-screen="home" data-sky="sunrise" hidden>
     <div class="actions" id="replies" hidden></div>
+    <div class="topics" id="topics" role="group" data-t-label="topics"></div>
     <h1 tabindex="-1" id="today"></h1>
-    <p class="lead" data-t="home_lead"></p>
+    <div class="row invite">
+      <a class="main" id="answer-today" data-t="answer_today"></a>
+      <button class="plain" id="send-today"></button>
+    </div>
+    <p class="note" id="feed-lead"></p>
+    <ul class="posts" id="feed"></ul>
+    <p class="note" id="screen-note" hidden></p>
+  </section>
+
+  <section data-screen="find" data-sky="sunrise" hidden>
+    <h1 tabindex="-1" data-t="ask"></h1>
     <div class="stage">
       <svg class="kolam" id="kolam" viewBox="-200 -200 400 400" aria-hidden="true"></svg>
-      <div class="speaker"><div class="voice"><a class="mic" id="answer-today" data-t="answer_today"></a></div></div>
-    </div>
-    <div class="row together">
-      <button class="link" id="another-question" data-t="another_question"></button>
-      <button class="link" id="send-today" data-t="send_question_on"></button>
-    </div>
-    <div class="feed">
-      <h2 data-t="feed_title"></h2>
-      <p class="note" id="feed-lead"></p>
-      <ul class="voice-list" id="feed"></ul>
-    </div>
-    <div class="asking" id="searching">
-      <h2 data-t="ask"></h2>
       <div class="speaker" id="home-speaker"></div>
     </div>
     <h2 data-t="voices_title"></h2>
@@ -72,7 +69,6 @@
       <div class="bubble understands"><p lang="ta">எனக்கும் இப்படி தான் ஆரம்பிச்சுது. முதல்ல ஒரே ஒருத்தர்கிட்ட பேசுங்க.</p><span class="note only-en" data-t="bridge_reply"></span></div>
       <button class="link" data-t="play_again" hidden></button>
     </div>
-    <p class="note" id="screen-note" hidden></p>
     <a class="link" id="home-both" href="/both" data-t="try_both" hidden></a>
   </section>
 
@@ -198,11 +194,11 @@
     <div class="feed" id="timeline-saved" hidden>
       <h2 data-t="timeline_saved"></h2>
       <p class="note" data-t="timeline_saved_note"></p>
-      <ul class="voice-list" id="saved"></ul>
+      <ul class="posts" id="saved"></ul>
     </div>
     <div class="feed" id="timeline-reposted" hidden>
       <h2 data-t="timeline_reposted"></h2>
-      <ul class="voice-list" id="reposted"></ul>
+      <ul class="posts" id="reposted"></ul>
       <button class="plain" id="send-timeline" data-t="timeline_send"></button>
       <p class="note" data-t="timeline_send_note"></p>
     </div>
@@ -212,7 +208,7 @@
   <section data-screen="theirs" data-sky="morning" hidden>
     <h1 tabindex="-1" data-t="timeline_theirs"></h1>
     <p id="theirs-note"></p>
-    <ul class="voice-list" id="theirs"></ul>
+    <ul class="posts" id="theirs"></ul>
     <button class="main" id="theirs-home" data-t="hear_today"></button>
   </section>
 
@@ -272,6 +268,45 @@
     </div>
   </div>
 </main>
+
+<nav class="tabs" id="tabs">
+  <a href="/" data-tab="feed"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="7" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/></svg><span data-t="tab_feed"></span></a>
+  <a href="/?go=find" data-tab="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><span data-t="tab_find"></span></a>
+  <a href="/tell?q=unstuck" data-tab="record"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><span data-t="tab_record"></span></a>
+  <a href="/?go=timeline" data-tab="timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6.5" r="2.2"/><circle cx="6" cy="17.5" r="2.2"/><path d="M6 8.7v6.6M11.5 6.5H20M11.5 17.5H20"/></svg><span data-t="tab_timeline"></span></a>
+</nav>
+
+<template id="post">
+  <li class="post">
+    <div class="who">
+      <span class="face" aria-hidden="true"></span>
+      <p><span class="name"></span> <span class="note speaks"></span></p>
+    </div>
+    <p class="note answered"></p>
+    <p class="tag sampled"></p>
+    <p class="said"></p>
+    <p class="original first-words"></p>
+    <p class="note labels"></p>
+    <button class="link show"></button>
+    <p class="note law"></p>
+    <a class="link law-call" href="tel:15100"></a>
+    <button class="link post-help"></button>
+    <div class="playing">
+      <button class="round-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>
+      <span class="track"><i></i></span>
+    </div>
+    <p class="note heard"></p>
+    <div class="does">
+      <button data-do="naanum"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg><b></b></button>
+      <button data-do="reposted"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10V8a2 2 0 0 1 2-2h11M15 3l3 3-3 3M19 14v2a2 2 0 0 1-2 2H6M9 21l-3-3 3-3"/></svg><b></b></button>
+      <button data-do="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10v15l-5-4-5 4z"/></svg></button>
+      <button data-do="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11h-8.5L7 20.5v-4H4z"/></svg></button>
+      <button data-do="send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5L10 14M20.5 3.5l-6.5 17-4-6.5-6.5-4z"/></svg></button>
+    </div>
+  </li>
+</template>
+
+<audio id="feed-audio"></audio>
 
 <template id="speaker">
   <div class="voice">

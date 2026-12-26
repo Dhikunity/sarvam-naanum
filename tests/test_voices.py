@@ -46,8 +46,20 @@ def voice(store, nickname="Rekha", question="first_job", language="gu-IN", publi
 def test_everyone_gets_the_same_question_all_day_in_india_and_another_one_tomorrow():
     morning = datetime(2026, 12, 26, 18, 31, tzinfo=timezone.utc)  # just after midnight on the 27th in India
     assert todays(morning) == todays(morning + timedelta(hours=23)) == "unstuck"
-    week = [todays(morning + timedelta(days=i)) for i in range(len(QUESTIONS))]
-    assert sorted(week) == sorted(QUESTIONS)
+    daily = [name for name in QUESTIONS if name != "hackathon"]  # that one is always open, so it never takes a day
+    assert [todays(morning + timedelta(days=i)) for i in range(len(daily))] == daily
+
+
+def test_the_topics_start_with_today_and_the_hackathon(api):
+    today = todays(datetime.now(timezone.utc))
+    topics = api.get("/api/voices").json()["questions"]
+    assert topics[:2] == [today, "hackathon"] and sorted(topics) == sorted(QUESTIONS)
+
+
+def test_a_topic_without_a_theme_shows_only_its_own_voices(api, store):
+    mine = voice(store, question="hackathon")
+    voice(store, "Elsewhere", "change")
+    assert ids(api.get("/api/voices?question=hackathon").json()["voices"]) == [mine.id]
 
 
 def test_the_page_is_told_todays_question_and_who_has_answered_it(api, store):
@@ -56,7 +68,7 @@ def test_the_page_is_told_todays_question_and_who_has_answered_it(api, store):
     shown = api.get("/api/voices").json()
     assert shown["question"] == todays(datetime.now(timezone.utc))
     assert [v["id"] for v in shown["voices"]] == [last.id, first.id]
-    assert shown["voices"][0] == {"id": last.id, "nickname": "Selvi", "language": "ta-IN", "is_sample": False, "heard": 0, "naanum": 0, "reposted": 0, "words": None}
+    assert shown["voices"][0].items() >= {"id": last.id, "nickname": "Selvi", "language": "ta-IN", "is_sample": False, "heard": 0, "naanum": 0, "reposted": 0, "words": None}.items()
 
 
 def test_a_list_of_voices_costs_nothing(api, store, fake):
@@ -72,6 +84,27 @@ def test_a_list_shows_words_only_when_they_are_already_there(api, store, fake):
     assert words("/api/voices?question=first_job&lang=ta-IN") == ["words"] and words("/api/voices?question=first_job&lang=te-IN") == [None]
     tap(api, story, "saved")
     assert api.get("/api/timeline?lang=ta-IN").json()["saved"][0]["words"] == "words" and fake.calls == []
+
+
+def test_a_post_can_be_heard_read_and_labelled_in_the_list(api, store, fake):
+    story = voice(store, language="ta-IN")
+    [post] = api.get("/api/voices?question=first_job&lang=te-IN").json()["voices"]
+    clip = store.clips(story.id)[0]
+    assert (post["theme"], post["answers"], post["show_help"], post["mine"]) == ("job", "first_job", False, [])
+    assert post["clip"] == {"id": clip.id, "audio": f"/api/clips/{clip.id}/audio", "beeped": False, "computer_voice": False,
+                            "original": {"text": "words", "language": "ta-IN"}, "caption": None}
+    api.get(f"/api/clips/{clip.id}?lang=te-IN")  # someone listened in Telugu, so it is there for the next reader
+    assert "translate" in fake.called()
+    [post] = api.get("/api/voices?question=first_job&lang=te-IN").json()["voices"]
+    assert post["clip"]["caption"] == {"text": "[te-IN] words", "softened": False, "automatic": True}
+
+
+def test_a_list_never_shows_the_word_someone_beeped(api, store):
+    story = store.add_story(nickname="B", language="hi-IN", theme="job", title_en="t", summary_en="s", consent_at="2026-12-26", answers="first_job")
+    store.add_clip(story.id, 1, b"s", "▇▇▇ secret", "g", {"hi-IN": Caption("▇▇▇ shown", False, True)})
+    store.teller_approves(story.id, revision=1), store.publish(story.id, revision=1)
+    reply = api.get("/api/voices?question=first_job&lang=hi-IN")
+    assert reply.json()["voices"][0]["clip"]["beeped"] and "secret" not in reply.text
 
 
 def test_an_unknown_question_is_refused(api):

@@ -39,6 +39,12 @@ test('every page has the same two icons on top, each with a name to read out, an
   assert.match(first, /<button class="icon help" id="get-help" data-t-label="help"><svg[^>]*aria-hidden="true"/);
 });
 
+test('the pages people move between have the same icons at the bottom', () => {
+  const bars = ['index', 'teller'].map((page) => readFileSync(new URL(`../naanum/static/${page}.html`, import.meta.url), 'utf8').match(/<nav class="tabs"[^]*?<\/nav>/)[0]);
+  assert.equal(bars[0], bars[1]);
+  assert.deepEqual([...bars[0].matchAll(/data-tab="(\w+)"/g)].map(([, name]) => name), ['feed', 'find', 'record', 'timeline']);
+});
+
 test('a private sound comes back as something to play, or as a reason the pages can say', async () => {
   const answers = [new Response('sound'), Response.json({ code: 'gone' }, { status: 404 }), new Response('?', { status: 500 }), null];
   globalThis.fetch = async () => { const next = answers.shift(); if (!next) throw new Error('offline'); return next; };
@@ -51,12 +57,12 @@ test('a private sound comes back as something to play, or as a reason the pages 
 test('every page hands its sounds over ready to play, not as a raw answer', () => {
   for (const page of ['live', 'teller']) {
     const code = readFileSync(new URL(`../naanum/static/${page}.js`, import.meta.url), 'utf8');
-    assert.match(code, /fetchSound: \(path\) => callSound\(/, page);
+    assert.match(code, /fetchSound: (async )?\(path\) =>.* callSound\(/, page);
   }
 });
 
 test('no function on a page reuses a name the page imports, which would hide it', () => {
-  for (const page of ['app', 'live', 'teller', 'both', 'admin', 'page']) {
+  for (const page of ['app', 'feed', 'live', 'teller', 'both', 'admin', 'page']) {
     const code = readFileSync(new URL(`../naanum/static/${page}.js`, import.meta.url), 'utf8');
     const names = [...code.matchAll(/^import \{([^}]+)\}/gm)].flatMap(([, list]) => list.split(',').map((one) => one.trim().split(' as ').pop()));
     const taken = [...code.matchAll(/function \w+\(([^)]*)\)/g)].flatMap(([, list]) => list.match(/\w+/g) ?? []);

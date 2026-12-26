@@ -16,6 +16,7 @@ SHOWN = 12
 class Question:
     text_en: str  # used for matching. The pages have their own hand-written wording in each language.
     theme: Theme
+    daily: bool = True  # False for a topic that is always open, and so never takes a day
 
 
 QUESTIONS = {
@@ -27,18 +28,29 @@ QUESTIONS = {
     "studies": Question("What helped you through a hard time in your studies?", "exam"),
     "change": Question("What would you like to change around you?", "other"),
     "proud": Question("What are you quietly proud of?", "confidence"),
+    "hackathon": Question("What has the Sarvam Hackathon been like for you?", "other", daily=False),
 }
 _FIRST_DAY = date(2026, 12, 27)
 
 
 def todays(now: datetime) -> str:
     """The same question for everyone, all day in India."""
-    return list(QUESTIONS)[(now.astimezone(IST).date() - _FIRST_DAY).days % len(QUESTIONS)]
+    daily = [name for name, question in QUESTIONS.items() if question.daily]
+    return daily[(now.astimezone(IST).date() - _FIRST_DAY).days % len(daily)]
+
+
+def topics(now: datetime) -> list[str]:
+    """Today's question, then the ones that are always open, then the rest."""
+    first = [todays(now), *(name for name, question in QUESTIONS.items() if not question.daily)]
+    return first + [name for name in QUESTIONS if name not in first]
 
 
 def about(store: StoryStore, question: str | None, theme: str, *, but: int | None = None) -> list[Story]:
-    """Public voices: first the ones that answered this question, then others on the same topic. Newest first, samples last."""
-    found = [s for s in store.published() if s.id != but and ((question and s.answers == question) or s.theme == theme)]
+    """Public voices: first the ones that answered this question, then others on the same theme. Newest first, samples last.
+
+    "Other" isn't a theme anyone would look for, so those voices have nothing in common.
+    """
+    found = [s for s in store.published() if s.id != but and ((question and s.answers == question) or (s.theme == theme and theme != "other"))]
     return sorted(found, key=lambda s: (s.is_sample, not question or s.answers != question, -s.id))[:SHOWN]
 
 

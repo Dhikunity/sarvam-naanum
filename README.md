@@ -9,6 +9,9 @@ own language, in up to 28 seconds. Someone who doesn't speak your language opens
 theirs. If they have lived it too, they say **Naanum**. They can save it, repost it, answer the question themselves, ask you
 something, or talk with you live while Sarvam translates.
 
+It works like any phone app, with four icons at the bottom: **Feed**, **Find**, **Record** and **Timeline**. One topic is always
+open: **Sarvam Hackathon**, where everyone taking part can say what it has been like for them.
+
 > Everyone shares their success. Naanum shares how they got there.
 
 Built for the Sarvam Year-End Hackathon 2026. **Live link:** not online yet.
@@ -61,9 +64,13 @@ and English only.
 
 ## How a voice travels
 
-1. **Answer today's question** by voice, or type it and let a computer voice read it. You hear it before you share it.
-2. **It is checked, then approved** by you and by the administrator.
-3. **People listen** in the feed, each in their own language. A person counts once as a listener and once as Naanum, per browser.
+1. **Record.** Pick a topic, or answer today's question, and speak. You can also type, and a computer voice reads it. The recording
+   stays on your phone until you have given a nickname, said you are 18 or older, and agreed.
+2. **Read it, then post.** Sarvam writes down what you said and checks it. You read and hear it before you post it, and the
+   administrator listens once before it goes out. Your timeline shows how it is doing.
+3. **People listen and read** in the feed. The words of each post turn into the reader's own language as it comes into view, and the
+   original is one tap away. Each language is translated once and kept. A person counts once as a listener and once as
+   Naanum, per browser.
    You see how many people listened, and in how many languages.
 4. **It spreads.** People save it to their own timeline, repost it, or send it as a link on WhatsApp. Nobody needs an account.
    A shared timeline shows only reposts, and doesn't say whose it is.
@@ -83,8 +90,8 @@ National Legal Services Authority. Stories about life abroad point to the neares
 
 ## What you can do
 
-- **Answer a question everybody gets**, and send the question to friends.
-- **Listen to tiny podcasts**, say Naanum, save them, repost them, and send them on.
+- **Record and post** a short voice on a topic, and send the topic to friends.
+- **Listen to tiny podcasts and read them** in your language, say Naanum, save them, repost them, and send them on.
 - **Talk live**, one turn at a time, in two different languages. Each turn is checked and translated as soon as you finish
   speaking. You can also type and read.
 - **Speak or type** what you're facing, and hear the closest story. If nothing fits, Naanum says so.

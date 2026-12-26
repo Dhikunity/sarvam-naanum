@@ -1603,35 +1603,10 @@ export const STRINGS = {
     'hi-IN': 'मेरी कहानी पर वापस',
     'en-IN': 'Back to my story',
   },
-  home_lead: {
-    'ta-IN': 'எல்லாருக்கும் இன்னைய கேள்வி. உங்க மொழியில பேசுங்க. Sarvam மூலமா இந்தியா முழுக்க இருக்கிறவங்களுக்கு அது அவங்க மொழியில புரியும்.',
-    'hi-IN': 'सबके लिए आज का सवाल। अपनी भाषा में बोलिए। Sarvam के ज़रिए पूरे भारत के लोग इसे अपनी भाषा में समझेंगे।',
-    'en-IN': 'Today’s question for everyone. Speak in your own language. With Sarvam, people across India understand you in theirs.',
-  },
   answer_today: {
     'ta-IN': 'உங்க குரல்ல சொல்லுங்க',
     'hi-IN': 'अपनी आवाज़ में बताइए',
     'en-IN': 'Say it in your voice',
-  },
-  another_question: {
-    'ta-IN': 'வேற கேள்வி',
-    'hi-IN': 'दूसरा सवाल',
-    'en-IN': 'Another question',
-  },
-  send_question_on: {
-    'ta-IN': 'இந்த கேள்விய நண்பர்களுக்கு அனுப்புங்க',
-    'hi-IN': 'यह सवाल दोस्तों को भेजिए',
-    'en-IN': 'Send this question to friends',
-  },
-  feed_title: {
-    'ta-IN': 'குட்டி பாட்காஸ்ட்கள்',
-    'hi-IN': 'छोटे-छोटे पॉडकास्ट',
-    'en-IN': 'Tiny podcasts',
-  },
-  feed_lead: {
-    'ta-IN': 'ஒவ்வொண்ணும் 28 நொடி வரைக்கும். தட்டி கேளுங்க.',
-    'hi-IN': 'हर एक 28 सेकंड तक। छूकर सुनिए।',
-    'en-IN': 'Up to 28 seconds each. Tap one to listen.',
   },
   feed_empty: {
     'ta-IN': 'இதுக்கு இன்னும் யாரும் பேசல. உங்க குரல் முதல் குரலா இருக்கட்டும்.',
@@ -1763,16 +1738,6 @@ export const STRINGS = {
     'hi-IN': 'आज के सवाल पर जाइए',
     'en-IN': 'Go to today’s question',
   },
-  quick_lead: {
-    'ta-IN': '28 நொடி வரைக்கும் பேசுங்க. பகிர்றதுக்கு முன்னாடி நீங்க கேட்டுப் பாக்கலாம்.',
-    'hi-IN': '28 सेकंड तक बोलिए। साझा करने से पहले आप सुन सकते हैं।',
-    'en-IN': 'Speak for up to 28 seconds. You can listen before you share it.',
-  },
-  share_voice: {
-    'ta-IN': 'என் குரல பகிருங்க',
-    'hi-IN': 'मेरी आवाज़ साझा करें',
-    'en-IN': 'Share my voice',
-  },
   alike_title: {
     'ta-IN': 'இவங்களும் பேசிருக்காங்க',
     'hi-IN': 'इन्होंने भी कुछ कहा है',
@@ -1838,7 +1803,170 @@ export const STRINGS = {
     'hi-IN': 'मन ही मन आपको किस बात पर गर्व है?',
     'en-IN': 'What are you quietly proud of?',
   },
+  topics: {
+    'ta-IN': 'தலைப்புகள்',
+    'hi-IN': 'विषय',
+    'en-IN': 'Topics',
+  },
+  feed_note: {
+    'ta-IN': 'ஒவ்வொரு குரலும் ஒருத்தரோட அனுபவம். இது ஆலோசனை இல்ல.',
+    'hi-IN': 'हर आवाज़ एक इंसान का अनुभव है, सलाह नहीं।',
+    'en-IN': 'Each voice is one person’s experience, not advice.',
+  },
+  naanum_word: {
+    'ta-IN': 'நானும்',
+    'hi-IN': 'मैं भी',
+    'en-IN': 'Naanum',
+  },
+  open_voice: {
+    'ta-IN': '{name} கிட்ட கேளுங்க',
+    'hi-IN': '{name} से कुछ पूछिए',
+    'en-IN': 'Ask {name} something',
+  },
+  send_topic: {
+    'ta-IN': 'நண்பர்களுக்கு அனுப்புங்க',
+    'hi-IN': 'दोस्तों को भेजिए',
+    'en-IN': 'Send to friends',
+  },
+  tab_feed: {
+    'ta-IN': 'ஃபீட்',
+    'hi-IN': 'फ़ीड',
+    'en-IN': 'Feed',
+  },
+  tab_find: {
+    'ta-IN': 'தேடுங்க',
+    'hi-IN': 'खोजिए',
+    'en-IN': 'Find',
+  },
+  tab_record: {
+    'ta-IN': 'பேசுங்க',
+    'hi-IN': 'बोलिए',
+    'en-IN': 'Record',
+  },
+  tab_timeline: {
+    'ta-IN': 'டைம்லைன்',
+    'hi-IN': 'टाइमलाइन',
+    'en-IN': 'Timeline',
+  },
+  record_lead: {
+    'ta-IN': 'உங்க மொழியில 28 நொடி வரைக்கும் பேசுங்க. மத்தவங்க அத அவங்க மொழியில படிப்பாங்க.',
+    'hi-IN': 'अपनी भाषा में 28 सेकंड तक बोलिए। दूसरे लोग इसे अपनी भाषा में पढ़ेंगे।',
+    'en-IN': 'Speak in your own language for up to 28 seconds. Others will read it in theirs.',
+  },
+  record_topic: {
+    'ta-IN': 'எத பத்தி?',
+    'hi-IN': 'किस बारे में?',
+    'en-IN': 'Topic',
+  },
+  longer_story: {
+    'ta-IN': 'முழு கதையா சொல்லணுமா?',
+    'hi-IN': 'पूरी कहानी बताना चाहते हैं?',
+    'en-IN': 'Tell a longer story instead',
+  },
+  held_title: {
+    'ta-IN': 'உங்க குரல் தயார்',
+    'hi-IN': 'आपकी आवाज़ तैयार है',
+    'en-IN': 'Your recording is ready',
+  },
+  held_lead: {
+    'ta-IN': 'இது இன்னும் இந்த போன்ல மட்டும் தான் இருக்கு. இத நிரப்பினதும் உங்க குரல எழுத்தா மாத்துவோம். போஸ்ட் பண்ணுறதுக்கு முன்னாடி நீங்க படிச்சுப் பாக்கலாம்.',
+    'hi-IN': 'यह अभी सिर्फ़ इस फ़ोन पर है। इसे भरने के बाद हम आपकी बात लिखेंगे। पोस्ट करने से पहले आप उसे पढ़ सकते हैं।',
+    'en-IN': 'It is still only on this phone. Fill this in, and we’ll write down what you said. You can read it before you post it.',
+  },
+  post_next: {
+    'ta-IN': 'தொடரலாம்',
+    'hi-IN': 'आगे बढ़ें',
+    'en-IN': 'Continue',
+  },
+  post_voice: {
+    'ta-IN': 'போஸ்ட் பண்ணுங்க',
+    'hi-IN': 'पोस्ट करें',
+    'en-IN': 'Post',
+  },
+  posted: {
+    'ta-IN': 'சூப்பர்! உங்க குரல் வந்து சேர்ந்துடுச்சு',
+    'hi-IN': 'वाह! आपकी आवाज़ मिल गई',
+    'en-IN': 'Thank you. We have your voice',
+  },
+  posted_note: {
+    'ta-IN': 'ஒரு தடவ கேட்டுட்டு ஃபீட்ல போடுவோம்.',
+    'hi-IN': 'एक बार सुनकर हम इसे फ़ीड में डालेंगे।',
+    'en-IN': 'We’ll listen to it once, and then it goes into the feed.',
+  },
+  mine_draft: {
+    'ta-IN': 'இன்னும் போஸ்ட் பண்ணல',
+    'hi-IN': 'अभी पोस्ट नहीं हुआ',
+    'en-IN': 'Not posted yet',
+  },
+  mine_review: {
+    'ta-IN': 'போஸ்ட் ஆகுறதுக்கு முன்னாடி கேட்டுட்டு இருக்கோம்',
+    'hi-IN': 'फ़ीड में जाने से पहले सुना जा रहा है',
+    'en-IN': 'Being listened to before it goes out',
+  },
+  mine_declined: {
+    'ta-IN': 'இத வெளியிட முடியல',
+    'hi-IN': 'यह प्रकाशित नहीं हो सकी',
+    'en-IN': 'This couldn’t go out',
+  },
+  leave_draft: {
+    'ta-IN': 'இன்னும் போஸ்ட் பண்ணல. விட்டுட்டு போகலாமா?',
+    'hi-IN': 'अभी पोस्ट नहीं हुआ है। छोड़कर जाएँ?',
+    'en-IN': 'You haven’t posted this yet. Leave it?',
+  },
+  t_unstuck: {
+    'ta-IN': 'இந்த வாரம்',
+    'hi-IN': 'इस हफ़्ते',
+    'en-IN': 'This week',
+  },
+  t_first_job: {
+    'ta-IN': 'முதல் வேலை',
+    'hi-IN': 'पहली नौकरी',
+    'en-IN': 'First job',
+  },
+  t_new_place: {
+    'ta-IN': 'புது ஊர்',
+    'hi-IN': 'नई जगह',
+    'en-IN': 'New places',
+  },
+  t_kindness: {
+    'ta-IN': 'அன்பு',
+    'hi-IN': 'दयालुता',
+    'en-IN': 'Kindness',
+  },
+  t_money: {
+    'ta-IN': 'பணம்',
+    'hi-IN': 'पैसा',
+    'en-IN': 'Money',
+  },
+  t_studies: {
+    'ta-IN': 'படிப்பு',
+    'hi-IN': 'पढ़ाई',
+    'en-IN': 'Studies',
+  },
+  t_change: {
+    'ta-IN': 'மாற்றம்',
+    'hi-IN': 'बदलाव',
+    'en-IN': 'Change',
+  },
+  t_proud: {
+    'ta-IN': 'பெருமை',
+    'hi-IN': 'गर्व',
+    'en-IN': 'Proud moments',
+  },
+  t_hackathon: {
+    'ta-IN': 'Sarvam ஹேக்கத்தான்',
+    'hi-IN': 'Sarvam हैकाथॉन',
+    'en-IN': 'Sarvam Hackathon',
+  },
+  q_hackathon: {
+    'ta-IN': 'Sarvam ஹேக்கத்தான் உங்களுக்கு எப்படி இருந்துச்சு?',
+    'hi-IN': 'Sarvam हैकाथॉन आपके लिए कैसा रहा?',
+    'en-IN': 'What has the Sarvam Hackathon been like for you?',
+  },
 };
+
+/** The shared questions, as short topic names. */
+export const TOPICS = Object.keys(STRINGS).filter((key) => key.startsWith('t_')).map((key) => key.slice(2)).sort((a, b) => (b === 'hackathon') - (a === 'hackathon'));
 
 /** Whether this names a question that everybody gets. */
 export const isQuestion = (name) => Boolean(STRINGS[`q_${name}`]);

@@ -266,7 +266,7 @@ def _marks(request: Request, story_id: int) -> dict:
 async def my_timeline(request: Request, lang: str | None = None):
     """What this browser saved, which only it can see, and what it passed on."""
     store, browser = request.app.state.stories, request.state.browser_id
-    saved, reposted = ([voices.row(store, story, lang) for story in store.marked(browser, kind)] for kind in ("saved", "reposted"))
+    saved, reposted = ([_post(request, story, lang) for story in store.marked(browser, kind)] for kind in ("saved", "reposted"))
     return {"saved": saved, "reposted": reposted, "link": store.timeline_link(browser) if reposted else None}
 
 
@@ -277,15 +277,16 @@ async def timeline(request: Request, link: str, lang: str | None = None):
     browser = store.whose_timeline(link)
     if browser is None:
         raise ApiError("gone")
-    return {"reposted": [voices.row(store, story, lang) for story in store.marked(browser, "reposted")]}
+    return {"reposted": [_post(request, story, lang) for story in store.marked(browser, "reposted")]}
 
 
 @router.get("/voices")
 async def voices_for(request: Request, question: Literal[*voices.QUESTIONS] | None = None, lang: str | None = None):
     """Today's question, or another one, and the people to hear about it."""
-    store, question = request.app.state.stories, question or voices.todays(datetime.now(timezone.utc))
-    found = voices.about(store, question, voices.QUESTIONS[question].theme)
-    return {"question": question, "questions": list(voices.QUESTIONS), "voices": [voices.row(store, story, lang) for story in found]}
+    now = datetime.now(timezone.utc)
+    question = question or voices.todays(now)
+    found = voices.about(request.app.state.stories, question, voices.QUESTIONS[question].theme)
+    return {"question": question, "questions": voices.topics(now), "voices": [_post(request, story, lang) for story in found]}
 
 
 @router.post("/feeling", status_code=204)
@@ -422,16 +423,25 @@ def _published_clip(request: Request, clip_id: int) -> tuple[Story, Clip]:
     return _published(request, found.story_id), found
 
 
-async def _story_view(request: Request, story: Story, language: str) -> dict:
+def _about(request: Request, story: Story, language: str | None) -> dict:
     store = request.app.state.stories
-    first = next((clip for clip in store.clips(story.id) if clip.prompt == 1), None)
+    return voices.row(store, story, language) | {
+        "theme": story.theme, "answers": story.answers, "show_help": story.show_help,
+        "mine": store.marks_by(story.id, request.state.browser_id)}
+
+
+def _post(request: Request, story: Story, language: str | None) -> dict:
+    """A voice in a list, ready to play and read. It has a translation only if someone already needed it, so a list costs nothing."""
+    first = next(clip for clip in request.app.state.stories.clips(story.id) if clip.prompt == 1)  # nothing is public without it
+    return _about(request, story, language) | {"clip": _shown(story, first, language)}
+
+
+async def _story_view(request: Request, story: Story, language: str) -> dict:
+    first = next((clip for clip in request.app.state.stories.clips(story.id) if clip.prompt == 1), None)
     if first is None:
         raise ApiError("gone")
-    return voices.row(store, story, language) | {
-        "theme": story.theme, "answers": story.answers, "mine": store.marks_by(story.id, request.state.browser_id),
-        "show_help": story.show_help, "takes_questions": QuestionStore.can_ask(story),
-        "clip": await _clip_view(request, story, first, language),
-    }
+    clip = await _clip_view(request, story, first, language)
+    return _about(request, story, language) | {"takes_questions": QuestionStore.can_ask(story), "clip": clip}
 
 
 async def _translated(request: Request, story: Story, clip: Clip, language: str) -> Clip:
@@ -456,11 +466,14 @@ async def _translated(request: Request, story: Story, clip: Clip, language: str)
 
 async def _clip_view(request: Request, story: Story, clip: Clip, language: str) -> dict:
     clip = await _translated(request, story, clip, language)
+    return _shown(story, clip, language) | {"own_voice": own_voice.possible(story, clip, language)}
+
+
+def _shown(story: Story, clip: Clip, language: str | None) -> dict:
     # The transcript is never sent: it may hold a word the speaker chose to beep.
     original, caption = clip.captions.get(story.language), clip.captions.get(language)
     return {
-        "id": clip.id, "audio": f"/api/clips/{clip.id}/audio",
-        "beeped": MASK in clip.transcript, "computer_voice": clip.computer_voice, "own_voice": own_voice.possible(story, clip, language),
+        "id": clip.id, "audio": f"/api/clips/{clip.id}/audio", "beeped": MASK in clip.transcript, "computer_voice": clip.computer_voice,
         "original": original and {"text": original.text, "language": story.language},
         "caption": caption and {"text": caption.text, "softened": caption.softened, "automatic": not caption.checked},
     }

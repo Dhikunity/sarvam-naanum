@@ -29,6 +29,10 @@ function storeVoices(voices) {
   try { localStorage.setItem('voices', JSON.stringify(voices)); } catch { /* storage can be switched off */ }
 }
 
+/** The last nickname used on this phone, so that nobody types it twice. */
+export function keptNickname() { try { return localStorage.getItem('nickname') ?? ''; } catch { return ''; } }
+export function keepNickname(name) { try { localStorage.setItem('nickname', name); } catch { /* storage can be switched off */ } }
+
 /** Opens the phone's own way of sending, such as WhatsApp, or copies the link. True when it was copied. */
 export async function sendLink(url, text) {
   if (navigator.share) {
