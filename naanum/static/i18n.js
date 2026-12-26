@@ -1733,11 +1733,6 @@ export const STRINGS = {
     'hi-IN': 'अभी यहाँ कोई आवाज़ नहीं है।',
     'en-IN': 'There are no voices here right now.',
   },
-  hear_today: {
-    'ta-IN': 'இன்னைய கேள்விக்கு போங்க',
-    'hi-IN': 'आज के सवाल पर जाइए',
-    'en-IN': 'Go to today’s question',
-  },
   alike_title: {
     'ta-IN': 'இவங்களும் பேசிருக்காங்க',
     'hi-IN': 'इन्होंने भी कुछ कहा है',

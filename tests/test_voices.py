@@ -50,10 +50,10 @@ def test_everyone_gets_the_same_question_all_day_in_india_and_another_one_tomorr
     assert [todays(morning + timedelta(days=i)) for i in range(len(daily))] == daily
 
 
-def test_the_topics_start_with_today_and_the_hackathon(api):
+def test_the_topics_start_with_the_hackathon_and_then_todays_question(api):
     today = todays(datetime.now(timezone.utc))
     topics = api.get("/api/voices").json()["questions"]
-    assert topics[:2] == [today, "hackathon"] and sorted(topics) == sorted(QUESTIONS)
+    assert topics[:2] == ["hackathon", today] and sorted(topics) == sorted(QUESTIONS)
 
 
 def test_a_topic_without_a_theme_shows_only_its_own_voices(api, store):
@@ -62,11 +62,17 @@ def test_a_topic_without_a_theme_shows_only_its_own_voices(api, store):
     assert ids(api.get("/api/voices?question=hackathon").json()["voices"]) == [mine.id]
 
 
-def test_the_page_is_told_todays_question_and_who_has_answered_it(api, store):
+def test_the_page_opens_on_the_hackathon(api, store):
+    mine = voice(store, question="hackathon")
+    voice(store, "Today", todays(datetime.now(timezone.utc)))
+    shown = api.get("/api/voices").json()
+    assert shown["question"] == "hackathon" and ids(shown["voices"]) == [mine.id]
+
+
+def test_the_page_is_told_who_has_answered_todays_question(api, store):
     first, last = voice(store, question=todays(datetime.now(timezone.utc))), voice(store, "Selvi", todays(datetime.now(timezone.utc)), "ta-IN")
     voice(store, "Hidden", todays(datetime.now(timezone.utc)), published=False)
-    shown = api.get("/api/voices").json()
-    assert shown["question"] == todays(datetime.now(timezone.utc))
+    shown = api.get(f"/api/voices?question={todays(datetime.now(timezone.utc))}").json()
     assert [v["id"] for v in shown["voices"]] == [last.id, first.id]
     assert shown["voices"][0].items() >= {"id": last.id, "nickname": "Selvi", "language": "ta-IN", "is_sample": False, "heard": 0, "naanum": 0, "reposted": 0, "words": None}.items()
 

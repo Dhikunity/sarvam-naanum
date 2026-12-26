@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { TOPICS } from '../naanum/static/i18n.js';
 import { callSound, firstLanguage, follow, scrollPage } from '../naanum/static/page.js';
 
 function visitor({ kept = null, languages = [] }) {
@@ -99,4 +100,10 @@ test('one voice on its own has a way back, and the same icons as in the feed', (
   assert.match(story, /<button[^>]*id="story-back"[^>]*data-t-label="go_back"/);
   const icon = (part, name) => part.match(new RegExp(`<button[^>]*data-(?:do|tap)="${name}"[^>]*>(<svg[^]*?</svg>)`))?.[1];
   for (const name of ['naanum', 'reposted', 'saved', 'send']) assert.ok(icon(story, name) && icon(story, name) === icon(post, name), name);
+});
+
+test('recording starts with the hackathon topic too, first in its list', () => {
+  assert.equal(TOPICS[0], 'hackathon');
+  for (const page of ['index', 'teller']) assert.match(readFileSync(new URL(`../naanum/static/${page}.html`, import.meta.url), 'utf8'), /href="\/tell\?q=hackathon" data-tab="record"/);
+  assert.match(readFileSync(new URL('../naanum/static/teller.js', import.meta.url), 'utf8'), /isQuestion\(topic\) \? topic : TOPICS\[0\]/);
 });

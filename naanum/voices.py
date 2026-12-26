@@ -40,8 +40,8 @@ def todays(now: datetime) -> str:
 
 
 def topics(now: datetime) -> list[str]:
-    """Today's question, then the ones that are always open, then the rest."""
-    first = [todays(now), *(name for name, question in QUESTIONS.items() if not question.daily)]
+    """The ones that are always open, then today's question, then the rest. The page opens on the first."""
+    first = [*(name for name, question in QUESTIONS.items() if not question.daily), todays(now)]
     return first + [name for name in QUESTIONS if name not in first]
 
 

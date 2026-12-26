@@ -492,7 +492,7 @@ function drawHeld() {
 function drawTabs() {
   $('tabs').hidden = now.screen === 'help' || Boolean(now.held) || now.story?.status === 'draft';
   const record = document.querySelector('[data-tab="record"]');
-  record.href = `/tell?q=${isQuestion(topic) ? topic : 'unstuck'}`;
+  record.href = `/tell?q=${isQuestion(topic) ? topic : TOPICS[0]}`;
   if (now.screen === 'answer' && !now.story) record.setAttribute('aria-current', 'page'); else record.removeAttribute('aria-current');
 }
 
