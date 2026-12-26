@@ -205,7 +205,7 @@ def test_browser_limit_leaves_stories_playable(settings, fake, conn, store, stor
 
 def test_reach_counts_a_browser_once(api, store, story):
     for _ in range(3):
-        assert api.post(f"/api/stories/{story.id}/reached").status_code == 204
+        assert api.post(f"/api/stories/{story.id}/reached").json()["heard"] == 1
     assert store.reach(story.id) == 1
 
 

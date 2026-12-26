@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Naanum</title>
-<meta name="description" content="Say it out loud in your own language. Hear someone who has been there too.">
+<meta name="description" content="Tiny podcasts in every Indian language. Say it in your own voice, and hear people who have been there too.">
 <meta name="theme-color" content="#ffc93d">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css">
@@ -15,6 +15,7 @@
 
 <header class="bar">
   <button class="brand" id="to-start" lang="ta" data-t-label="to_start">நானும்</button>
+  <button class="icon" id="to-timeline" data-t-label="timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10v15l-5-4-5 4z" stroke-linejoin="round"/></svg></button>
   <span class="icon picker">
     <select id="language" data-t-label="language_label">
       <option value="en-IN" lang="en">English</option>
@@ -29,10 +30,23 @@
 
   <section data-screen="home" data-sky="sunrise" hidden>
     <div class="actions" id="replies" hidden></div>
-    <h1 tabindex="-1" data-t="ask"></h1>
-    <p class="lead" data-t="tagline"></p>
+    <h1 tabindex="-1" id="today"></h1>
+    <p class="lead" data-t="home_lead"></p>
     <div class="stage">
       <svg class="kolam" id="kolam" viewBox="-200 -200 400 400" aria-hidden="true"></svg>
+      <div class="speaker"><div class="voice"><a class="mic" id="answer-today" data-t="answer_today"></a></div></div>
+    </div>
+    <div class="row together">
+      <button class="link" id="another-question" data-t="another_question"></button>
+      <button class="link" id="send-today" data-t="send_question_on"></button>
+    </div>
+    <div class="feed">
+      <h2 data-t="feed_title"></h2>
+      <p class="note" id="feed-lead"></p>
+      <ul class="voice-list" id="feed"></ul>
+    </div>
+    <div class="asking" id="searching">
+      <h2 data-t="ask"></h2>
       <div class="speaker" id="home-speaker"></div>
     </div>
     <h2 data-t="voices_title"></h2>
@@ -102,6 +116,7 @@
     <h1 tabindex="-1" id="story-title"></h1>
     <p class="note" id="story-speaks"></p>
     <p class="tag" id="story-sample" data-t="sample" hidden></p>
+    <p class="asked-them" id="story-answers" hidden></p>
     <p class="question" id="story-question" hidden></p>
 
     <div id="unanswered" hidden>
@@ -128,6 +143,13 @@
         <button class="plain" id="hear-theirs"></button>
         <p class="note" id="their-voice-note"></p>
       </div>
+      <p class="note" id="counts"></p>
+      <div class="taps">
+        <button class="tap naanum" data-tap="naanum"></button>
+        <button class="tap" data-tap="saved"></button>
+        <button class="tap" data-tap="reposted"></button>
+        <button class="tap" id="send-voice" data-t="send_on"></button>
+      </div>
       <button class="link" id="show-original" aria-expanded="false" aria-controls="original" hidden></button>
       <p class="original" id="original" hidden></p>
       <div class="feeling" id="feeling" hidden>
@@ -137,8 +159,8 @@
           <button class="chip" data-feeling="little" data-t="feeling_little"></button>
           <button class="chip" data-feeling="no" data-t="feeling_no"></button>
         </div>
-        <a class="link" id="tell-too" href="/tell" data-t="leave_story" hidden></a>
       </div>
+      <a class="main" id="tell-too" href="/tell" hidden></a>
     </div>
 
     <p class="note" data-t="not_advice"></p>
@@ -164,6 +186,34 @@
       <button class="plain" id="someone-else" data-t="someone_else" hidden></button>
       <a class="link" id="try-both" href="/both" data-t="try_both" hidden></a>
     </div>
+  </section>
+
+  <section data-screen="timeline" data-sky="morning" hidden>
+    <h1 tabindex="-1" data-t="timeline"></h1>
+    <p id="timeline-empty" data-t="timeline_empty" hidden></p>
+    <div class="feed" id="timeline-mine" hidden>
+      <h2 data-t="timeline_mine"></h2>
+      <ul class="voice-list" id="mine"></ul>
+    </div>
+    <div class="feed" id="timeline-saved" hidden>
+      <h2 data-t="timeline_saved"></h2>
+      <p class="note" data-t="timeline_saved_note"></p>
+      <ul class="voice-list" id="saved"></ul>
+    </div>
+    <div class="feed" id="timeline-reposted" hidden>
+      <h2 data-t="timeline_reposted"></h2>
+      <ul class="voice-list" id="reposted"></ul>
+      <button class="plain" id="send-timeline" data-t="timeline_send"></button>
+      <p class="note" data-t="timeline_send_note"></p>
+    </div>
+    <button class="link" id="timeline-home" data-t="hear_today"></button>
+  </section>
+
+  <section data-screen="theirs" data-sky="morning" hidden>
+    <h1 tabindex="-1" data-t="timeline_theirs"></h1>
+    <p id="theirs-note"></p>
+    <ul class="voice-list" id="theirs"></ul>
+    <button class="main" id="theirs-home" data-t="hear_today"></button>
   </section>
 
   <section data-screen="meet" data-sky="morning" hidden>

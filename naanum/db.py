@@ -23,7 +23,8 @@ CREATE TABLE IF NOT EXISTS story (
     created TEXT NOT NULL,
     described INTEGER,  -- the revision the administrator wrote the title and summary for; empty if they were drafted
     other_voice INTEGER NOT NULL DEFAULT 0,  -- a computer voice reads their words, and their recordings are never kept
-    own_voice TEXT  -- the day they agreed that a copy of their voice may read their translations; empty means no
+    own_voice TEXT,  -- the day they agreed that a copy of their voice may read their translations; empty means no
+    answers TEXT  -- the shared question this is a quick answer to; empty for a whole story
 );
 CREATE TABLE IF NOT EXISTS clip (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -90,7 +91,19 @@ CREATE TABLE IF NOT EXISTS waiting (  -- recordings held until the speaker choos
 CREATE TABLE IF NOT EXISTS reach (
     story_id INTEGER NOT NULL REFERENCES story ON DELETE CASCADE,
     browser_id TEXT NOT NULL,
+    language TEXT,  -- the one they read in
     PRIMARY KEY (story_id, browser_id)
+);
+CREATE TABLE IF NOT EXISTS mark (  -- one tap on a voice: "Naanum" (me too), saved for later, or passed on
+    id INTEGER PRIMARY KEY AUTOINCREMENT,  -- so that a timeline can show the newest first
+    story_id INTEGER NOT NULL REFERENCES story ON DELETE CASCADE,
+    browser_id TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('naanum', 'saved', 'reposted')),
+    UNIQUE (story_id, browser_id, kind)
+);
+CREATE TABLE IF NOT EXISTS timeline (  -- the public address of someone's reposts. It never gives away their browser.
+    link TEXT PRIMARY KEY,
+    browser_id TEXT NOT NULL UNIQUE
 );
 CREATE TABLE IF NOT EXISTS feeling (
     answer TEXT PRIMARY KEY CHECK (answer IN ('yes', 'little', 'no')),
@@ -123,6 +136,7 @@ def connect(data_dir: Path) -> sqlite3.Connection:
     # Removed words are overwritten in the file, not just hidden.
     conn.execute("PRAGMA secure_delete = ON")
     conn.executescript(SCHEMA)
-    if "own_voice" not in {column["name"] for column in conn.execute("PRAGMA table_info(story)")}:
-        conn.execute("ALTER TABLE story ADD COLUMN own_voice TEXT")  # a database from before 26 December
+    for table, column in (("story", "own_voice"), ("story", "answers"), ("reach", "language")):  # added on 26 December
+        if column not in {known["name"] for known in conn.execute(f"PRAGMA table_info({table})")}:
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} TEXT")
     return conn

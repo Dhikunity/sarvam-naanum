@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { AUTOMATIC, STRINGS, WRITTEN, about, loadTexts, screenLanguage, t, translatedNote } from '../naanum/static/i18n.js';
+import { AUTOMATIC, STRINGS, WRITTEN, about, isQuestion, loadTexts, screenLanguage, t, translatedNote } from '../naanum/static/i18n.js';
 import { LANGUAGES, hasVoice, languageOf, htmlLang, nameOf } from '../naanum/static/languages.js';
 
 const read = (name) => readFileSync(new URL(`../naanum/static/${name}`, import.meta.url), 'utf8');
@@ -39,6 +39,13 @@ test('the storyteller sees the same six questions the server knows', () => {
   const asked = [...server.matchAll(/^ {4}(\d): "(.+)",$/gm)].map(([, number, text]) => [STRINGS[`prompt_${number}`]['en-IN'], text]);
   assert.equal(asked.length, 6);
   for (const [shown, known] of asked) assert.equal(shown, known);
+});
+
+test('every shared question the server knows is on the pages, in the same words', () => {
+  const asked = [...server('voices').matchAll(/^ {4}"(\w+)": Question\("(.+?)", /gm)].map(([, name, text]) => [name, text]);
+  assert.equal(asked.length, 8);
+  for (const [name, text] of asked) assert.equal(STRINGS[`q_${name}`]['en-IN'], text);
+  assert.ok(isQuestion('unstuck') && !isQuestion('nope') && !isQuestion(null));
 });
 
 test('blanks are filled in, even when a name looks like a pattern', () => {

@@ -2,22 +2,20 @@
 
 *Naanum* is Tamil for "me too".
 
-**Live talk between two people who don't share a language, translated in real time by Sarvam.**
+**Tiny podcasts from people's lives, in every Indian language Sarvam knows.**
 
-One person speaks in Tamil. A moment later the other reads it in Telugu, and can hear it in Telugu too. They answer in
-Telugu, and it comes back in Tamil. Naanum brings together someone who is facing something and someone who has been
-there too, in any of the 23 languages Sarvam's speech and translation models know.
+Every day everyone gets the same question, such as "What did your first job teach you?". You answer in your own voice and your
+own language, in up to 28 seconds. Someone who doesn't speak your language opens it, hears your real voice and reads it in
+theirs. If they have lived it too, they say **Naanum**. They can save it, repost it, answer the question themselves, ask you
+something, or talk with you live while Sarvam translates.
 
 > Everyone shares their success. Naanum shares how they got there.
-
-Nobody free to talk right now? Say what's on your mind, and Naanum finds a real person who stood where you are and plays
-you their recorded story, in their own voice, with captions in your language.
 
 Built for the Sarvam Year-End Hackathon 2026. **Live link:** not online yet.
 
 ## Sarvam is the heart of it
 
-Everything people say in Naanum passes through Sarvam. Without it there is no app. This is one turn of a live talk:
+Everything people say in Naanum passes through Sarvam. Without it a voice stays in one language. This is one turn of a live talk:
 
 ```mermaid
 flowchart LR
@@ -61,6 +59,19 @@ reading only about a third kept their whole meaning. Urdu and Nepali did best.
 The help screen, and texts about consent, privacy and legal help, are never translated automatically. They are in Tamil, Hindi
 and English only.
 
+## How a voice travels
+
+1. **Answer today's question** by voice, or type it and let a computer voice read it. You hear it before you share it.
+2. **It is checked, then approved** by you and by the administrator.
+3. **People listen** in the feed, each in their own language. A person counts once as a listener and once as Naanum, per browser.
+   You see how many people listened, and in how many languages.
+4. **It spreads.** People save it to their own timeline, repost it, or send it as a link on WhatsApp. Nobody needs an account.
+   A shared timeline shows only reposts, and doesn't say whose it is.
+5. **You find others.** After sharing, you hear people who answered the same question or spoke on the same topic.
+
+On the real service, one spoken Tamil answer was written down, checked, translated into two languages and ready to share in 3.1
+seconds, and in Telugu 1.4 seconds after the first Telugu reader opened it. That was one try, with a computer-made voice.
+
 ## What people bring to it
 
 An exam, a job, money, confidence, motivation, a legal worry, or a new life abroad. The two people don't need to share a
@@ -72,6 +83,8 @@ National Legal Services Authority. Stories about life abroad point to the neares
 
 ## What you can do
 
+- **Answer a question everybody gets**, and send the question to friends.
+- **Listen to tiny podcasts**, say Naanum, save them, repost them, and send them on.
 - **Talk live**, one turn at a time, in two different languages. Each turn is checked and translated as soon as you finish
   speaking. You can also type and read.
 - **Speak or type** what you're facing, and hear the closest story. If nothing fits, Naanum says so.
@@ -192,6 +205,10 @@ again. The rough word was gone and the other words were still there.
 - Translations are sometimes wrong, and can even turn the meaning around: "made fun of me" once became "was proud". The
   original words can always be opened next to them. The administrator can correct story captions, but a caption made when a
   listener first asks for a language, and everything in a live talk, is shown without anyone checking it.
+- Everyday spoken Tamil is harder to translate than written Tamil. "I understood that you should ask when you don't know" came out
+  as "I understand that you're not sure if you can ask". The written form of the same sentence came out right.
+- A timeline belongs to one browser. Clearing its cookies, or not opening Naanum for 90 days, loses it. Counts are per browser too,
+  so someone could count twice from two phones.
 - Even among the eleven languages with a voice, the meaning can flip. "I lost my job" became "I got the job" from Bengali and from Odia.
 - Speech was tested with computer voices, not with real people and phones. In Bodo, Dogri, Konkani and the other languages
   without a voice, we used Hindi and Bengali voices reading the words, and Santali and Manipuri speech is not tested at all.

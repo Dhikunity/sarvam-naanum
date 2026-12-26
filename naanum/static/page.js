@@ -19,6 +19,24 @@ export function keepLanguage(language) {
   try { localStorage.setItem('language', language); } catch { /* storage can be switched off */ }
 }
 
+/** The private links to this person's own voices, only if they asked to keep them on this phone. */
+export function keptVoices() {
+  try { return JSON.parse(localStorage.getItem('voices')) ?? []; } catch { return []; }
+}
+export function keepVoice(voice) { storeVoices([voice, ...keptVoices().filter(({ key }) => key !== voice.key)]); }
+export function forgetVoice(key) { if (keptVoices().some((voice) => voice.key === key)) storeVoices(keptVoices().filter((voice) => voice.key !== key)); }
+function storeVoices(voices) {
+  try { localStorage.setItem('voices', JSON.stringify(voices)); } catch { /* storage can be switched off */ }
+}
+
+/** Opens the phone's own way of sending, such as WhatsApp, or copies the link. True when it was copied. */
+export async function sendLink(url, text) {
+  if (navigator.share) {
+    try { await navigator.share({ url, text }); return false; } catch (error) { if (error.name === 'AbortError') return false; }
+  }
+  try { await navigator.clipboard.writeText(url); return true; } catch { prompt(text, url); return false; }
+}
+
 /** The language someone will speak follows the language of the page, until they choose another. */
 export function follow(field, before, language) {
   if (field.value === before) field.value = language;

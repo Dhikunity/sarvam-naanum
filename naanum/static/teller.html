@@ -28,8 +28,8 @@
   <noscript><p class="note">Naanum needs JavaScript. If you need someone now, call <a href="tel:14416">14416</a>.</p></noscript>
 
   <section data-screen="agree" data-sky="sunrise" hidden>
-    <h1 tabindex="-1" data-t="tell_title"></h1>
-    <p class="lead" data-t="tell_lead"></p>
+    <h1 tabindex="-1" id="agree-title"></h1>
+    <p class="lead" id="agree-lead"></p>
     <p class="note" id="screen-note" hidden></p>
     <form id="agree">
       <label class="field"><span data-t="tell_name"></span>
@@ -119,9 +119,14 @@
         <button class="plain" id="live-off" data-t="live_off"></button>
       </div>
     </div>
+    <p class="note" id="counts" hidden></p>
     <div class="asked" id="asked" hidden>
       <h2 data-t="asked_title"></h2>
       <ul class="answers" id="questions"></ul>
+    </div>
+    <div class="feed" id="alike" hidden>
+      <h2 data-t="alike_title"></h2>
+      <ul class="voice-list" id="alike-list"></ul>
     </div>
     <ol class="answers" id="answers"></ol>
     <p class="note" data-t="captions_note"></p>
@@ -133,13 +138,15 @@
     </div>
     <div class="actions" id="approving">
       <p class="note" id="approve-missing"></p>
-      <button class="main" id="approve" data-t="approve"></button>
+      <button class="main" id="approve"></button>
     </div>
     <div class="keeping">
       <h2 data-t="link_title"></h2>
       <p data-t="link_note"></p>
       <button class="plain" id="copy" data-t="link_copy"></button>
       <p class="note" id="copied" role="status"></p>
+      <button class="plain" id="keep-here"></button>
+      <p class="note" id="keep-here-note" role="status"></p>
     </div>
     <button class="link" id="remove" data-t="remove"></button>
   </section>

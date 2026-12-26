@@ -1,9 +1,9 @@
 import { connect } from './connection.js';
-import { about, shownIn, t, translatedNote } from './i18n.js';
+import { about, isQuestion, shownIn, t, translatedNote } from './i18n.js';
 import { fillLanguages, languageOf, htmlLang, nameOf } from './languages.js';
 import { arrive, createBridge, createDance, createKolam, createLooking, meet, petals } from './motion.js';
 import { smaller } from './photo.js';
-import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage, whenTextsArrive } from './page.js';
+import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage, keptVoices, sendLink, whenTextsArrive } from './page.js';
 
 const $ = (id) => document.getElementById(id);
 const PLAY = 'M7 4.5v15l12.5-7.5z', PAUSE = 'M6 4.5h4.5v15H6zM13.5 4.5H18v15h-4.5z';
@@ -24,6 +24,10 @@ const now = {
   free: null,      // the story whose teller is free to talk right now
   declined: false, answerBy: 0,
   sent: null,      // what became of the question sent to this person: 'sent', 'reword', 'refused' or 'full'
+  today: null,     // the question everybody gets, and who to hear about it: {question, questions, voices}
+  timeline: null,  // what this browser saved and reposted: {saved, reposted, link}
+  passedOn: null,  // reposts that someone sent a link to
+  tapping: false, copied: null,
   replies: [],     // replies to this browser's questions that haven't been opened: {id, nickname}
 };
 let request = 0; // answers to anything the person has moved on from are dropped
@@ -70,14 +74,15 @@ function go(screen, { remember = true } = {}) {
   scrollTo(0, 0);
   const section = document.querySelector(`[data-screen="${screen}"]`);
   arrive(section);
-  if (screen === 'home') pattern.begin();
+  if (screen === 'home') { pattern.begin(); lookForVoices(); }
+  if (screen === 'timeline') lookAtTimeline();
   if (screen === 'story') meet($('meeting'));
   section.querySelector('h1').focus({ preventScroll: true });
 }
 
 addEventListener('popstate', (event) => {
   const screen = event.state?.screen ?? 'home';
-  const ready = { said: now.message, letter: true, story: now.story, meet: now.free }[screen] !== null && screen !== 'asking';
+  const ready = { said: now.message, letter: true, story: now.story, meet: now.free, theirs: now.passedOn }[screen] !== null && screen !== 'asking';
   leave();
   go(ready ? screen : 'home', { remember: false });
 });
@@ -152,10 +157,113 @@ function openStory(story, { others = [], different = false } = {}) {
 }
 
 function openClip(clip) {
-  Object.assign(now, { clip, showOriginal: false, played: false, thanks: false });
+  Object.assign(now, { clip, showOriginal: false, played: false, thanks: false, copied: null });
   forgetTheirs();
   if (clip) { audio.src = clip.audio; } else { audio.removeAttribute('src'); audio.load(); }
   if (clip) { clip.shownIn ??= now.language; refreshCaption(); }
+}
+
+// ---------- today's question, the voices to hear, and what people do with them
+
+const read = (path) => call(`${path}${path.includes('?') ? '&' : '?'}lang=${now.language}`);
+
+/** Lists fill themselves in quietly. If they can't, whatever was there stays. */
+async function lookForVoices(question = now.today?.question) {
+  const today = await read(`/voices${question ? `?question=${question}` : ''}`).catch(() => null);
+  if (!today) return;
+  now.today = today;
+  if (now.screen === 'home') draw();
+}
+
+async function lookAtTimeline() {
+  now.timeline = await read('/timeline').catch(() => now.timeline);
+  if (now.screen === 'timeline') draw();
+}
+
+function openTheirs(link) {
+  work('finding', () => read(`/timelines/${encodeURIComponent(link)}`), ({ reposted }) => { now.passedOn = reposted; go('theirs'); });
+}
+
+/** Opens one voice from a list. The ones after it come next, like episodes. */
+function openVoice(id, rows = []) {
+  const after = rows.slice(rows.findIndex((voice) => voice.id === id) + 1).map((voice) => voice.id);
+  work('finding', () => read(`/stories/${id}`), (story) => {
+    openStory(story, { others: after });
+    audio.play().catch(() => {}); // a phone may want one more touch
+  });
+}
+
+async function tap(kind) {
+  const { story } = now, taken = story.mine.includes(kind);
+  if (now.tapping) return;
+  now.tapping = true;
+  try {
+    Object.assign(story, await call(`/stories/${story.id}/${kind}`, { method: taken ? 'DELETE' : 'POST' }));
+    if (kind === 'naanum' && !taken) petals(document.querySelector('[data-tap="naanum"]'));
+  } catch (problem) { now.problem = problem; }
+  now.tapping = false;
+  draw();
+}
+
+async function send(what, path, text) {
+  now.copied = (await sendLink(`${location.origin}${path}`, text)) ? what : null;
+  draw();
+}
+
+const heardBy = ({ heard, naanum, reposted }) => [
+  heard ? say('heard_by', { count: heard }) : !naanum && !reposted && say('first_listener'),
+  naanum && say('naanum_by', { count: naanum }), reposted && say('passed_by', { count: reposted }),
+].filter(Boolean).join('. ');
+
+/** Draws a list again only when something in it has changed, so that nobody loses their place in it. */
+function drawVoices(id, rows) {
+  const holder = $(id), shown = JSON.stringify([rows, now.language, document.documentElement.lang]);
+  if (holder.dataset.shown !== shown) {
+    holder.dataset.shown = shown;
+    holder.replaceChildren(...rows.map((voice) => {
+      const item = document.createElement('li'), button = document.createElement('button');
+      button.className = 'voice-card';
+      const line = (className, words, lang) => {
+        const part = Object.assign(document.createElement('span'), { className, textContent: words });
+        if (lang) part.lang = lang;
+        button.append(part);
+      };
+      line('name', voice.nickname);
+      line('note', about('speaks', voice.language, now.language));
+      if (voice.words) line('said', voice.words, htmlLang(now.language));
+      line('note', [heardBy(voice), voice.is_sample && say('sample')].filter(Boolean).join('. '));
+      button.addEventListener('click', () => openVoice(voice.id, rows));
+      item.append(button);
+      return item;
+    }));
+  }
+  for (const button of holder.querySelectorAll('button')) button.disabled = Boolean(now.busy);
+}
+
+function drawToday() {
+  const { question, voices } = now.today;
+  $('today').textContent = say(`q_${question}`);
+  $('answer-today').href = `/tell?q=${question}`;
+  $('feed-lead').textContent = voices.length ? say('feed_lead') : say('feed_empty');
+  drawVoices('feed', voices);
+  $('send-today').textContent = now.copied === 'today' ? say('link_ready') : say('send_question_on');
+}
+
+function drawTimeline() {
+  const { saved, reposted } = now.timeline ?? { saved: [], reposted: [] }, mine = keptVoices();
+  $('timeline-empty').hidden = !now.timeline || Boolean(saved.length || reposted.length || mine.length);
+  $('timeline-saved').hidden = !saved.length;
+  $('timeline-reposted').hidden = !reposted.length;
+  $('timeline-mine').hidden = !mine.length;
+  drawVoices('saved', saved);
+  drawVoices('reposted', reposted);
+  $('mine').replaceChildren(...mine.map(({ key, nickname, answers }) => {
+    const item = document.createElement('li');
+    item.append(Object.assign(document.createElement('a'), {
+      className: 'voice-card', href: `/tell#${encodeURIComponent(key)}`, textContent: isQuestion(answers) ? say(`q_${answers}`) : nickname }));
+    return item;
+  }));
+  $('send-timeline').textContent = now.copied === 'timeline' ? say('link_ready') : say('timeline_send');
 }
 
 function forgetTheirs() {
@@ -355,7 +463,7 @@ audio.addEventListener('timeupdate', () => {
   const { story, clip } = now;
   if (!clip || clip.id !== story.clip.id || now.reached.has(story.id) || !(audio.currentTime >= audio.duration / 2)) return;
   now.reached.add(story.id);
-  call(`/stories/${story.id}/reached`, { method: 'POST' }).catch(() => {}); // only a count, so never worth an error
+  call(`/stories/${story.id}/reached?lang=${now.language}`, { method: 'POST' }).then((counts) => { Object.assign(story, counts); draw(); }, () => {}); // only a count, so never worth an error
 });
 for (const event of ['play', 'pause']) audio.addEventListener(event, drawProgress);
 audio.addEventListener('ended', () => { now.played = true; draw(); });
@@ -398,6 +506,12 @@ function draw() {
   }));
   $('closest').hidden = !now.closest;
   if (now.closest) $('closest-hear').textContent = say('hear_person', { name: now.closest.nickname });
+  if (now.today) drawToday();
+  if (now.screen === 'timeline') drawTimeline();
+  if (now.passedOn) {
+    $('theirs-note').textContent = now.passedOn.length ? say('timeline_theirs_note') : say('timeline_theirs_empty');
+    drawVoices('theirs', now.passedOn);
+  }
   $('im-safe').hidden = !now.flagged;
   $('home-both').hidden = $('try-both').hidden = !now.both;
 }
@@ -406,11 +520,12 @@ function drawStory() {
   const { story, clip, question } = now;
   const name = story.nickname;
   const text = (id, value) => { $(id).textContent = value ?? ''; $(id).hidden = !value; };
-  text('story-title', now.different || question ? name : say('been_through', { name }));
+  text('story-title', now.different || question || story.answers ? name : say('been_through', { name }));
   text('story-speaks', [about('speaks', story.language, now.language), now.different && say('different_story')].filter(Boolean).join('. '));
   $('story-sample').hidden = !story.is_sample;
   $('legal-help').hidden = story.theme !== 'legal';
   $('abroad-help').hidden = story.theme !== 'abroad';
+  text('story-answers', isQuestion(story.answers) && say(`q_${story.answers}`));
   text('story-question', question);
   $('story-help').hidden = !story.show_help;
   text('ask-title', say('ask_person', { name }));
@@ -434,6 +549,13 @@ function drawStory() {
   $('send-question').disabled = Boolean(now.busy);
   $('sent').textContent = now.sent ? say(`question_${now.sent}`, { name }) : '';
   if (!clip) return;
+  $('counts').textContent = heardBy(story);
+  for (const button of document.querySelectorAll('[data-tap]')) {
+    const kind = button.dataset.tap, on = story.mine.includes(kind);
+    button.setAttribute('aria-pressed', on);
+    button.textContent = say({ naanum: 'say_naanum', saved: on ? 'saved' : 'save', reposted: on ? 'reposted' : 'repost' }[kind]);
+  }
+  $('send-voice').textContent = now.copied === 'voice' ? say('link_ready') : say('send_on');
   if ($('wave').dataset.clip !== String(clip.id)) { drawWave(); $('wave').dataset.clip = clip.id; }
   drawProgress();
   text('voice-note', clip.computer_voice && (story.is_sample ? say('computer_voice') : say('computer_voice_real')));
@@ -453,7 +575,9 @@ function drawStory() {
   if (clip.original) { $('original').textContent = clip.original.text; $('original').lang = htmlLang(clip.original.language); }
   $('feeling').hidden = !(now.thanks || (now.played && !now.felt));
   $('feeling-answers').hidden = Boolean(now.thanks);
-  $('tell-too').hidden = !now.thanks;
+  $('tell-too').hidden = !now.thanks && !now.played;
+  $('tell-too').href = isQuestion(story.answers) ? `/tell?q=${story.answers}` : '/tell';
+  $('tell-too').textContent = isQuestion(story.answers) ? say('answer_too') : say('leave_story');
   if (now.thanks) $('feeling-text').textContent = now.thanks === 'no' ? say('feeling_thanks') : say('feeling_lifted');
 }
 
@@ -492,7 +616,24 @@ on('show-original', () => { now.showOriginal = !now.showOriginal; draw(); });
 on('play', () => playSound(now.clip.audio));
 on('hear-theirs', hearTheirs);
 whenTextsArrive(draw);
-$('language').addEventListener('change', (event) => { setLanguage(event.target.value); refreshCaption(); });
+$('language').addEventListener('change', (event) => {
+  setLanguage(event.target.value);
+  refreshCaption();
+  if (now.screen === 'home') lookForVoices();
+  if (now.screen === 'timeline') lookAtTimeline();
+});
+on('another-question', () => {
+  const { question, questions } = now.today ?? { questions: [] };
+  now.copied = null;
+  if (questions.length) lookForVoices(questions[(questions.indexOf(question) + 1) % questions.length]);
+});
+on('send-today', () => now.today && send('today', `/?q=${now.today.question}`, say(`q_${now.today.question}`)));
+on('send-voice', () => send('voice', `/?voice=${now.story.id}`, isQuestion(now.story.answers) ? say(`q_${now.story.answers}`) : 'Naanum'));
+on('send-timeline', () => now.timeline?.link && send('timeline', `/?timeline=${now.timeline.link}`, 'Naanum'));
+on('to-timeline', () => { leave(); now.copied = null; go('timeline'); });
+on('timeline-home', startAgain);
+on('theirs-home', startAgain);
+for (const button of document.querySelectorAll('[data-tap]')) button.addEventListener('click', () => tap(button.dataset.tap));
 for (const chip of document.querySelectorAll('[data-theme]')) {
   chip.addEventListener('click', () => work('finding', () => call(`/themes/${chip.dataset.theme}?lang=${now.language}`), found));
 }
@@ -512,6 +653,10 @@ fillLanguages($('letter-language'));
 createDance($('wave'), audio);
 createBridge($('bridge'));
 roomCode();
-history.replaceState({ screen: 'home' }, '');
+const opened = new URLSearchParams(location.search); // links people send: a question, one voice, or someone's reposts
+history.replaceState({ screen: 'home' }, '', location.pathname);
+if (isQuestion(opened.get('q'))) now.today = { question: opened.get('q'), questions: [], voices: [] };
 go('home', { remember: false });
 lookForReplies();
+if (/^\d+$/.test(opened.get('voice') ?? '')) openVoice(Number(opened.get('voice')));
+else if (opened.get('timeline')) openTheirs(opened.get('timeline'));

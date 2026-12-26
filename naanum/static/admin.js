@@ -125,11 +125,12 @@ function drawStory(story) {
   card.querySelector('.theirs').hidden = !theirs;
   card.querySelector('.theirs').textContent = theirs ?? '';
   drawAbout(story, card, unsaved);
-  card.querySelector('.clips').append(...Object.entries(prompts).map(([number, question]) => {
+  const questions = story.asked ? { 1: story.asked } : prompts; // a quick voice answers one shared question
+  card.querySelector('.clips').append(...Object.entries(questions).map(([number, question]) => {
     const clip = story.clips.find((one) => one.prompt === Number(number));
     const waiting = story.waiting.find((one) => one.prompt === Number(number));
     return clip || open ? drawClip(story, card, Number(number), question, clip, open, unsaved, waiting) : '';
-  }), ...story.clips.filter((clip) => !prompts[clip.prompt]).map((clip) => drawClip(story, card, clip.prompt, clip.question, clip, false, unsaved)));
+  }), ...story.clips.filter((clip) => !questions[clip.prompt]).map((clip) => drawClip(story, card, clip.prompt, clip.question, clip, false, unsaved)));
 
   const step = (path, body, doing, done) => (control) => {
     if (unsaved()) return tell('Save your caption changes first.', true);

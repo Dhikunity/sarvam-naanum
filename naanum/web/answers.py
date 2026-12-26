@@ -112,6 +112,9 @@ async def _finish(request: Request, story_id: int, prompt: int, wav: bytes, prep
         raise ApiError("unavailable") from None
     if waiting_id is not None and store.waiting(waiting_id) is None:
         raise ApiError("gone")  # a newer recording may have replaced it
+    story = store.get(story_id)
+    if story is None:
+        raise ApiError("gone")
     if question_id is not None:
         try:
             request.app.state.questions.answer(question_id, ready.audio, ready.transcript, ready.gist_en, ready.captions,
@@ -120,7 +123,7 @@ async def _finish(request: Request, story_id: int, prompt: int, wav: bytes, prep
             raise ApiError("gone") from None
         return
     try:
-        store.add_clip(story_id, prompt, ready.audio, ready.transcript, with_prompt(prompt, ready.gist_en), ready.captions,
+        store.add_clip(story_id, prompt, ready.audio, ready.transcript, with_prompt(prompt, ready.gist_en, story.answers), ready.captions,
                        computer_voice=prepared.typed, unsure=unsure)
     except NotApproved:
         raise ApiError("closed") from None

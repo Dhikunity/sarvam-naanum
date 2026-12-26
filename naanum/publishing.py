@@ -12,6 +12,7 @@ from naanum.kindness import MASK, Choice, Verdict, beep_spans, check, choices, c
 from naanum.safety import read_twice
 from naanum.sarvam import Sarvam, Word
 from naanum.stories import Caption, Clip, StoryStore
+from naanum.voices import QUESTIONS
 
 PROMPTS = {
     1: "How are you today, and what did you come through?",
@@ -46,8 +47,9 @@ async def make_gist(client: Sarvam, text_en: str) -> str:
     return gist.strip() if isinstance(gist, str) and gist.strip() else text_en
 
 
-def with_prompt(prompt: int, gist: str) -> str:
-    return f"{PROMPTS[prompt]} {gist}"
+def with_prompt(prompt: int, gist: str, question: str | None = None) -> str:
+    """The gist after what was asked: one of the six prompts, or the shared question a quick voice answers."""
+    return f"{QUESTIONS[question].text_en if question else PROMPTS[prompt]} {gist}"
 
 
 class OtherLanguage(Exception):
@@ -171,9 +173,9 @@ async def finish_clip(client: Sarvam, wav: bytes, prepared: Prepared, choice: Ch
     return ReadyClip(audio, transcript, captions, gist)
 
 
-def describe(clips: list[Clip]) -> dict[str, str]:
+def describe(clips: list[Clip], question: str | None = None) -> dict[str, str]:
     """A first title and summary for matching, from the clips' own one-line summaries. The administrator can improve them."""
-    first = clips[0].gist_en.removeprefix(with_prompt(clips[0].prompt, ""))
+    first = clips[0].gist_en.removeprefix(with_prompt(clips[0].prompt, "", question))
     return {"title_en": first[:200], "summary_en": " ".join(clip.gist_en for clip in clips[1:])[:600] or first[:600]}
 
 

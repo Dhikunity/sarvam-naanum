@@ -102,7 +102,7 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
         reply = await call_next(request)
         reply.headers.update(_HEADERS)
         reply.headers.setdefault("Cache-Control", "no-store" if request.url.path.startswith(("/admin", "/api/teller", "/api/live")) else "no-cache")
-        if not known:
+        if not known or request.url.path == "/":  # opening the app again keeps someone's timeline for longer
             reply.set_cookie(BROWSER_COOKIE, request.state.browser_id, max_age=60 * 60 * 24 * 90,
                              httponly=True, secure=True, samesite="lax")
         return reply

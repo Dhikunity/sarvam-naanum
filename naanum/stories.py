@@ -14,6 +14,8 @@ Status = Literal["draft", "review", "published", "declined"]
 Feeling = Literal["yes", "little", "no"]
 Source = Literal["admin", "invited", "visitor"]  # who made the story
 
+Mark = Literal["naanum", "saved", "reposted"]  # what one tap on a voice can say
+
 INVITE_DAYS = 14
 
 
@@ -73,6 +75,7 @@ class Story:
     described: int | None = None
     other_voice: bool = False  # a computer voice reads their words, everywhere
     own_voice: str | None = None  # the day they agreed to a copy of their voice reading their translations
+    answers: str | None = None  # the shared question this is a quick answer to (see voices.py)
 
 
 _FLAGS = ("is_sample", "show_help", "flagged", "video_ok", "other_voice")
@@ -92,16 +95,17 @@ class StoryStore:
 
     def add_story(self, *, nickname: str, language: str, theme: str, title_en: str, summary_en: str,
                   is_sample: bool = False, video_ok: bool = False, consent_at: str | None = None,
-                  source: Source = "admin", token: str | None = None, other_voice: bool = False, own_voice: str | None = None) -> Story:
+                  source: Source = "admin", token: str | None = None, other_voice: bool = False, own_voice: str | None = None,
+                  answers: str | None = None) -> Story:
         """Uses up the invitation if `token` is one, so the same private link keeps working."""
         token = token or secrets.token_urlsafe(32)
         described = 0 if source == "admin" and not is_sample else None  # the administrator wrote it
         with self._conn:
             added = self._conn.execute(
                 "INSERT INTO story (nickname, language, theme, title_en, summary_en, is_sample,"
-                " video_ok, consent_at, token, source, created, described, other_voice, own_voice) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " video_ok, consent_at, token, source, created, described, other_voice, own_voice, answers) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (nickname, language, theme, title_en, summary_en, is_sample, video_ok,
-                 consent_at, token, source, datetime.now(timezone.utc).isoformat(), described, other_voice, own_voice),
+                 consent_at, token, source, datetime.now(timezone.utc).isoformat(), described, other_voice, own_voice, answers),
             )
             self._conn.execute("DELETE FROM invite WHERE token = ?", (token,))
         return self.get(added.lastrowid)
@@ -286,14 +290,48 @@ class StoryStore:
         with self._conn:
             self._conn.execute("DELETE FROM story WHERE id = ?", (story_id,))
 
-    def record_reach(self, story_id: int, browser_id: str) -> None:
+    def record_reach(self, story_id: int, browser_id: str, language: str | None = None) -> None:
         if self.get(story_id) is None:
             return
         with self._conn:
-            self._conn.execute("INSERT OR IGNORE INTO reach VALUES (?, ?)", (story_id, browser_id))
+            self._conn.execute("INSERT OR IGNORE INTO reach (story_id, browser_id, language) VALUES (?, ?, ?)", (story_id, browser_id, language))
 
     def reach(self, story_id: int) -> int:
         return self._conn.execute("SELECT COUNT(*) FROM reach WHERE story_id = ?", (story_id,)).fetchone()[0]
+
+    def heard_in(self, story_id: int) -> int:
+        """How many languages it has been listened to in."""
+        return self._conn.execute("SELECT COUNT(DISTINCT language) FROM reach WHERE story_id = ?", (story_id,)).fetchone()[0]
+
+    def mark(self, story_id: int, browser_id: str, kind: Mark) -> None:
+        with self._conn:
+            self._conn.execute("INSERT OR IGNORE INTO mark (story_id, browser_id, kind) VALUES (?, ?, ?)", (story_id, browser_id, kind))
+
+    def unmark(self, story_id: int, browser_id: str, kind: Mark) -> None:
+        with self._conn:
+            self._conn.execute("DELETE FROM mark WHERE story_id = ? AND browser_id = ? AND kind = ?", (story_id, browser_id, kind))
+
+    def marks(self, story_id: int, kind: Mark) -> int:
+        return self._conn.execute("SELECT COUNT(*) FROM mark WHERE story_id = ? AND kind = ?", (story_id, kind)).fetchone()[0]
+
+    def marks_by(self, story_id: int, browser_id: str) -> list[Mark]:
+        return [row["kind"] for row in self._conn.execute(
+            "SELECT kind FROM mark WHERE story_id = ? AND browser_id = ? ORDER BY kind", (story_id, browser_id))]
+
+    def marked(self, browser_id: str, kind: Mark) -> list[Story]:
+        """The public voices someone saved or passed on, newest first."""
+        return [_story(row) for row in self._conn.execute(
+            "SELECT story.* FROM story JOIN mark ON story_id = story.id WHERE browser_id = ? AND kind = ? AND status = 'published'"
+            " ORDER BY mark.id DESC LIMIT 100", (browser_id, kind))]
+
+    def timeline_link(self, browser_id: str) -> str:
+        with self._conn:
+            self._conn.execute("INSERT OR IGNORE INTO timeline VALUES (?, ?)", (secrets.token_urlsafe(9), browser_id))
+        return self._conn.execute("SELECT link FROM timeline WHERE browser_id = ?", (browser_id,)).fetchone()["link"]
+
+    def whose_timeline(self, link: str) -> str | None:
+        row = self._conn.execute("SELECT browser_id FROM timeline WHERE link = ?", (link,)).fetchone()
+        return row["browser_id"] if row else None
 
     def record_feeling(self, answer: Feeling) -> None:
         with self._conn:

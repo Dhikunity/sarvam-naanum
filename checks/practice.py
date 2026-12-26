@@ -26,6 +26,7 @@ from naanum.kindness import KINDS
 from naanum.publishing import load_samples
 from naanum.sarvam import Dictated, Transcript, Word
 from naanum.stories import Caption
+from naanum.voices import QUESTIONS
 from naanum.web.app import STATIC, create_app
 
 PORT = 8770
@@ -141,6 +142,22 @@ async def add_own_voice(store):
     print(f"A story with its own voice: http://localhost:{PORT}/tell#{story.token}")
 
 
+async def add_quick_voices(store):
+    """Three answers to every shared question, so the first screen has something to hear. They are samples, said by a computer."""
+    said = [("Kaveri", "ta-IN", {"ta-IN": "ஒரு நண்பர்கிட்ட அஞ்சு நிமிஷம் பேசினேன். அது போதும்னு தோணுச்சு.", "en-IN": "I talked to a friend for five minutes. That was enough.", "hi-IN": "मैंने एक दोस्त से पाँच मिनट बात की। उतना काफ़ी था।"}),
+            ("Sagar", "hi-IN", {"hi-IN": "मैंने फ़ोन बंद किया और टहलने निकल गया।", "en-IN": "I switched off my phone and went for a walk.", "ta-IN": "போன அணைச்சிட்டு ஒரு நடை போனேன்."}),
+            ("Asha", "te-IN", {"te-IN": "ఒక చిన్న పని పూర్తి చేశాను.", "en-IN": "I finished one small thing.", "hi-IN": "मैंने एक छोटा काम पूरा किया।", "ta-IN": "ஒரு சின்ன வேலைய முடிச்சேன்."})]
+    sounds = await asyncio.gather(*(StandIn().speak(words[language], language) for _, language, words in said))
+    for name, question in QUESTIONS.items():
+        for (nickname, language, words), sound in zip(said, sounds, strict=True):
+            story = store.add_story(nickname=nickname, language=language, theme=question.theme, title_en=question.text_en,
+                                    summary_en=words["en-IN"], is_sample=True, answers=name)
+            store.add_clip(story.id, 1, sound, words[language], "practice",
+                           {lang: Caption(text, False, lang == language) for lang, text in words.items()}, computer_voice=True)
+            store.teller_approves(story.id, revision=1)
+            store.publish(story.id, revision=1)
+
+
 def serve(page):
     async def reply(_):
         return HTMLResponse(page)
@@ -153,6 +170,7 @@ def main():
         app = create_app(settings, StandIn(), connect(settings.data_dir))
         asyncio.run(load_samples(StandIn(), app.state.stories, Path("samples/stories.json")))
         asyncio.run(add_own_voice(app.state.stories))
+        asyncio.run(add_quick_voices(app.state.stories))
         for path, file, notice in (("/", "index.html", NOTICE), ("/tell", "teller.html", TELL_NOTICE), ("/both", "both.html", BOTH_NOTICE)):
             page = (STATIC / file).read_text().replace("<header", f'<p class="practice">{notice}</p>\n<header', 1)
             app.router.add_route(path, serve(page))

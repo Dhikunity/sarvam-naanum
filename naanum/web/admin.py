@@ -19,6 +19,7 @@ from naanum.publishing import PROMPTS, Prepared, beeped, load_samples
 from naanum.questions import Question
 from naanum.sarvam import SarvamError
 from naanum.stories import Caption, Clip, NotApproved, Story, StoryStore, Theme, Waiting
+from naanum.voices import QUESTIONS
 from naanum.web import answers
 from naanum.web.errors import ApiError
 from naanum.web.uploads import read_recording
@@ -295,7 +296,7 @@ def _view(store: StoryStore, story: Story, answered: dict[int, Question]) -> dic
     waiting = [held for held in store.all_waiting(story.id) if held.question_id is None]  # replies have their own list
     return {name: getattr(story, name) for name in shown} | {
         "words_fixed": not _may_correct_words(story),
-        "reach": store.reach(story.id),
+        "asked": QUESTIONS[story.answers].text_en if story.answers else None, "reach": store.reach(story.id),
         "clips": [{
             "id": clip.id, "prompt": clip.prompt, "gist": clip.gist_en, "unsure": clip.unsure,
             "question": answered[clip.id].text if clip.id in answered else None, "computer_voice": clip.computer_voice, "audio": f"/admin/api/clips/{clip.id}/audio",

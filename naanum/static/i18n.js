@@ -38,11 +38,6 @@ export const STRINGS = {
     'hi-IN': 'खुलकर बोलिए। इस राह से कोई पहले गुज़रा है',
     'en-IN': 'Say it out loud. Someone has been there too',
   },
-  tagline: {
-    'ta-IN': 'உங்க குரலுக்கு மதிப்பு இருக்கு. உங்க மொழியில பேசுங்க. ஒருத்தர் எப்படி முன்னேறி வந்தாங்கன்னு அவங்க குரல்லயே கேளுங்க.',
-    'hi-IN': 'आपकी आवाज़ मायने रखती है। अपनी भाषा में बोलिए, और सुनिए कि कोई और कैसे आगे बढ़ा।',
-    'en-IN': 'Your voice matters. Speak in your own language, and hear how someone else moved forward.',
-  },
   hold_to_speak: {
     'ta-IN': 'அழுத்திப் பிடிச்சு பேசுங்க',
     'hi-IN': 'दबाकर बोलिए',
@@ -1608,7 +1603,245 @@ export const STRINGS = {
     'hi-IN': 'मेरी कहानी पर वापस',
     'en-IN': 'Back to my story',
   },
+  home_lead: {
+    'ta-IN': 'எல்லாருக்கும் இன்னைய கேள்வி. உங்க மொழியில பேசுங்க. Sarvam மூலமா இந்தியா முழுக்க இருக்கிறவங்களுக்கு அது அவங்க மொழியில புரியும்.',
+    'hi-IN': 'सबके लिए आज का सवाल। अपनी भाषा में बोलिए। Sarvam के ज़रिए पूरे भारत के लोग इसे अपनी भाषा में समझेंगे।',
+    'en-IN': 'Today’s question for everyone. Speak in your own language. With Sarvam, people across India understand you in theirs.',
+  },
+  answer_today: {
+    'ta-IN': 'உங்க குரல்ல சொல்லுங்க',
+    'hi-IN': 'अपनी आवाज़ में बताइए',
+    'en-IN': 'Say it in your voice',
+  },
+  another_question: {
+    'ta-IN': 'வேற கேள்வி',
+    'hi-IN': 'दूसरा सवाल',
+    'en-IN': 'Another question',
+  },
+  send_question_on: {
+    'ta-IN': 'இந்த கேள்விய நண்பர்களுக்கு அனுப்புங்க',
+    'hi-IN': 'यह सवाल दोस्तों को भेजिए',
+    'en-IN': 'Send this question to friends',
+  },
+  feed_title: {
+    'ta-IN': 'குட்டி பாட்காஸ்ட்கள்',
+    'hi-IN': 'छोटे-छोटे पॉडकास्ट',
+    'en-IN': 'Tiny podcasts',
+  },
+  feed_lead: {
+    'ta-IN': 'ஒவ்வொண்ணும் 28 நொடி வரைக்கும். தட்டி கேளுங்க.',
+    'hi-IN': 'हर एक 28 सेकंड तक। छूकर सुनिए।',
+    'en-IN': 'Up to 28 seconds each. Tap one to listen.',
+  },
+  feed_empty: {
+    'ta-IN': 'இதுக்கு இன்னும் யாரும் பேசல. உங்க குரல் முதல் குரலா இருக்கட்டும்.',
+    'hi-IN': 'इस पर अभी कोई नहीं बोला। पहली आवाज़ आपकी हो सकती है।',
+    'en-IN': 'Nobody has answered this yet. Yours can be the first voice.',
+  },
+  first_listener: {
+    'ta-IN': 'முதல்ல கேக்குறது நீங்க தான்',
+    'hi-IN': 'सबसे पहले आप सुनिए',
+    'en-IN': 'Be the first to listen',
+  },
+  heard_by: {
+    'ta-IN': '{count} பேர் கேட்டாங்க',
+    'hi-IN': 'सुनने वाले: {count}',
+    'en-IN': '{count} listened',
+  },
+  naanum_by: {
+    'ta-IN': '{count} பேர் நானும்னு சொன்னாங்க',
+    'hi-IN': '“मैं भी” कहने वाले: {count}',
+    'en-IN': '{count} said Naanum',
+  },
+  passed_by: {
+    'ta-IN': '{count} பேர் ரீபோஸ்ட் பண்ணாங்க',
+    'hi-IN': 'रीपोस्ट करने वाले: {count}',
+    'en-IN': '{count} reposted',
+  },
+  heard_languages: {
+    'ta-IN': '{count} மொழியில கேட்டாங்க',
+    'hi-IN': '{count} भाषाओं में सुना गया',
+    'en-IN': 'Languages it was heard in: {count}',
+  },
+  say_naanum: {
+    'ta-IN': 'நானும்!',
+    'hi-IN': 'मैं भी!',
+    'en-IN': 'Naanum, me too',
+  },
+  save: {
+    'ta-IN': 'சேமிக்க',
+    'hi-IN': 'सहेजें',
+    'en-IN': 'Save',
+  },
+  saved: {
+    'ta-IN': 'சேமிச்சாச்சு',
+    'hi-IN': 'सहेजा गया',
+    'en-IN': 'Saved',
+  },
+  repost: {
+    'ta-IN': 'ரீபோஸ்ட்',
+    'hi-IN': 'रीपोस्ट',
+    'en-IN': 'Repost',
+  },
+  reposted: {
+    'ta-IN': 'ரீபோஸ்ட் ஆச்சு',
+    'hi-IN': 'रीपोस्ट हुआ',
+    'en-IN': 'Reposted',
+  },
+  send_on: {
+    'ta-IN': 'அனுப்ப',
+    'hi-IN': 'भेजें',
+    'en-IN': 'Send',
+  },
+  link_ready: {
+    'ta-IN': 'லிங்க் காப்பி ஆயிடுச்சு',
+    'hi-IN': 'लिंक कॉपी हो गया',
+    'en-IN': 'Link copied',
+  },
+  answer_too: {
+    'ta-IN': 'இதே கேள்விக்கு நீங்களும் பேசுங்க',
+    'hi-IN': 'इसी सवाल पर आप भी बोलिए',
+    'en-IN': 'Answer this question too',
+  },
+  timeline: {
+    'ta-IN': 'என் டைம்லைன்',
+    'hi-IN': 'मेरी टाइमलाइन',
+    'en-IN': 'My timeline',
+  },
+  timeline_mine: {
+    'ta-IN': 'என் குரல்கள்',
+    'hi-IN': 'मेरी आवाज़ें',
+    'en-IN': 'My voices',
+  },
+  timeline_saved: {
+    'ta-IN': 'நான் சேமிச்சது',
+    'hi-IN': 'मेरी सहेजी हुई',
+    'en-IN': 'Saved',
+  },
+  timeline_saved_note: {
+    'ta-IN': 'இது உங்களுக்கு மட்டும் தான் தெரியும்.',
+    'hi-IN': 'यह सिर्फ़ आपको दिखता है।',
+    'en-IN': 'Only you can see these.',
+  },
+  timeline_reposted: {
+    'ta-IN': 'நான் ரீபோஸ்ட் பண்ணது',
+    'hi-IN': 'मेरे रीपोस्ट',
+    'en-IN': 'Reposted',
+  },
+  timeline_send: {
+    'ta-IN': 'என் ரீபோஸ்ட்கள அனுப்புங்க',
+    'hi-IN': 'मेरे रीपोस्ट भेजिए',
+    'en-IN': 'Send my reposts to someone',
+  },
+  timeline_send_note: {
+    'ta-IN': 'லிங்க் வெச்சிருக்கிற யாரும் உங்க ரீபோஸ்ட்கள பாக்கலாம். நீங்க யாருன்னு அதுல இருக்காது.',
+    'hi-IN': 'जिसके पास लिंक है वह आपके रीपोस्ट देख सकता है। उसमें यह नहीं लिखा होता कि आप कौन हैं।',
+    'en-IN': 'Anyone with the link can see your reposts. It doesn’t say who you are.',
+  },
+  timeline_empty: {
+    'ta-IN': 'மனசுக்கு பிடிச்ச குரல சேமிங்க, இல்ல ரீபோஸ்ட் பண்ணுங்க. அது இங்க வந்து சேரும்.',
+    'hi-IN': 'जो आवाज़ दिल को छू जाए, उसे सहेजिए या रीपोस्ट कीजिए। वह यहाँ मिलेगी।',
+    'en-IN': 'Save or repost a voice you love, and it will be waiting here.',
+  },
+  timeline_theirs: {
+    'ta-IN': 'இந்த குரல்கள் உங்களுக்காக',
+    'hi-IN': 'ये आवाज़ें आपके लिए',
+    'en-IN': 'These voices were sent to you',
+  },
+  timeline_theirs_note: {
+    'ta-IN': 'ஒருத்தர் இத உங்களுக்காக ரீபோஸ்ட் பண்ணிருக்காங்க.',
+    'hi-IN': 'किसी ने इन्हें आपके लिए रीपोस्ट किया है।',
+    'en-IN': 'Someone reposted them and shared the link.',
+  },
+  timeline_theirs_empty: {
+    'ta-IN': 'இப்போ இங்க எந்த குரலும் இல்ல.',
+    'hi-IN': 'अभी यहाँ कोई आवाज़ नहीं है।',
+    'en-IN': 'There are no voices here right now.',
+  },
+  hear_today: {
+    'ta-IN': 'இன்னைய கேள்விக்கு போங்க',
+    'hi-IN': 'आज के सवाल पर जाइए',
+    'en-IN': 'Go to today’s question',
+  },
+  quick_lead: {
+    'ta-IN': '28 நொடி வரைக்கும் பேசுங்க. பகிர்றதுக்கு முன்னாடி நீங்க கேட்டுப் பாக்கலாம்.',
+    'hi-IN': '28 सेकंड तक बोलिए। साझा करने से पहले आप सुन सकते हैं।',
+    'en-IN': 'Speak for up to 28 seconds. You can listen before you share it.',
+  },
+  share_voice: {
+    'ta-IN': 'என் குரல பகிருங்க',
+    'hi-IN': 'मेरी आवाज़ साझा करें',
+    'en-IN': 'Share my voice',
+  },
+  alike_title: {
+    'ta-IN': 'இவங்களும் பேசிருக்காங்க',
+    'hi-IN': 'इन्होंने भी कुछ कहा है',
+    'en-IN': 'Hear these people too',
+  },
+  keep_here: {
+    'ta-IN': 'இந்த போன்ல என் டைம்லைன்ல வெச்சுக்கோங்க',
+    'hi-IN': 'इस फ़ोन पर मेरी टाइमलाइन में रखें',
+    'en-IN': 'Keep it in my timeline on this phone',
+  },
+  keep_here_note: {
+    'ta-IN': 'இந்த போன பயன்படுத்துற யாரும் இத திறக்கலாம், நீக்கலாம்.',
+    'hi-IN': 'इस फ़ोन का इस्तेमाल करने वाला कोई भी इसे खोल या हटा सकता है।',
+    'en-IN': 'Anyone who uses this phone can then open it and remove it.',
+  },
+  kept_here: {
+    'ta-IN': 'உங்க டைம்லைன்ல இருக்கு',
+    'hi-IN': 'आपकी टाइमलाइन में है',
+    'en-IN': 'It’s in your timeline',
+  },
+  forget_here: {
+    'ta-IN': 'இந்த போன்ல இருந்து எடுத்துடுங்க',
+    'hi-IN': 'इस फ़ोन से हटा दें',
+    'en-IN': 'Take it off this phone',
+  },
+  q_unstuck: {
+    'ta-IN': 'இந்த வாரம் சிக்கின இடத்துல இருந்து எது உங்கள நகர்த்துச்சு?',
+    'hi-IN': 'इस हफ़्ते अटके हुए थे, तो किस चीज़ ने आगे बढ़ाया?',
+    'en-IN': 'What got you unstuck this week?',
+  },
+  q_first_job: {
+    'ta-IN': 'உங்க முதல் வேலை என்ன கத்துக் குடுத்துச்சு?',
+    'hi-IN': 'आपकी पहली नौकरी ने क्या सिखाया?',
+    'en-IN': 'What did your first job teach you?',
+  },
+  q_new_place: {
+    'ta-IN': 'புது ஊர்ல சொந்த ஊர் மாதிரி உணர எது உதவுச்சு?',
+    'hi-IN': 'नई जगह में अपनापन महसूस करने में किसने मदद की?',
+    'en-IN': 'What helped you feel at home in a new place?',
+  },
+  q_kindness: {
+    'ta-IN': 'உங்களுக்கு தேவைப்பட்டப்போ யார் அன்பா இருந்தாங்க?',
+    'hi-IN': 'ज़रूरत के वक़्त आपके साथ कौन अच्छे से पेश आया?',
+    'en-IN': 'Who was kind to you when you needed it?',
+  },
+  q_money: {
+    'ta-IN': 'பணத்த பத்தி நீங்க கத்துக்கிட்ட நல்ல விஷயம் என்ன?',
+    'hi-IN': 'पैसों के बारे में आपने सबसे अच्छी बात क्या सीखी?',
+    'en-IN': 'What is the best thing you have learned about money?',
+  },
+  q_studies: {
+    'ta-IN': 'படிப்புல கஷ்டமான நேரத்த தாண்ட எது உதவுச்சு?',
+    'hi-IN': 'पढ़ाई के मुश्किल समय में किस चीज़ ने साथ दिया?',
+    'en-IN': 'What helped you through a hard time in your studies?',
+  },
+  q_change: {
+    'ta-IN': 'உங்கள சுத்தி எத மாத்த ஆசப்படுறீங்க?',
+    'hi-IN': 'अपने आसपास आप क्या बदलना चाहेंगे?',
+    'en-IN': 'What would you like to change around you?',
+  },
+  q_proud: {
+    'ta-IN': 'மனசுக்குள்ள எத நினைச்சு பெருமைப்படுறீங்க?',
+    'hi-IN': 'मन ही मन आपको किस बात पर गर्व है?',
+    'en-IN': 'What are you quietly proud of?',
+  },
 };
+
+/** Whether this names a question that everybody gets. */
+export const isQuestion = (name) => Boolean(STRINGS[`q_${name}`]);
 
 const loaded = {};
 

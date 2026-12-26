@@ -3,13 +3,13 @@
 import unicodedata
 from dataclasses import replace
 from datetime import datetime, timezone
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from naanum import letters
+from naanum import letters, voices
 from naanum.budget import judge_paise, letter_paise, speech_paise, text_paise, weigh_paise
 from naanum.config import CAPTIONED, LANGUAGES, MAX_TYPED_CHARS, VOICES
 from naanum.kindness import MASK, classify_twice
@@ -17,7 +17,7 @@ from naanum.matching import match_clip, match_story
 from naanum.questions import PER_NETWORK, QuestionStore, TooMany
 from naanum.safety import SafetyUnavailable, has_danger_phrase, is_danger
 from naanum.sarvam import SarvamError
-from naanum.stories import Caption, Clip, Feeling, Story, Theme
+from naanum.stories import Caption, Clip, Feeling, Mark, Story, Theme
 from naanum.turns import written_in
 from naanum.web import own_voice
 from naanum.web.errors import ApiError
@@ -235,11 +235,57 @@ async def clip_in_their_voice(request: Request, clip_id: int, lang: Reads):
     return await own_voice.read_out(request, story, found, lang, lambda paise: _spend(request, paise))
 
 
-@router.post("/stories/{story_id}/reached", status_code=204)
-async def reached(request: Request, story_id: int):
+@router.post("/stories/{story_id}/reached")
+async def reached(request: Request, story_id: int, lang: str | None = None):
     _published(request, story_id)
-    request.app.state.stories.record_reach(story_id, request.state.browser_id)
-    return Response(status_code=204)
+    request.app.state.stories.record_reach(story_id, request.state.browser_id, lang if lang in LANGUAGES else None)
+    return _marks(request, story_id)
+
+
+@router.post("/stories/{story_id}/{kind}")
+async def mark(request: Request, story_id: int, kind: Mark):
+    _published(request, story_id)
+    request.app.state.stories.mark(story_id, request.state.browser_id, kind)
+    return _marks(request, story_id)
+
+
+@router.delete("/stories/{story_id}/{kind}")
+async def unmark(request: Request, story_id: int, kind: Mark):
+    _published(request, story_id)
+    request.app.state.stories.unmark(story_id, request.state.browser_id, kind)
+    return _marks(request, story_id)
+
+
+def _marks(request: Request, story_id: int) -> dict:
+    store = request.app.state.stories
+    return {"heard": store.reach(story_id), "naanum": store.marks(story_id, "naanum"), "reposted": store.marks(story_id, "reposted"),
+            "mine": store.marks_by(story_id, request.state.browser_id)}
+
+
+@router.get("/timeline")
+async def my_timeline(request: Request, lang: str | None = None):
+    """What this browser saved, which only it can see, and what it passed on."""
+    store, browser = request.app.state.stories, request.state.browser_id
+    saved, reposted = ([voices.row(store, story, lang) for story in store.marked(browser, kind)] for kind in ("saved", "reposted"))
+    return {"saved": saved, "reposted": reposted, "link": store.timeline_link(browser) if reposted else None}
+
+
+@router.get("/timelines/{link}")
+async def timeline(request: Request, link: str, lang: str | None = None):
+    """Someone's reposts, for anyone they sent the link to."""
+    store = request.app.state.stories
+    browser = store.whose_timeline(link)
+    if browser is None:
+        raise ApiError("gone")
+    return {"reposted": [voices.row(store, story, lang) for story in store.marked(browser, "reposted")]}
+
+
+@router.get("/voices")
+async def voices_for(request: Request, question: Literal[*voices.QUESTIONS] | None = None, lang: str | None = None):
+    """Today's question, or another one, and the people to hear about it."""
+    store, question = request.app.state.stories, question or voices.todays(datetime.now(timezone.utc))
+    found = voices.about(store, question, voices.QUESTIONS[question].theme)
+    return {"question": question, "questions": list(voices.QUESTIONS), "voices": [voices.row(store, story, lang) for story in found]}
 
 
 @router.post("/feeling", status_code=204)
@@ -377,11 +423,12 @@ def _published_clip(request: Request, clip_id: int) -> tuple[Story, Clip]:
 
 
 async def _story_view(request: Request, story: Story, language: str) -> dict:
-    first = next((clip for clip in request.app.state.stories.clips(story.id) if clip.prompt == 1), None)
+    store = request.app.state.stories
+    first = next((clip for clip in store.clips(story.id) if clip.prompt == 1), None)
     if first is None:
         raise ApiError("gone")
-    return {
-        "id": story.id, "nickname": story.nickname, "language": story.language, "theme": story.theme, "is_sample": story.is_sample,
+    return voices.row(store, story, language) | {
+        "theme": story.theme, "answers": story.answers, "mine": store.marks_by(story.id, request.state.browser_id),
         "show_help": story.show_help, "takes_questions": QuestionStore.can_ask(story),
         "clip": await _clip_view(request, story, first, language),
     }

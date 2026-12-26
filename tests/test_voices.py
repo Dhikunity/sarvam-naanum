@@ -1,0 +1,233 @@
+"""Quick voices: one answer to a question everybody gets. They go through every check and approval a story does."""
+
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from naanum.db import connect
+from naanum.publishing import describe, with_prompt
+from naanum.stories import Caption
+from naanum.voices import QUESTIONS, todays
+from tests.helpers import FINE, wav
+
+AGREED = {"nickname": "Selvi", "language": "ta-IN", "answers": "first_job", "adult": True, "consent": True}
+
+
+@pytest.fixture(autouse=True)
+def tamil(fake):
+    fake.transcript, fake.language, fake.scores = "பொறுமை முக்கியம்", "ta-IN", FINE
+    fake.json = {"gist": "Their first job taught them patience."}
+
+
+def begin(api, **changes):
+    return api.post("/api/teller", json=AGREED | changes)
+
+
+def record(api, token, prompt=1):
+    return api.post(f"/api/teller/clips/{prompt}", headers={"X-Naanum-Story": token}, files={"audio": ("a.wav", wav(), "audio/wav")})
+
+
+def look(api, token):
+    return api.get("/api/teller", headers={"X-Naanum-Story": token}).json()
+
+
+def voice(store, nickname="Rekha", question="first_job", language="gu-IN", published=True, **more):
+    story = store.add_story(nickname=nickname, language=language, theme=QUESTIONS[question].theme, title_en="t", summary_en="s",
+                            consent_at="2026-12-26", answers=question, **more)
+    store.add_clip(story.id, 1, b"sound", "words", "gist", {language: Caption("words", False, True)})
+    if published:
+        store.teller_approves(story.id, revision=1)
+        store.publish(story.id, revision=1)
+    return store.get(story.id)
+
+
+# ---------- today's question
+
+def test_everyone_gets_the_same_question_all_day_in_india_and_another_one_tomorrow():
+    morning = datetime(2026, 12, 26, 18, 31, tzinfo=timezone.utc)  # just after midnight on the 27th in India
+    assert todays(morning) == todays(morning + timedelta(hours=23)) == "unstuck"
+    week = [todays(morning + timedelta(days=i)) for i in range(len(QUESTIONS))]
+    assert sorted(week) == sorted(QUESTIONS)
+
+
+def test_the_page_is_told_todays_question_and_who_has_answered_it(api, store):
+    first, last = voice(store, question=todays(datetime.now(timezone.utc))), voice(store, "Selvi", todays(datetime.now(timezone.utc)), "ta-IN")
+    voice(store, "Hidden", todays(datetime.now(timezone.utc)), published=False)
+    shown = api.get("/api/voices").json()
+    assert shown["question"] == todays(datetime.now(timezone.utc))
+    assert [v["id"] for v in shown["voices"]] == [last.id, first.id]
+    assert shown["voices"][0] == {"id": last.id, "nickname": "Selvi", "language": "ta-IN", "is_sample": False, "heard": 0, "naanum": 0, "reposted": 0, "words": None}
+
+
+def test_a_list_of_voices_costs_nothing(api, store, fake):
+    for i in range(5):
+        voice(store, f"V{i}")
+    assert len(api.get("/api/voices?question=first_job").json()["voices"]) == 5 and fake.calls == []
+
+
+def test_a_list_shows_words_only_when_they_are_already_there(api, store, fake):
+    story = voice(store, language="ta-IN")
+    def words(path):
+        return [row["words"] for row in api.get(path).json()["voices"]]
+    assert words("/api/voices?question=first_job&lang=ta-IN") == ["words"] and words("/api/voices?question=first_job&lang=te-IN") == [None]
+    tap(api, story, "saved")
+    assert api.get("/api/timeline?lang=ta-IN").json()["saved"][0]["words"] == "words" and fake.calls == []
+
+
+def test_an_unknown_question_is_refused(api):
+    assert api.get("/api/voices?question=nope").status_code == 422
+    assert begin(api, answers="nope").status_code == 422
+
+
+def test_a_story_still_needs_a_topic(api):
+    assert begin(api, answers=None).status_code == 422
+    assert begin(api, answers=None, theme="exam").status_code == 200
+
+
+# ---------- giving one
+
+def test_a_quick_voice_goes_through_the_same_checks_and_both_approvals(api, store, fake):
+    token = begin(api).json()["token"]
+    assert record(api, token).json() == {"result": "added", "danger": False}
+    assert "yes_probability" in fake.called() and "choose" in fake.called()
+    mine = look(api, token)
+    assert mine["answers"] == "first_job" and api.get("/api/voices?question=first_job").json()["voices"] == []
+    api.post("/api/teller/approve", headers={"X-Naanum-Story": token}, json={"revision": mine["revision"]})
+    [story] = store.all()
+    assert (story.status, story.theme, story.title_en) == ("review", QUESTIONS["first_job"].theme, "Their first job taught them patience.")
+    assert api.get("/api/voices?question=first_job").json()["voices"] == []
+    assert store.clips(story.id)[0].gist_en == "What did your first job teach you? Their first job taught them patience."
+
+
+@pytest.mark.parametrize("missing", ["adult", "consent"])
+def test_it_needs_the_same_yes(api, missing):
+    assert begin(api, **{missing: False}).status_code == 400
+
+
+def test_it_has_one_answer_only(api, fake):
+    token = begin(api).json()["token"]
+    fake.calls.clear()
+    assert record(api, token, prompt=2).status_code == 409 and fake.calls == []
+
+
+def test_the_question_comes_before_the_answer_when_matching_and_never_in_the_title():
+    assert with_prompt(1, "x", "first_job") == "What did your first job teach you? x"
+    assert with_prompt(1, "x") == "How are you today, and what did you come through? x"
+
+
+def test_after_sharing_they_find_the_others_who_answered_it(api, store):
+    other, _ = voice(store), voice(store, "Elsewhere", "new_place")
+    token = begin(api).json()["token"]
+    record(api, token)
+    assert look(api, token)["alike"] == []  # first theirs, then the others
+    api.post("/api/teller/approve", headers={"X-Naanum-Story": token}, json={"revision": look(api, token)["revision"]})
+    assert [v["id"] for v in look(api, token)["alike"]] == [other.id]
+
+
+# ---------- listeners, "Naanum", saving and reposting
+
+def tap(api, story, kind):
+    return api.post(f"/api/stories/{story.id}/{kind}")
+
+
+def test_a_person_counts_once_as_a_listener_and_once_as_naanum(api, store):
+    story = voice(store)
+    for _ in range(2):
+        api.post(f"/api/stories/{story.id}/reached?lang=ta-IN")
+        assert tap(api, story, "naanum").json() == {"heard": 1, "naanum": 1, "reposted": 0, "mine": ["naanum"]}
+    api.cookies.clear()
+    api.post(f"/api/stories/{story.id}/reached?lang=hi-IN")
+    shown = api.get(f"/api/stories/{story.id}?lang=gu-IN").json()
+    assert (shown["heard"], shown["naanum"], shown["mine"], shown["answers"]) == (2, 1, [], "first_job")
+    mine = look(api, story.token)
+    assert (mine["reach"], mine["naanum"], mine["reposted"], mine["heard_in"]) == (2, 1, 0, 2)
+
+
+@pytest.mark.parametrize("kind", ["naanum", "saved", "reposted"])
+def test_each_tap_can_be_taken_back(api, store, kind):
+    story = voice(store)
+    assert tap(api, story, kind).json()["mine"] == [kind]
+    assert api.delete(f"/api/stories/{story.id}/{kind}").json() == {"heard": 0, "naanum": 0, "reposted": 0, "mine": []}
+
+
+@pytest.mark.parametrize("kind", ["naanum", "saved", "reposted"])
+def test_only_a_public_voice_can_be_tapped(api, store, kind):
+    hidden = voice(store, published=False)
+    assert tap(api, hidden, kind).status_code == api.delete(f"/api/stories/{hidden.id}/{kind}").status_code == 404
+    assert api.post(f"/api/stories/{hidden.id}/reached?lang=ta-IN").status_code == 404
+
+
+def test_the_counts_go_when_the_voice_goes(api, store, conn):
+    story = voice(store)
+    tap(api, story, "naanum")
+    api.post(f"/api/stories/{story.id}/reached?lang=ta-IN")
+    store.remove(story.id)
+    assert conn.execute("SELECT (SELECT COUNT(*) FROM reach) + (SELECT COUNT(*) FROM mark)").fetchone()[0] == 0
+
+
+# ---------- my timeline
+
+def ids(rows):
+    return [row["id"] for row in rows]
+
+
+def test_a_timeline_holds_what_someone_saved_and_reposted_newest_first(api, store):
+    first, second, third = voice(store), voice(store, "B"), voice(store, "C")
+    assert api.get("/api/timeline").json() == {"saved": [], "reposted": [], "link": None}
+    tap(api, second, "saved"), tap(api, first, "saved"), tap(api, third, "reposted")
+    mine = api.get("/api/timeline").json()
+    assert ids(mine["saved"]) == [first.id, second.id] and ids(mine["reposted"]) == [third.id]
+    api.cookies.clear()
+    assert api.get("/api/timeline").json() == {"saved": [], "reposted": [], "link": None}
+
+
+def test_a_shared_timeline_shows_reposts_and_nothing_private(api, store):
+    saved, reposted = voice(store), voice(store, "B")
+    tap(api, saved, "saved"), tap(api, reposted, "reposted")
+    link, browser = api.get("/api/timeline").json()["link"], api.cookies["naanum_browser"]
+    assert api.get("/api/timeline").json()["link"] == link and browser not in link
+    api.cookies.clear()
+    shown = api.get(f"/api/timelines/{link}")
+    assert ids(shown.json()["reposted"]) == [reposted.id] and set(shown.json()) == {"reposted"}
+    assert api.get(f"/api/timelines/{browser}").status_code == 404
+
+
+def test_a_removed_voice_leaves_every_timeline(api, store):
+    story = voice(store)
+    tap(api, story, "saved"), tap(api, story, "reposted")
+    link = api.get("/api/timeline").json()["link"]
+    store.remove(story.id)
+    assert api.get("/api/timeline").json()["saved"] == [] == api.get(f"/api/timelines/{link}").json()["reposted"]
+
+
+def test_opening_the_app_keeps_the_timeline_for_another_ninety_days(api):
+    api.get("/")
+    assert "naanum_browser" in api.get("/").headers.get("set-cookie", "") and "set-cookie" not in api.get("/api/voices").headers
+
+
+def test_a_database_from_before_opens_and_keeps_its_listeners(tmp_path, conn, settings, store):
+    story = voice(store)
+    conn.execute("DROP TABLE mark")
+    conn.execute("ALTER TABLE story DROP COLUMN answers")
+    conn.execute("ALTER TABLE reach DROP COLUMN language")
+    conn.execute("INSERT INTO reach VALUES (?, 'someone')", (story.id,))
+    conn.commit()
+    conn.close()
+    again = type(store)(connect(settings.data_dir), settings.data_dir)
+    assert again.get(story.id).answers is None and again.reach(story.id) == 1 and again.heard_in(story.id) == 0
+
+
+def test_a_description_leaves_the_question_out(store):
+    story = store.add_story(nickname="a", language="en-IN", theme="job", title_en="", summary_en="", answers="first_job", source="visitor")
+    store.add_clip(story.id, 1, b"s", "w", with_prompt(1, "They learned patience.", "first_job"), {"en-IN": Caption("w", False, True)})
+    assert describe(store.clips(story.id), "first_job") == {"title_en": "They learned patience.", "summary_en": "They learned patience."}
+
+
+def test_the_administrator_sees_which_question_it_answers(settings, fake, conn, store):
+    from dataclasses import replace
+    from fastapi.testclient import TestClient
+    from naanum.web.app import create_app
+    voice(store)
+    with TestClient(create_app(replace(settings, admin_password="long enough here"), fake, conn)) as web:
+        [shown] = web.get("/admin/api/stories", auth=("admin", "long enough here")).json()["stories"]
+    assert shown["asked"] == "What did your first job teach you?"

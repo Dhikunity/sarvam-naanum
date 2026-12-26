@@ -6,12 +6,13 @@ so it does not end up in anybody's address logs.
 
 import asyncio
 from datetime import datetime, timezone
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Form, Header, HTTPException, Path, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, StringConstraints, model_validator
 
+from naanum import voices
 from naanum.budget import IST, answer_paise, speech_paise
 from naanum.config import MAX_TYPED_CHARS, VOICES, Language
 from naanum.kindness import MASK, Choice
@@ -41,12 +42,21 @@ Mine = Annotated[Story, Depends(_mine)]
 class Agreement(BaseModel):
     nickname: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
     language: Language
-    theme: Theme
+    theme: Theme | None = None  # a shared question already has one
+    answers: Literal[*voices.QUESTIONS] | None = None
     adult: bool = False
     consent: bool = False
     video_ok: bool = False
     other_voice: bool = False  # a computer voice reads their words
     own_voice: bool = False  # a copy of their voice may read their translations
+
+    @model_validator(mode="after")
+    def _about_something(self):
+        if self.answers:
+            self.theme = voices.QUESTIONS[self.answers].theme
+        elif self.theme is None:
+            raise ValueError("a story needs a topic")
+        return self
 
 
 class OwnVoice(BaseModel):
@@ -78,7 +88,7 @@ async def begin(request: Request, agreed: Agreement, key: Key = ""):
     story = store.add_story(
         nickname=agreed.nickname, language=agreed.language, theme=agreed.theme, title_en="", summary_en="",
         video_ok=agreed.video_ok, consent_at=today,
-        source="invited" if key else "visitor", token=key or None, other_voice=agreed.other_voice,
+        source="invited" if key else "visitor", token=key or None, other_voice=agreed.other_voice, answers=agreed.answers,
         own_voice=today if agreed.own_voice and not agreed.other_voice else None)
     return {"token": story.token}
 
@@ -93,7 +103,12 @@ async def look(request: Request, key: Key = ""):
     return {
         "nickname": story.nickname, "language": story.language, "status": story.status, "revision": story.revision,
         "other_voice": story.other_voice, "own_voice": bool(story.own_voice),
-        "reach": store.reach(story.id), "live": request.app.state.lobby.can_be_available(story),
+        "answers": story.answers, "reach": store.reach(story.id), "heard_in": store.heard_in(story.id), "naanum": store.marks(story.id, "naanum"),
+        "reposted": store.marks(story.id, "reposted"),
+        # Only once they have shared their own, so that nobody else's words get into theirs.
+        "alike": [] if story.status == "draft" else
+                 [voices.row(store, other, story.language) for other in voices.about(store, story.answers, story.theme, but=story.id)],
+        "live": request.app.state.lobby.can_be_available(story),
         "clips": [{
             "id": clip.id, "prompt": clip.prompt, "computer_voice": clip.computer_voice, "beeped": MASK in clip.transcript,
             "captions": answers.captions_view(clip.captions),
@@ -115,6 +130,8 @@ async def look(request: Request, key: Key = ""):
 async def answer(request: Request, story: Mine, prompt: Annotated[int, Path(ge=1, le=6)],
                  audio: UploadFile | None = None, text: Annotated[str, Form()] = ""):
     answers.changeable(request, story.id)
+    if story.answers and prompt != 1:
+        raise ApiError("closed")  # a quick voice has one answer
     return await _answer(request, story, audio, text, prompt=prompt)
 
 
@@ -188,7 +205,7 @@ async def approve(request: Request, story: Mine, seen: Approval):
     except NotApproved:
         raise ApiError("changed") from None
     if story.described is None:  # otherwise the administrator wrote it, and is asked to check it again
-        store.describe(story.id, theme=story.theme, revision=seen.revision, drafted=True, **describe(store.clips(story.id)))
+        store.describe(story.id, theme=story.theme, revision=seen.revision, drafted=True, **describe(store.clips(story.id), story.answers))
     return {"status": "review"}
 
 

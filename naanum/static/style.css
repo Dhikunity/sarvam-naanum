@@ -86,7 +86,7 @@ textarea { width: 100%; padding: .8rem .9rem; border: 0; border-radius: .7rem; b
 .original { font-size: 1.1rem; opacity: .92; }
 .question { align-self: flex-end; max-width: 88%; padding: .7rem 1rem; border-radius: 1rem 1rem .25rem 1rem; background: var(--me); color: var(--on-me); }
 #clip, #unanswered, #send { display: flex; flex-direction: column; gap: .8rem; }
-#show-original, #tell-too { align-self: flex-start; padding-left: 0; }
+#show-original { align-self: flex-start; padding-left: 0; }
 .player { display: flex; align-items: center; gap: 1rem; }
 .play { flex: none; display: flex; align-items: center; gap: .5rem; min-height: 3.1rem; padding: .6rem 1.1rem .6rem .8rem; border-radius: .7rem; background: var(--them); color: var(--on-them); font-weight: 600; }
 .play svg { width: 1.5rem; height: 1.5rem; fill: currentColor; }
@@ -97,12 +97,30 @@ textarea { width: 100%; padding: .8rem .9rem; border: 0; border-radius: .7rem; b
 .asking { margin-top: .8rem; padding-top: 1.4rem; border-top: 1.5px solid rgb(26 31 77 / .22); }
 #closest { margin-top: 1rem; display: flex; flex-direction: column; gap: .8rem; }
 
+/* Tiny podcasts: a voice, what it says, and who it reached */
+.feed { display: flex; flex-direction: column; gap: .6rem; }
+.voice-list { margin: .4rem 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: .7rem; }
+.voice-card { width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; gap: .1rem .7rem; padding: .85rem 1.1rem; border-radius: 1.4rem 1.4rem 1.4rem .3rem; background: var(--paper); color: var(--ink); text-align: start; text-decoration: none; font-weight: 500; }
+li:nth-child(even) > .voice-card { border-radius: 1.4rem 1.4rem .3rem 1.4rem; }
+.voice-card .name { font-weight: 700; }
+.voice-card .said, .voice-card .said + .note { width: 100%; }
+.voice-card .said { margin: .25rem 0; font-size: 1.2rem; font-weight: 600; line-height: 1.45; unicode-bidi: plaintext; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+@media (hover: hover) { .voice-card:hover:not(:disabled) { box-shadow: inset 0 0 0 2.5px var(--rani); } }
+.together { justify-content: center; margin: 4.6rem 0 0; column-gap: 1.2rem; row-gap: 0; }
+.asked-them { font-size: 1.2rem; font-weight: 600; }
+.taps { display: flex; flex-wrap: wrap; gap: .5rem; }
+.tap { min-height: 2.9rem; padding: .5rem 1rem; border: 1.5px solid currentColor; border-radius: 2rem; font-weight: 600; }
+.tap[aria-pressed="true"] { border-color: var(--leaf); background: var(--leaf); color: #fff; }
+.tap.naanum { border-color: var(--rani); background: var(--paper); color: var(--rani); }
+.tap.naanum[aria-pressed="true"] { background: var(--rani); color: #fff; }
+
 /* The button sits in the middle of a kolam */
 .stage { position: relative; }
 .kolam { position: absolute; left: 50%; top: 0; width: 21rem; height: 21rem; transform: translateX(-50%); overflow: visible; pointer-events: none; }
 .stage:has(.voice[hidden]) .kolam { display: none; }
 .stage .speaker { position: relative; }
 .stage .voice { padding-top: 5.75rem; gap: 6.5rem; }
+a.mic { text-align: center; text-decoration: none; }
 .stage .mic { width: 9.5rem; height: 9.5rem; padding: 1rem; font-size: 1.15rem; }
 .kolam-sun { fill: #ffe894; }
 .kolam-line { fill: none; stroke: #fff; stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
