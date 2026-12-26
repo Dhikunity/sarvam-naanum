@@ -53,7 +53,7 @@ main { flex: 1; width: 100%; max-width: 36rem; margin: 0 auto; padding: 1rem 1.2
 section { flex: 1; display: flex; flex-direction: column; gap: 1.1rem; }
 .lead { max-width: 34ch; }
 .note { font-size: 1rem; opacity: .88; }
-.tag { align-self: flex-start; padding: .15rem .7rem; border: 1.5px dashed currentColor; border-radius: .5rem; font-size: 1rem; }
+.tag { align-self: flex-start; padding: .5rem .75rem; border: 1.5px dashed currentColor; border-radius: .5rem; font-size: 1rem; }
 
 .speaker { display: flex; flex-direction: column; align-items: center; gap: .75rem; }
 .voice { display: flex; flex-direction: column; align-items: center; gap: 1.5rem; padding: 1.75rem 0 .5rem; text-align: center; }
@@ -65,20 +65,23 @@ section { flex: 1; display: flex; flex-direction: column; gap: 1.1rem; }
 }
 .mic:focus-visible { border-radius: 50%; outline-offset: 6px; }
 .mic[data-phase="recording"] { box-shadow: 0 0 0 .8rem color-mix(in srgb, var(--me) 35%, transparent), 0 0 0 1.6rem color-mix(in srgb, var(--me) 18%, transparent); }
+.mic-text { text-box: trim-both cap alphabetic; }
+.mic-left:empty { display: none; }
 .mic-left { font-size: 1.05rem; font-weight: 500; font-variant-numeric: tabular-nums; }
 .asking .mic { width: 8.5rem; height: 8.5rem; font-size: 1.05rem; padding: .9rem; }
 .asking .mic-left { font-size: .95rem; }
 
 .typing { width: 100%; display: flex; flex-direction: column; gap: .75rem; }
 textarea { width: 100%; padding: .8rem .9rem; border: 0; border-radius: .7rem; background: var(--paper); color: var(--ink); resize: vertical; }
-.chips, .actions { display: flex; flex-direction: column; gap: .7rem; }
+.chips, .actions { display: flex; flex-direction: column; gap: .75rem; }
 .row { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem; }
-.chip { min-height: 2.9rem; padding: .5rem 1rem; border: 1.5px solid currentColor; border-radius: .7rem; text-align: start; }
-.main, .plain { display: block; min-height: 3.1rem; padding: .7rem 1rem; border-radius: .7rem; font-weight: 600; text-align: center; color: inherit; text-decoration: none; }
+.main, .plain, .chip, .tap, .topic, .quiet, .tag { line-height: 1.35; align-content: center; text-box: trim-both cap alphabetic; } /* the letters, not the line around them, sit in the middle */
+.chip { min-height: 2.9rem; padding: .85rem 1.1rem; border: 1.5px solid currentColor; border-radius: .8rem; text-align: start; }
+.main, .plain { display: block; min-height: 3.25rem; padding: .95rem 1.25rem; border-radius: .9rem; font-weight: 600; text-align: center; color: inherit; text-decoration: none; }
 .main { background: var(--me); color: var(--on-me); }
 .plain { border: 1.5px solid currentColor; font-weight: 500; }
 .link { align-self: center; display: inline-flex; align-items: center; color: inherit; min-height: 2.75rem; padding: .3rem .5rem; text-decoration: underline; text-underline-offset: .25em; }
-.call { background: var(--ink); color: var(--paper); font-size: 1.3rem; padding: 1rem; }
+.call { background: var(--ink); color: var(--paper); font-size: 1.3rem; padding: 1.2rem 1rem; }
 
 /* Urdu and Kashmiri run from right to left, whatever language the page is in. */
 .words, .original, .kinder, textarea, #as-asked-words, #story-question { unicode-bidi: plaintext; text-align: start; }
@@ -89,6 +92,7 @@ textarea { width: 100%; padding: .8rem .9rem; border: 0; border-radius: .7rem; b
 #show-original { align-self: flex-start; padding-left: 0; }
 .player { display: flex; align-items: center; gap: 1rem; }
 .play { flex: none; display: flex; align-items: center; gap: .5rem; min-height: 3.1rem; padding: .6rem 1.1rem .6rem .8rem; border-radius: .7rem; background: var(--them); color: var(--on-them); font-weight: 600; }
+.play span { text-box: trim-both cap alphabetic; }
 .play svg { width: 1.5rem; height: 1.5rem; fill: currentColor; }
 .wave { flex: 1; min-width: 0; height: 3.2rem; fill: var(--them); }
 .wave rect { opacity: .35; }
@@ -108,15 +112,15 @@ li:nth-child(even) > .voice-card { border-radius: 1.4rem 1.4rem .3rem 1.4rem; }
 @media (hover: hover) { .voice-card:hover:not(:disabled) { box-shadow: inset 0 0 0 2.5px var(--rani); } }
 .asked-them { font-size: 1.2rem; font-weight: 600; }
 .taps { display: flex; flex-wrap: wrap; gap: .5rem; }
-.tap { min-height: 2.9rem; padding: .5rem 1rem; border: 1.5px solid currentColor; border-radius: 2rem; font-weight: 600; }
+.tap { min-height: 2.9rem; padding: .85rem 1.15rem; border: 1.5px solid currentColor; border-radius: 2rem; font-weight: 600; }
 .tap[aria-pressed="true"] { border-color: var(--leaf); background: var(--leaf); color: #fff; }
 .tap.naanum { border-color: var(--rani); background: var(--paper); color: var(--rani); }
 .tap.naanum[aria-pressed="true"] { background: var(--rani); color: #fff; }
 
 /* Posts to play and read. In a timeline they are cards, one under the other */
-.topics { display: flex; gap: .5rem; margin: 0 -1.25rem; padding: .3rem 1.25rem; overflow-x: auto; scrollbar-width: none; }
+.topics { display: flex; gap: .6rem; margin: 0 -1.25rem; padding: .3rem 1.25rem; overflow-x: auto; scrollbar-width: none; }
 .topics::-webkit-scrollbar { display: none; }
-.topic { flex: none; min-height: 2.75rem; padding: .4rem 1.1rem; border: 1.5px solid rgb(255 255 255 / .75); border-radius: 2rem; font-weight: 600; white-space: nowrap; }
+.topic { flex: none; min-height: 2.75rem; padding: .8rem 1.15rem; border: 1.5px solid rgb(255 255 255 / .75); border-radius: 2rem; font-weight: 600; white-space: nowrap; }
 .topic[aria-pressed="true"] { border-color: var(--marigold); background: var(--marigold); color: var(--ink); }
 .posts { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: .9rem; }
 .post { display: flex; flex-direction: column; align-items: flex-start; gap: .55rem; padding: 1.1rem 1.1rem .5rem; border-radius: 1.2rem; background: var(--paper); color: var(--ink); }
@@ -124,7 +128,7 @@ li:nth-child(even) > .voice-card { border-radius: 1.4rem 1.4rem .3rem 1.4rem; }
 .who p { line-height: 1.3; }
 .who .name { font-weight: 700; }
 .who .speaks { display: block; }
-.face { flex: none; width: 2.8rem; height: 2.8rem; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 1.25rem; background: var(--rani); color: #fff; }
+.face { text-box: trim-both cap alphabetic; flex: none; width: 2.8rem; height: 2.8rem; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 1.25rem; background: var(--rani); color: #fff; }
 .face[data-colour="1"] { background: var(--leaf); }
 .face[data-colour="2"] { background: var(--marigold); color: var(--ink); }
 .face[data-colour="3"] { background: var(--small-hours); }
@@ -137,7 +141,7 @@ li:nth-child(even) > .voice-card { border-radius: 1.4rem 1.4rem .3rem 1.4rem; }
 .posts .ring, .posts .next { display: none; }
 .said span { transition: opacity .2s; }
 .hearing .said span:not(.lit) { opacity: .6; }
-.post .tag { padding: 0 .6rem; font-size: .9rem; }
+.post .tag { padding: .45rem .7rem; font-size: .85rem; }
 .post .link { align-self: flex-start; padding-left: 0; }
 .playing { width: 100%; display: flex; align-items: center; gap: .9rem; }
 .round-play { flex: none; width: 3.2rem; height: 3.2rem; display: grid; place-items: center; border-radius: 50%; background: var(--leaf); color: #fff; }
@@ -166,7 +170,7 @@ body[data-sky="feed"] .notices { position: absolute; left: 1.25rem; right: 1.25r
 .slides .post {
   position: relative; min-height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden;
   display: grid; grid-template: "tells does" 1fr "who does" auto "playing does" auto "small small" auto / minmax(0, 1fr) auto; gap: .8rem .9rem;
-  padding: .7rem 1.25rem calc(5.6rem + env(safe-area-inset-bottom)); border-radius: 0; background: var(--tone); color: #fff;
+  padding: .7rem 1.25rem calc(4.9rem + env(safe-area-inset-bottom)); border-radius: 0; background: var(--tone); color: #fff;
 }
 section:has(#replies:not([hidden])) .slides { top: 12rem; }
 .slides [data-colour="0"] { --tone: #c4175f; }
@@ -206,22 +210,41 @@ section:has(#replies:not([hidden])) .slides { top: 12rem; }
 .slides .last .turn { font-weight: 600; color: var(--marigold); }
 
 /* The icons at the bottom of the screen, as in any phone app */
-.app main { padding-bottom: 7.5rem; }
-.app .notices { bottom: 6rem; z-index: 3; }
-.tabs { position: fixed; z-index: 2; bottom: 0; left: 0; right: 0; max-width: 36rem; margin: 0 auto; display: flex; justify-content: space-around; padding: .35rem .5rem max(.45rem, env(safe-area-inset-bottom)); background: #11173f; color: var(--moon); }
-.tabs a { flex: 1; min-width: 0; min-height: 3.4rem; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .1rem; color: inherit; text-decoration: none; font-size: .85rem; font-weight: 500; line-height: 1.3; }
-.tabs svg { width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.app main { padding-bottom: 6.5rem; }
+.app .notices { bottom: 5.4rem; z-index: 3; }
+.tabs { position: fixed; z-index: 2; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: repeat(4, 1fr); padding: .5rem .5rem max(.5rem, env(safe-area-inset-bottom)); background: #11173f; color: rgb(244 243 255 / .8); }
+.tabs a { min-width: 0; min-height: 3.1rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; color: inherit; text-decoration: none; font-size: .75rem; font-weight: 500; line-height: 1.25; white-space: nowrap; }
+.tabs svg { box-sizing: border-box; width: 3.5rem; height: 2rem; padding: .15rem 0; border-radius: 1rem; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .tabs [aria-current] { color: var(--marigold); font-weight: 700; }
-.tabs [data-tab="record"] svg { width: 3.4rem; height: 3.4rem; margin-top: -1.6rem; padding: .75rem; border-radius: 50%; background: var(--marigold); color: var(--ink); box-shadow: 0 0 0 .3rem #11173f; }
+.tabs [aria-current] svg { stroke-width: 2.3; }
+.tabs [data-tab="record"] svg { background: var(--marigold); color: var(--ink); }
 .held { display: flex; flex-direction: column; align-items: flex-start; gap: .8rem; }
 
-/* On a computer it is still a phone app, in the middle of the screen */
+/* On a computer it is still a phone app, so it is shown in a phone. Fixed parts stay inside it, because of the transform. */
 @media (min-width: 48rem) {
-  html:has(.app) { background: #0c1130; }
-  .app { width: 27rem; margin: 0 auto; }
-  .app .tabs { max-width: 27rem; }
-  .app main { padding-top: 1rem; }
+  html:has(.phone) { height: 100%; background: #dfe3f5; }
+  .phone { position: relative; width: 24.375rem; height: min(52.75rem, 100dvh / var(--size) - 3.4rem); min-height: 0; margin: max(1.7rem, (100dvh / var(--size) - 52.75rem) / 2) auto 0; zoom: var(--size); --size: 1; padding-top: 3.125rem; overflow: hidden; transform: translateZ(0); border-radius: 3.4rem; box-shadow: 0 0 0 .7rem #08090f, 0 0 0 .82rem #6d728c, 0 1.6rem 3.5rem .6rem rgb(20 26 80 / .35); }
+  body.phone[data-sky="feed"] { height: min(52.75rem, 100dvh / var(--size) - 3.4rem); }
+  .phone::before { content: ""; position: absolute; z-index: 4; inset: 0 0 auto; height: 3.125rem; background: url('/static/phone-status.svg') center / 100% 100% no-repeat; pointer-events: none; }
+  .phone[data-sky="morning"]::before { filter: invert(1); }
+  .phone::after { content: ""; position: absolute; z-index: 5; top: .7rem; left: 50%; width: 7.6rem; height: 2.1rem; margin-left: -3.8rem; border-radius: 1.1rem; background: #000; pointer-events: none; }
+  .phone main { min-height: 0; padding-top: 1rem; overflow-y: auto; scrollbar-width: none; }
+  body.phone[data-sky="feed"] main { overflow: hidden; padding: 0; }
+  .phone main > section { flex: 1 0 auto; }
+  body.phone[data-sky="feed"] main > section { flex: 1; }
+  .phone .tabs { padding-bottom: 1.6rem; }
+  .phone .tabs::after { content: ""; position: absolute; bottom: .5rem; left: 50%; width: 8.4rem; height: .3rem; margin-left: -4.2rem; border-radius: 1rem; background: #fff; }
+  .phone .slides .post { padding-bottom: 6rem; }
+  .phone .dock { padding-bottom: 1.8rem; }
+  .phone h1:not(.small) { font-size: 1.75rem; } /* sizes that follow the window would be too large in here */
+  .phone .slides [data-size="big"] { font-size: 1.85rem; }
+  .phone .practice { flex: none; }
 }
+
+/* In a short window the whole phone gets smaller, instead of losing its lower half */
+@media (min-width: 48rem) and (max-height: 56rem) { .phone { --size: .88; } }
+@media (min-width: 48rem) and (max-height: 50rem) { .phone { --size: .78; } }
+@media (min-width: 48rem) and (max-height: 45rem) { .phone { --size: .7; } }
 
 /* The button sits in the middle of a kolam */
 .stage { position: relative; }
@@ -245,7 +268,7 @@ section[data-screen="answer"] h1 { font-size: clamp(1.6rem, 6vw, 2rem); }
 
 /* Things people come to say. Each one is said by someone, so each one is a speech bubble */
 .voices { display: flex; flex-direction: column; gap: .65rem; }
-.voices .chip { align-self: flex-start; max-width: 88%; padding: .65rem 1.15rem; border: 0; border-radius: 1.4rem 1.4rem 1.4rem .3rem; background: var(--paper); color: var(--ink); font-weight: 500; }
+.voices .chip { align-self: flex-start; max-width: 88%; padding: .95rem 1.2rem; border: 0; border-radius: 1.4rem 1.4rem 1.4rem .3rem; background: var(--paper); color: var(--ink); font-weight: 500; }
 .voices .chip:nth-child(even) { align-self: flex-end; border-radius: 1.4rem 1.4rem .3rem 1.4rem; background: var(--ink); color: var(--moon); }
 @media (hover: hover) { .voices .chip:hover:enabled { background: var(--rani); color: #fff; } }
 
@@ -282,6 +305,7 @@ html:is([lang|="ta"], [lang|="hi"]) .only-en { display: none; }
 .field { display: flex; flex-direction: column; gap: .35rem; font-weight: 600; }
 .field .note { font-weight: 400; }
 .field input, .field select { font: inherit; font-weight: 400; min-height: 3.1rem; width: 100%; padding: .5rem .9rem; border: 0; border-radius: .7rem; background: var(--paper); color: var(--ink); }
+.field select { appearance: none; padding: .7rem 2.8rem .5rem 1rem; background: var(--paper) url('/static/chevron.svg') right .8rem center / 1.3rem no-repeat; }
 .knowing { padding: 1rem 0 0; border-top: 1.5px solid rgb(244 243 255 / .3); }
 .knowing ul { margin: 0; padding-left: 1.2rem; display: grid; gap: .4rem; }
 .tick { display: flex; gap: .8rem; align-items: flex-start; min-height: 2.75rem; }
@@ -321,7 +345,7 @@ mark { padding: 0 .3rem; border-radius: .3rem; background: var(--me); color: var
 .talk-head h1.small { font-size: 1.4rem; font-weight: 600; }
 #time-left { font-variant-numeric: tabular-nums; white-space: nowrap; }
 #time-left.soon { font-weight: 700; color: var(--me); }
-.turns { flex: 1; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; justify-content: flex-end; gap: 1rem; }
+.turns { flex: 1; margin: 0; padding: 0 0 .6rem; list-style: none; display: flex; flex-direction: column; justify-content: flex-end; gap: 1rem; }
 .turns li, .unsent { max-width: 90%; padding: .8rem 1rem; display: flex; flex-direction: column; gap: .5rem; }
 .turns .words, .unsent .words { font-size: 1.25rem; }
 .turns .row { margin: 0; }
@@ -371,7 +395,7 @@ mark { padding: 0 .3rem; border-radius: .3rem; background: var(--me); color: var
 .busy .knot .kolam-dot { fill: #fff; }
 .problem { padding: .8rem 1rem; border-radius: .7rem; background: var(--paper); color: var(--ink); }
 .problem .link { padding-left: 0; font-weight: 600; }
-.practice { padding: .6rem 1.25rem; background: var(--paper); color: var(--ink); font-size: 1rem; text-align: center; }
+.practice { padding: .45rem 1.25rem; background: var(--paper); color: var(--ink); font-size: .8rem; line-height: 1.35; text-align: center; }
 
-@media (min-width: 60rem) { main { padding-top: 3rem; } }
+@media (min-width: 60rem) { body:not(.phone) main { padding-top: 3rem; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

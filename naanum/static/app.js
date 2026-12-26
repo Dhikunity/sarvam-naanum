@@ -4,7 +4,7 @@ import { about, isQuestion, shownIn, t, translatedNote } from './i18n.js';
 import { fillLanguages, languageOf, htmlLang, nameOf } from './languages.js';
 import { arrive, createBridge, createDance, createKolam, createLooking, createTurning, meet, petals } from './motion.js';
 import { smaller } from './photo.js';
-import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, forgetVoice, keepLanguage, keptVoices, sendLink, whenTextsArrive } from './page.js';
+import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, forgetVoice, keepLanguage, keptVoices, sendLink, whenTextsArrive, scrollPage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
 const PLAY = 'M7 4.5v15l12.5-7.5z', PAUSE = 'M6 4.5h4.5v15H6zM13.5 4.5H18v15h-4.5z';
@@ -73,7 +73,7 @@ function go(screen, { remember = true } = {}) {
   if (screen !== now.screen && remember) history.pushState({ screen }, '');
   now.screen = screen;
   draw();
-  scrollTo(0, 0);
+  scrollPage(0);
   const section = document.querySelector(`[data-screen="${screen}"]`);
   arrive(section);
   if (screen === 'home') lookForVoices();
@@ -126,7 +126,7 @@ function readLetter(file, safe = false) {
     if (result.result === 'help') return needHelp(() => { go('letter'); readLetter(file, true); });
     now.letter = { ...result, language };
     draw();
-    scrollTo(0, 0);
+    scrollPage(0);
     $('letter-heading').focus();
   });
 }
@@ -639,7 +639,7 @@ $('letter-photo').addEventListener('change', (event) => {
 on('none-again', findAgain);
 on('closest-hear', () => openStory(now.closest, { different: true }));
 on('someone-else', hearSomeoneElse);
-on('back-to-story', () => { now.question = null; openClip(now.story.clip); draw(); scrollTo(0, 0); });
+on('back-to-story', () => { now.question = null; openClip(now.story.clip); draw(); scrollPage(0); });
 on('show-original', () => { now.showOriginal = !now.showOriginal; draw(); });
 on('play', () => playSound(now.clip.audio));
 on('hear-theirs', hearTheirs);

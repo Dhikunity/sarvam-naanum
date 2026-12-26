@@ -29,6 +29,12 @@ function storeVoices(voices) {
   try { localStorage.setItem('voices', JSON.stringify(voices)); } catch { /* storage can be switched off */ }
 }
 
+/** On a phone the page scrolls. In the phone frame on a computer only the part between the logo and the icons does. */
+export function scrollPage(top) {
+  scrollTo(0, top);
+  document.querySelector('main').scrollTop = top;
+}
+
 /** Opens the phone's own way of sending, such as WhatsApp, or copies the link. True when it was copied. */
 export async function sendLink(url, text) {
   if (navigator.share) {

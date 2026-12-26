@@ -2,7 +2,7 @@ import { arrive, createKolam, petals } from './motion.js';
 import { connect } from './connection.js';
 import { TOPICS, about, isQuestion, t, translatedNote } from './i18n.js';
 import { fillLanguages, hasVoice, htmlLang } from './languages.js';
-import { call, callSound, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, follow, forgetVoice, keepLanguage, keepVoice, keptVoices } from './page.js';
+import { call, callSound, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, follow, forgetVoice, keepLanguage, keepVoice, keptVoices, scrollPage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
 let topic = new URLSearchParams(location.search).get('q'); // a question everybody gets, answered in one go
@@ -81,7 +81,7 @@ function go(screen, { prompt = now.prompt, asked = null, redo = false, remember 
   Object.assign(now, { screen, prompt, asked, redo });
   if (remember && !same) history.pushState({ screen, prompt, asked }, '');
   draw();
-  scrollTo(0, 0);
+  scrollPage(0);
   const section = document.querySelector(`[data-screen="${screen}"]`);
   if (!same) arrive(section);
   if (screen === 'answer') pattern.begin();
@@ -263,7 +263,7 @@ function startTalking() {
         Object.assign(now, { wanted: { language, by: Date.now() + left * 1000 }, missed: false });
         if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.([200, 100, 200]);
         if (now.screen !== 'story') go('story');
-        scrollTo(0, 0);
+        scrollPage(0);
       }
       if (type === 'request_gone') Object.assign(now, { wanted: null, missed: true });
       if (['unavailable', 'moved', 'refused'].includes(type)) { stopTalking(); now.free = 'off'; }

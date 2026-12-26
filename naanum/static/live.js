@@ -2,7 +2,7 @@ import { about, t, translatedNote } from './i18n.js';
 import { hasVoice, htmlLang } from './languages.js';
 import { connect } from './connection.js';
 import { arrive, speakUp } from './motion.js';
-import { call, callSound, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage, whenTextsArrive } from './page.js';
+import { call, callSound, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage, whenTextsArrive, scrollPage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
 const framed = window !== window.parent; // one half of the Try both sides page
@@ -55,7 +55,7 @@ function update(state) {
     if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(80); // for people who can't hear that something came
     if (framed) parent.postMessage('naanum: new', location.origin);
   }
-  if (now.screen === 'talk') scrollTo({ top: document.body.scrollHeight });
+  if (now.screen === 'talk') scrollPage(document.body.scrollHeight + 1e5);
 }
 
 function finish(reason) {
@@ -76,7 +76,7 @@ function go(screen) {
   if (screen !== 'talk') speaker.cancel();
   now.screen = screen;
   draw();
-  scrollTo(0, screen === 'talk' ? document.body.scrollHeight : 0);
+  scrollPage(screen === 'talk' ? document.body.scrollHeight + 1e5 : 0);
   const section = document.querySelector(`[data-screen="${screen}"]`);
   if (screen !== 'talk') arrive(section);
   section.querySelector('h1').focus({ preventScroll: true });

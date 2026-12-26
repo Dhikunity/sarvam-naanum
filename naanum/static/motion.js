@@ -226,7 +226,7 @@ export function petals(from) {
   sky.className = 'petals';
   sky.setAttribute('aria-hidden', 'true');
   for (let i = 0; i < 26; i += 1) sky.append(document.createElement('i'));
-  document.body.append(sky);
+  document.documentElement.append(sky); // not in the body, which can be a phone frame
   gsap.set(sky.children, { x: left + width / 2, y: top + height / 2, rotation: () => gsap.utils.random(0, 360), scale: () => gsap.utils.random(0.6, 1.3) });
   gsap.timeline({ onComplete: () => sky.remove() })
     .to(sky.children, { x: () => gsap.utils.random(0, innerWidth), y: () => `-=${gsap.utils.random(90, 300)}`, rotation: '+=200', duration: 0.8, ease: 'power3.out' })

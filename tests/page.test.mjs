@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { callSound, firstLanguage, follow } from '../naanum/static/page.js';
+import { callSound, firstLanguage, follow, scrollPage } from '../naanum/static/page.js';
 
 function visitor({ kept = null, languages = [] }) {
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => kept } });
@@ -50,6 +50,22 @@ test('the key to a voice is kept on a phone only when its owner taps the button 
   const calls = code.split('\n').filter((line) => line.includes('keepVoice('));
   assert.equal(calls.length, 1);
   assert.match(code, /on\('keep-here', [^]{0,300}keepVoice\(/);
+});
+
+test('going to the top works on a phone, where the page scrolls, and in the phone frame, where only its middle does', () => {
+  const asked = [], main = { scrollTop: 40 };
+  globalThis.scrollTo = (x, y) => asked.push(y);
+  globalThis.document = { querySelector: () => main };
+  scrollPage(0);
+  assert.deepEqual([asked, main.scrollTop], [[0], 0]);
+  delete globalThis.document;
+});
+
+test('no page scrolls the window by itself, which would do nothing in the phone frame', () => {
+  for (const page of ['app', 'teller', 'live']) {
+    const code = readFileSync(new URL(`../naanum/static/${page}.js`, import.meta.url), 'utf8');
+    assert.doesNotMatch(code, /\bscrollTo\(/, page);
+  }
 });
 
 test('a private sound comes back as something to play, or as a reason the pages can say', async () => {

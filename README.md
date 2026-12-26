@@ -9,7 +9,7 @@ own language, in up to 28 seconds. Someone who doesn't speak your language opens
 theirs. If they have lived it too, they say **Naanum**. They can save it, repost it, answer the question themselves, ask you
 something, or talk with you live while Sarvam translates.
 
-It works like any phone app, with four icons at the bottom: **Feed**, **Find**, **Record** and **Timeline**. One topic is always
+It works like any phone app, with four icons at the bottom: **Feed**, **Find**, **Record** and **Timeline**. On a computer it is shown inside a phone. One topic is always
 open: **Sarvam Hackathon**, where everyone taking part can say what it has been like for them.
 
 > Everyone shares their success. Naanum shares how they got there.
