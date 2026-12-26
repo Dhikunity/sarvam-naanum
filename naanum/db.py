@@ -22,7 +22,8 @@ CREATE TABLE IF NOT EXISTS story (
     source TEXT NOT NULL DEFAULT 'admin' CHECK (source IN ('admin', 'invited', 'visitor')),
     created TEXT NOT NULL,
     described INTEGER,  -- the revision the administrator wrote the title and summary for; empty if they were drafted
-    other_voice INTEGER NOT NULL DEFAULT 0  -- a computer voice reads their words, and their recordings are never kept
+    other_voice INTEGER NOT NULL DEFAULT 0,  -- a computer voice reads their words, and their recordings are never kept
+    own_voice TEXT  -- the day they agreed that a copy of their voice may read their translations; empty means no
 );
 CREATE TABLE IF NOT EXISTS clip (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -44,6 +45,12 @@ CREATE TABLE IF NOT EXISTS caption (
     text TEXT NOT NULL,
     softened INTEGER NOT NULL,
     checked INTEGER NOT NULL,
+    PRIMARY KEY (clip_id, language)
+);
+CREATE TABLE IF NOT EXISTS voiced (  -- translations read in a copy of the storyteller's own voice, only while they agree
+    clip_id INTEGER NOT NULL REFERENCES clip ON DELETE CASCADE,
+    language TEXT NOT NULL,
+    audio BLOB NOT NULL,  -- kept in here, so that it goes when the clip, the translation or the yes goes
     PRIMARY KEY (clip_id, language)
 );
 CREATE TABLE IF NOT EXISTS question (  -- only questions that passed both checks are ever stored
@@ -116,4 +123,6 @@ def connect(data_dir: Path) -> sqlite3.Connection:
     # Removed words are overwritten in the file, not just hidden.
     conn.execute("PRAGMA secure_delete = ON")
     conn.executescript(SCHEMA)
+    if "own_voice" not in {column["name"] for column in conn.execute("PRAGMA table_info(story)")}:
+        conn.execute("ALTER TABLE story ADD COLUMN own_voice TEXT")  # a database from before 26 December
     return conn

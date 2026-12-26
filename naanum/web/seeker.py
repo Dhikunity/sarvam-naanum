@@ -18,6 +18,7 @@ from naanum.safety import SafetyUnavailable, has_danger_phrase, is_danger
 from naanum.sarvam import SarvamError
 from naanum.stories import Caption, Clip, Feeling, Story, Theme
 from naanum.turns import written_in
+from naanum.web import own_voice
 from naanum.web.errors import ApiError
 from naanum.web.uploads import read_recording
 
@@ -189,6 +190,16 @@ async def clip(request: Request, clip_id: int, lang: Reads):
 async def clip_audio(request: Request, clip_id: int):
     _, found = _published_clip(request, clip_id)
     return FileResponse(found.audio, media_type="audio/mpeg", headers={"Cache-Control": "private, no-store"})
+
+
+@router.post("/clips/{clip_id}/voice")
+async def clip_in_their_voice(request: Request, clip_id: int, lang: Reads):
+    """The translation in the storyteller's own voice. It costs money the first time, so it is only made when asked for."""
+    story, found = _published_clip(request, clip_id)
+    if own_voice.possible(story, replace(found, captions=found.captions | {lang: None}), lang):
+        found = await _translated(request, story, found, lang)
+        story, _ = _published_clip(request, clip_id)
+    return await own_voice.read_out(request, story, found, lang, lambda paise: _spend(request, paise))
 
 
 @router.post("/stories/{story_id}/reached", status_code=204)
@@ -369,7 +380,7 @@ async def _clip_view(request: Request, story: Story, clip: Clip, language: str) 
     original, caption = clip.captions.get(story.language), clip.captions.get(language)
     return {
         "id": clip.id, "audio": f"/api/clips/{clip.id}/audio",
-        "beeped": MASK in clip.transcript, "computer_voice": clip.computer_voice,
+        "beeped": MASK in clip.transcript, "computer_voice": clip.computer_voice, "own_voice": own_voice.possible(story, clip, language),
         "original": original and {"text": original.text, "language": story.language},
         "caption": caption and {"text": caption.text, "softened": caption.softened, "automatic": not caption.checked},
     }

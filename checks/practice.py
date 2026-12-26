@@ -24,7 +24,8 @@ from naanum.config import Settings
 from naanum.db import connect
 from naanum.kindness import KINDS
 from naanum.publishing import load_samples
-from naanum.sarvam import Transcript, Word
+from naanum.sarvam import Dictated, Transcript, Word
+from naanum.stories import Caption
 from naanum.web.app import STATIC, create_app
 
 PORT = 8770
@@ -64,6 +65,11 @@ class StandIn:
             return Transcript(text, "ta-IN", timed)
         return Transcript(next(SPOKEN), "ta-IN")
 
+    async def dictate(self, wav):
+        await asyncio.sleep(0.8)
+        text = next(SPOKEN)
+        return Dictated(f"அது வந்து, அது வந்து, {text}", text, "ta-IN")
+
     async def translate(self, text, source, target):
         return text if source == target else f"({target[:2]}, practice) {text}"
 
@@ -81,11 +87,15 @@ class StandIn:
         asked = topics(state)
         return {name: 0.5 if name == "none" else float(len(asked & topics(about))) for name, about in options.items()}
 
-    async def complete_json(self, system, user, name, schema, *, max_tokens=2048):
+    async def complete_json(self, system, user, name, schema, *, max_tokens=2048, model=""):
         if name != "rough_words":
             return {"gist": f"(practice) {user}"}
         rough = {word for word in json.loads(user)["words"].split() if "முட்டாள்" in word}
         return {"found": [{"word": word, "what": "insult", "gentler": ""} for word in rough]}
+
+    async def speak_as(self, voice, text, language):
+        await asyncio.sleep(1)
+        return await asyncio.to_thread(self._speak, text, language)
 
     async def speak(self, text, language):
         return await asyncio.to_thread(self._speak, text, language)
@@ -111,6 +121,19 @@ class OpenAdmin:
         await self._app(scope, receive, send)
 
 
+async def add_own_voice(store):
+    """One story that isn't a sample, to try hearing someone in their own voice. It is still nobody's real story."""
+    words = {"ta-IN": "நான் பரீட்சையில தோத்தேன். இன்னைக்கு நான் ஒரு டீச்சர்.", "en-IN": "I failed my exam. Today I am a teacher.",
+             "hi-IN": "मैं परीक्षा में फ़ेल हुआ था। आज मैं टीचर हूँ।"}
+    story = store.add_story(nickname="Practice", language="ta-IN", theme="other", title_en="Failed an exam, now a teacher",
+                            summary_en="A practice story", consent_at="2026-12-26", own_voice="2026-12-26")
+    store.add_clip(story.id, 1, await StandIn().speak(words["ta-IN"], "ta-IN"), words["ta-IN"], "practice",
+                   {language: Caption(text, False, language == "ta-IN") for language, text in words.items()})
+    store.teller_approves(story.id, revision=1)
+    store.publish(story.id, revision=1)
+    print(f"A story with its own voice: http://localhost:{PORT}/tell#{story.token}")
+
+
 def serve(page):
     async def reply(_):
         return HTMLResponse(page)
@@ -122,6 +145,7 @@ def main():
         settings = Settings(data_dir=Path(folder), proxy_hops=0, admin_password="practice only", room_codes=frozenset({ROOM}))
         app = create_app(settings, StandIn(), connect(settings.data_dir))
         asyncio.run(load_samples(StandIn(), app.state.stories, Path("samples/stories.json")))
+        asyncio.run(add_own_voice(app.state.stories))
         for path, file, notice in (("/", "index.html", NOTICE), ("/tell", "teller.html", TELL_NOTICE), ("/both", "both.html", BOTH_NOTICE)):
             page = (STATIC / file).read_text().replace("<header", f'<p class="practice">{notice}</p>\n<header', 1)
             app.router.add_route(path, serve(page))

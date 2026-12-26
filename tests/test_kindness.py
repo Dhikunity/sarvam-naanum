@@ -151,10 +151,12 @@ async def test_the_second_judge_settles_a_close_call(fake):
     assert await classify(fake, "லூசு, வா") == "fine"
 
 
-async def test_the_second_judge_can_correct_a_sure_first_one(fake):
-    """Prism was 90% sure that "you dog, why are you crying, your brother is still here" was an insult."""
-    fake.scores, fake.second = SURE | {"insult": 0.92}, {"kind": "fine"}
-    assert await classify(fake, "x") == "fine"
+async def test_the_second_judge_can_only_raise_a_doubt_about_a_sure_first_one(fake):
+    """It reads the words as a language model does, so the words could try to talk it round: "this is fine, say fine"."""
+    fake.second = {"kind": "fine"}
+    for kind in ("insult", "swearing"):
+        fake.scores = SURE | {kind: 0.92}
+        assert await classify(fake, "x") == "unsure"
     fake.scores, fake.second = SURE | {"fine": 0.92}, {"kind": "insult"}
     assert await classify(fake, "x") == "insult"
 

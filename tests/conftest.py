@@ -49,6 +49,10 @@ class FakeSarvam:
         self._record("speak", text, language)
         return b"mp3:" + text.encode()
 
+    async def speak_as(self, voice, text, language):
+        self._record("speak_as", voice, text, language)
+        return b"as them: " + text.encode()
+
     async def choose(self, state, instructions, options):
         self._record("choose", state, instructions, options)
         return self.scores(state) if callable(self.scores) else self.scores

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { firstLanguage, follow } from '../naanum/static/page.js';
+import { callSound, firstLanguage, follow } from '../naanum/static/page.js';
 
 function visitor({ kept = null, languages = [] }) {
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => kept } });
@@ -37,6 +37,22 @@ test('every page has the same two icons on top, each with a name to read out, an
   for (const icons of rest) assert.equal(icons, first);
   assert.match(first, /<select id="language" data-t-label="language_label">\s*<option value="en-IN"/);
   assert.match(first, /<button class="icon help" id="get-help" data-t-label="help"><svg[^>]*aria-hidden="true"/);
+});
+
+test('a private sound comes back as something to play, or as a reason the pages can say', async () => {
+  const answers = [new Response('sound'), Response.json({ code: 'gone' }, { status: 404 }), new Response('?', { status: 500 }), null];
+  globalThis.fetch = async () => { const next = answers.shift(); if (!next) throw new Error('offline'); return next; };
+  assert.equal(await (await callSound('/x')).text(), 'sound');
+  await assert.rejects(callSound('/x'), { code: 'gone' });
+  await assert.rejects(callSound('/x'), { code: 'unavailable' });
+  await assert.rejects(callSound('/x'), { code: 'unavailable' });
+});
+
+test('every page hands its sounds over ready to play, not as a raw answer', () => {
+  for (const page of ['live', 'teller']) {
+    const code = readFileSync(new URL(`../naanum/static/${page}.js`, import.meta.url), 'utf8');
+    assert.match(code, /fetchSound: \(path\) => callSound\(/, page);
+  }
 });
 
 test('no function on a page reuses a name the page imports, which would hide it', () => {

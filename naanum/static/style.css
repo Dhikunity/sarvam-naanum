@@ -144,7 +144,7 @@ html:is([lang|="ta"], [lang|="hi"]) .only-en { display: none; }
 .petals i:nth-child(3n + 1) { background: #ffd23e; }
 
 /* Telling a story */
-#agree, .answer, .keeping, .knowing { display: flex; flex-direction: column; gap: .9rem; }
+#agree, .answer, .keeping, .knowing, .own-voice, .their-voice { display: flex; flex-direction: column; gap: .9rem; }
 #agree { gap: 1.3rem; }
 .field { display: flex; flex-direction: column; gap: .35rem; font-weight: 600; }
 .field .note { font-weight: 400; }
@@ -163,7 +163,9 @@ mark { padding: 0 .3rem; border-radius: .3rem; background: var(--me); color: var
 .answers li { display: flex; flex-direction: column; gap: .7rem; padding: 1.2rem 0; border-top: 1.5px solid rgb(127 130 170 / .45); }
 .answers .words { font-size: 1.2rem; }
 .answers li > .link { align-self: flex-start; padding-left: 0; }
-.keeping { padding: 1.2rem 0; border-top: 1.5px solid rgb(127 130 170 / .45); }
+.own-voice > .plain, .their-voice > .plain { align-self: flex-start; }
+.their-voice { gap: .4rem; }
+.keeping, .own-voice { padding: 1.2rem 0; border-top: 1.5px solid rgb(127 130 170 / .45); }
 
 .asked { display: flex; flex-direction: column; gap: .9rem; padding: 1.2rem 1.2rem 0; border-radius: 1rem; background: var(--paper); color: var(--ink); }
 

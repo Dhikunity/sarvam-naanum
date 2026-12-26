@@ -72,6 +72,7 @@ class Story:
     created: str = ""
     described: int | None = None
     other_voice: bool = False  # a computer voice reads their words, everywhere
+    own_voice: str | None = None  # the day they agreed to a copy of their voice reading their translations
 
 
 _FLAGS = ("is_sample", "show_help", "flagged", "video_ok", "other_voice")
@@ -91,16 +92,16 @@ class StoryStore:
 
     def add_story(self, *, nickname: str, language: str, theme: str, title_en: str, summary_en: str,
                   is_sample: bool = False, video_ok: bool = False, consent_at: str | None = None,
-                  source: Source = "admin", token: str | None = None, other_voice: bool = False) -> Story:
+                  source: Source = "admin", token: str | None = None, other_voice: bool = False, own_voice: str | None = None) -> Story:
         """Uses up the invitation if `token` is one, so the same private link keeps working."""
         token = token or secrets.token_urlsafe(32)
         described = 0 if source == "admin" and not is_sample else None  # the administrator wrote it
         with self._conn:
             added = self._conn.execute(
                 "INSERT INTO story (nickname, language, theme, title_en, summary_en, is_sample,"
-                " video_ok, consent_at, token, source, created, described, other_voice) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " video_ok, consent_at, token, source, created, described, other_voice, own_voice) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (nickname, language, theme, title_en, summary_en, is_sample, video_ok,
-                 consent_at, token, source, datetime.now(timezone.utc).isoformat(), described, other_voice),
+                 consent_at, token, source, datetime.now(timezone.utc).isoformat(), described, other_voice, own_voice),
             )
             self._conn.execute("DELETE FROM invite WHERE token = ?", (token,))
         return self.get(added.lastrowid)
@@ -231,9 +232,30 @@ class StoryStore:
             if own and own["language"] == language:  # translations made for listeners came from the old words, and are made again
                 self._conn.execute(f"DELETE FROM caption WHERE clip_id = ? AND language NOT IN ({', '.join('?' * len(CAPTIONED))})",
                                    (clip_id, *CAPTIONED))
+                self._conn.execute("DELETE FROM voiced WHERE clip_id = ?", (clip_id,))
             self._write_caption(clip_id, language, caption)
             self._conn.execute(
                 "UPDATE story SET revision = revision + 1 WHERE id = (SELECT story_id FROM clip WHERE id = ?)", (clip_id,))
+
+    def allow_own_voice(self, story_id: int, day: str | None) -> None:
+        """Only the storyteller may call for this. Without a day it is a no, and every copy of their voice goes at once."""
+        with self._conn:
+            self._conn.execute("UPDATE story SET own_voice = ? WHERE id = ?", (day, story_id))
+            if day is None:
+                self._conn.execute("DELETE FROM voiced WHERE clip_id IN (SELECT id FROM clip WHERE story_id = ?)", (story_id,))
+
+    def voice_in(self, clip_id: int, language: str) -> bytes | None:
+        row = self._conn.execute("SELECT audio FROM voiced WHERE clip_id = ? AND language = ?", (clip_id, language)).fetchone()
+        return row["audio"] if row else None
+
+    def keep_voice(self, clip_id: int, language: str, said: str, audio: bytes) -> bool:
+        """False, and nothing kept, if they have taken back their yes or the words have changed since it was made."""
+        with self._conn:
+            kept = self._conn.execute(
+                "INSERT OR REPLACE INTO voiced SELECT clip.id, caption.language, ? FROM clip JOIN story ON story.id = story_id"
+                " JOIN caption ON caption.clip_id = clip.id WHERE clip.id = ? AND caption.language = ? AND caption.text = ?"
+                " AND own_voice IS NOT NULL", (audio, clip_id, language, said))
+        return kept.rowcount == 1
 
     def flag(self, story_id: int) -> None:
         """A danger check triggered on this story, so it must carry the help link."""
@@ -304,6 +326,7 @@ class StoryStore:
             raise NotApproved(f"the story is not ready to be {after}")
 
     def _write_caption(self, clip_id: int, language: str, caption: Caption) -> None:
+        self._conn.execute("DELETE FROM voiced WHERE clip_id = ? AND language = ?", (clip_id, language))
         self._conn.execute(
             "INSERT OR REPLACE INTO caption VALUES (?, ?, ?, ?, ?)",
             (clip_id, language, caption.text, caption.softened, caption.checked),

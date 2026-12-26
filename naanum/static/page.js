@@ -37,6 +37,13 @@ export async function call(path, options) {
   return body;
 }
 
+/** Returns a sound to play from memory, or throws a reason like `call` does. */
+export async function callSound(path, options) {
+  const reply = await fetch(`/api${path}`, options).catch(() => null);
+  if (!reply?.ok) throw (await reply?.json().catch(() => null)) ?? { code: 'unavailable' };
+  return reply.blob();
+}
+
 /** Calls `draw` again when a language's texts arrive, because they are fetched only when needed. */
 export function whenTextsArrive(draw) { addEventListener('texts', draw); }
 
@@ -123,9 +130,7 @@ export function createSounds(audio, { fetchSound, say, onError }) {
 
   async function sound(path) {
     if (!kept.has(path)) {
-      const reply = await fetchSound(path).catch(() => null);
-      if (!reply?.ok) throw (await reply?.json().catch(() => null)) ?? { code: 'unavailable' };
-      kept.set(path, URL.createObjectURL(await reply.blob()));
+      kept.set(path, URL.createObjectURL(await fetchSound(path)));
     }
     return kept.get(path);
   }

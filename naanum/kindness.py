@@ -93,7 +93,9 @@ async def classify(client: Sarvam, text: str) -> Kind:
         return "hate" if second == "hate" else first
     if second is None:
         return first if sure else "unsure"
-    if second == "fine" and not (sure and first == "fine") and max(scores["hate"], scores["details"]) > HIDDEN_HARM:
+    if second == "fine" and first != "fine" and sure:
+        return "unsure"  # someone's words could talk a language model round, so it can't wave through what Prism is sure about
+    if second == "fine" and not sure and max(scores["hate"], scores["details"]) > HIDDEN_HARM:
         return "unsure"
     return second
 

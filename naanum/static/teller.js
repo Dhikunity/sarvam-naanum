@@ -2,7 +2,7 @@ import { arrive, petals } from './motion.js';
 import { connect } from './connection.js';
 import { about, t, translatedNote } from './i18n.js';
 import { fillLanguages, hasVoice, htmlLang } from './languages.js';
-import { call, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, follow, keepLanguage } from './page.js';
+import { call, callSound, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, follow, keepLanguage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
 const LAST = 6;
@@ -133,6 +133,7 @@ $('agree').addEventListener('submit', (event) => {
   const agreed = {
     nickname: form.nickname.value.trim(), language: form.language.value, theme: form.theme.value,
     adult: form.adult.checked, consent: form.consent.checked, video_ok: form.video_ok.checked, other_voice: form.other_voice.checked,
+    own_voice: form.own_voice.checked,
   };
   if (!agreed.nickname) return form.nickname.focus();
   work('opening', async () => {
@@ -189,6 +190,14 @@ function shareIt(path, revision) {
     await look(); // if something had changed on another phone, show it before saying so
     if (problem) throw problem;
   }, () => { go('story'); petals($('story-title')); });
+}
+
+function changeOwnVoice() {
+  const allowed = !now.story.own_voice;
+  work('sending', async () => {
+    await mine('/own-voice', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ allowed }) });
+    await look();
+  }, () => { if (!allowed) sounds.clear(); });
 }
 
 function leaveQuestion() {
@@ -268,7 +277,8 @@ setInterval(() => {
 
 const sounds = createSounds(audio, {
   say,
-  fetchSound: (path) => fetch(`/api/teller${path}`, { headers: { 'X-Naanum-Story': now.key } }),
+  // Making a sound in their own voice costs money the first time, so that is a POST.
+  fetchSound: (path) => callSound(`/teller${path}`, { method: path.includes('/voice?') ? 'POST' : 'GET', headers: { 'X-Naanum-Story': now.key } }),
   onError: (problem) => { now.problem = problem; draw(); },
 });
 
@@ -299,6 +309,9 @@ function drawClip(clip, path = `/clips/${clip.id}/audio`) {
   others.append(element('summary', '', say('other_languages')));
   for (const [language, caption] of Object.entries(clip.captions).filter(([one]) => one !== story.language)) {
     others.append(element('p', '', caption.text, language));
+    if (story.own_voice && !clip.computer_voice && clip.id) {
+      others.append(sounds.button(`/clips/${clip.id}/voice?lang=${language}&v=${story.revision}`, { name: 'hear_own_voice', early: false }));
+    }
     if (caption.automatic) others.append(element('p', 'note', translatedNote(story.language, language, now.language)));
   }
   holder.append(others);
@@ -413,6 +426,10 @@ function drawStory() {
       }
       return item;
     }));
+  $('own-voice').hidden = story.other_voice;
+  $('own-voice-is-on').hidden = !story.own_voice;
+  $('own-voice-change').textContent = story.own_voice ? say('own_voice_off') : say('own_voice_on');
+  $('own-voice-change').disabled = Boolean(now.busy);
   $('approving').hidden = status !== 'draft';
   // Once it is shared, the link is the only way back, so it comes straight after the thank-you.
   const keeping = document.querySelector('.keeping'), before = status === 'draft' ? $('remove') : $('answers');
@@ -434,6 +451,8 @@ function draw() {
   const agree = $('agree').elements, spoken = hasVoice(agree.language.value);
   if (!spoken) agree.other_voice.checked = false;
   agree.other_voice.closest('label').hidden = !spoken;
+  if (agree.other_voice.checked) agree.own_voice.checked = false;
+  agree.own_voice.closest('label').hidden = agree.other_voice.checked;
   $('know-voice').textContent = agree.other_voice.checked ? say('know_other_voice') : say('know_voice');
   for (const section of document.querySelectorAll('[data-screen]')) {
     section.hidden = section.dataset.screen !== now.screen;
@@ -465,6 +484,7 @@ on('choose-beep', () => choose('beep'));
 on('choose-kinder', () => choose('kinder'));
 on('choose-again', () => go('answer', { ...here(), redo: true }));
 on('approve', approve);
+on('own-voice-change', changeOwnVoice);
 on('copy', share);
 on('remove', remove);
 on('live-on', startTalking);

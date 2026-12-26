@@ -199,3 +199,10 @@ async def test_dictate_spells_odia_another_way():
 async def test_a_strange_dictate_answer_is_an_error(reply):
     with pytest.raises(SarvamError):
         await client_for([(200, reply)], []).dictate(b"RIFF")
+
+
+async def test_a_voice_is_copied_for_one_request_and_never_saved():
+    sent, reply = [], {"audio_b64": base64.b64encode(b"sound").decode(), "request_id": "x"}
+    assert await client_for([(200, reply)], sent).speak_as(b"ID3", "नमस्ते", "hi-IN") == b"sound"
+    assert sent[0].url.path == "/voices/clone" and b'name="ref_audio"' in sent[0].content
+    assert b"voice_id" not in sent[0].content and "नमस्ते".encode() in sent[0].content

@@ -208,6 +208,56 @@ export const STRINGS = {
     'hi-IN': 'फिर से बोलें',
     'en-IN': 'Say it again',
   },
+  hear_them_in: {
+    'ta-IN': '{name} சொல்றத {language}ல கேளுங்க',
+    'hi-IN': '{name} को {language} में सुनें',
+    'en-IN': 'Hear {name} in {language}',
+  },
+  their_voice_note: {
+    'ta-IN': 'மொழிபெயர்ப்ப படிக்கிறது {name} குரலோட கம்ப்யூட்டர் நகல். அவங்க அனுமதியோட செஞ்சது. மொழிபெயர்ப்புல தப்பு இருக்கலாம்.',
+    'hi-IN': 'अनुवाद पढ़ने वाली आवाज़ {name} की आवाज़ की कंप्यूटर से बनी नकल है, उनकी मंज़ूरी से। अनुवाद में ग़लती हो सकती है।',
+    'en-IN': 'A computer copied {name}’s voice, with their OK, to read the translation. The translation may have mistakes.',
+  },
+  making_voice: {
+    'ta-IN': '{name} குரல் தயாராகுது…',
+    'hi-IN': '{name} की आवाज़ तैयार हो रही है…',
+    'en-IN': 'Getting {name}’s voice ready…',
+  },
+  agree_own_voice: {
+    'ta-IN': 'மத்த மொழிக்காரங்களும் என் கதைய என் குரல்லயே கேக்கட்டும். கம்ப்யூட்டர் என் குரல நகல் எடுத்து மொழிபெயர்ப்ப படிக்கும். (கட்டாயம் இல்ல)',
+    'hi-IN': 'दूसरी भाषाओं के लोग भी मेरी कहानी मेरी ही आवाज़ में सुनें। कंप्यूटर मेरी आवाज़ की नकल बनाकर अनुवाद पढ़ेगा। (ज़रूरी नहीं)',
+    'en-IN': 'Let people hear my story in their language in my own voice. A computer copies my voice to read the translation. (Optional)',
+  },
+  own_voice_title: {
+    'ta-IN': 'உங்க குரல், மத்த மொழிகள்ல',
+    'hi-IN': 'आपकी आवाज़, दूसरी भाषाओं में',
+    'en-IN': 'Your voice, in other languages',
+  },
+  own_voice_note: {
+    'ta-IN': 'உங்க கதையோட, பதில்களோட மொழிபெயர்ப்ப மட்டும் உங்க குரலோட நகல் படிக்கும். அது கம்ப்யூட்டர் நகல்னு கேக்குறவங்களுக்கு எப்பவும் சொல்லுவோம். மொழிபெயர்ப்புல தப்பு இருக்கலாம். எப்ப வேணும்னாலும் நிறுத்தலாம், அப்போ எல்லா நகல்களும் நீக்கப்படும்.',
+    'hi-IN': 'आपकी आवाज़ की नकल सिर्फ़ आपकी कहानी और जवाबों के अनुवाद पढ़ेगी। सुनने वालों को हमेशा बताया जाएगा कि यह कंप्यूटर की बनाई नकल है। अनुवाद में ग़लती हो सकती है। आप इसे कभी भी रोक सकते हैं, तब सारी नकलें हटा दी जाएँगी।',
+    'en-IN': 'The copy of your voice only reads translations of your story and your replies. Listeners are always told a computer made it. The translations may have mistakes. You can stop this at any time, and every copy is then deleted.',
+  },
+  own_voice_on: {
+    'ta-IN': 'அனுமதிக்கிறேன்',
+    'hi-IN': 'मंज़ूरी दें',
+    'en-IN': 'Allow it',
+  },
+  own_voice_off: {
+    'ta-IN': 'நிறுத்து',
+    'hi-IN': 'रोकें',
+    'en-IN': 'Stop it',
+  },
+  own_voice_is_on: {
+    'ta-IN': 'நீங்க அனுமதிச்சிருக்கீங்க.',
+    'hi-IN': 'आपने मंज़ूरी दी है।',
+    'en-IN': 'You have allowed this.',
+  },
+  hear_own_voice: {
+    'ta-IN': 'உங்க குரல்ல கேளுங்க',
+    'hi-IN': 'अपनी आवाज़ में सुनें',
+    'en-IN': 'Hear it in your voice',
+  },
   tidied: {
     'ta-IN': 'தடுமாறினதை மட்டும் எடுத்துட்டோம்.',
     'hi-IN': 'बस अटके हुए शब्द हटाए हैं।',

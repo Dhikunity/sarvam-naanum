@@ -25,6 +25,9 @@ VOICES = {
     "pa-IN": "harpreet_pa_narration", "te-IN": "kavitha_te_narration",
 }
 
+# The languages Sarvam can speak in a copy of someone's own voice.
+OWN_VOICE = (*VOICES, "as-IN")
+
 DANGER_THRESHOLD = 0.3
 KINDNESS_CONFIDENCE = 0.6
 MAX_SECONDS = 30

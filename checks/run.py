@@ -10,7 +10,7 @@ Run: uv run --env-file .env python -m checks.run safety
 
 Improve the Kind Filter's wording with filter_practice only. The other sets were written before they were ever run, so
 their first results are the honest ones: filter_fresh 29 of 30 with Prism and 105B, and filter_second 37 of 40 with those
-two, then 40 of 40 with Prism and GLM. Write a new set after changing the wording or the judges because of them.
+two, then 39 of 40 with Prism and GLM. Write a new set after changing the wording or the judges because of them.
 Do not change the sentences to make a check pass. Change the question or the threshold.
 """
 

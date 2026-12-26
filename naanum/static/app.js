@@ -1,8 +1,8 @@
 import { connect } from './connection.js';
-import { about, t, translatedNote } from './i18n.js';
-import { languageOf, htmlLang } from './languages.js';
+import { about, shownIn, t, translatedNote } from './i18n.js';
+import { languageOf, htmlLang, nameOf } from './languages.js';
 import { arrive, createBridge, createDance, createKolam, createLooking, meet, petals } from './motion.js';
-import { call, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage, whenTextsArrive } from './page.js';
+import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage, whenTextsArrive } from './page.js';
 
 const $ = (id) => document.getElementById(id);
 const PLAY = 'M7 4.5v15l12.5-7.5z', PAUSE = 'M6 4.5h4.5v15H6zM13.5 4.5H18v15h-4.5z';
@@ -15,6 +15,7 @@ const now = {
   flagged: null,   // the message that brought up the help screen
   story: null, others: [], different: false,
   question: null, questionLanguage: null, clip: null, // clip is null when the question has no answer
+  theirs: null,    // the translation in their own voice, once it has been made: {language, url}
   showOriginal: false, played: false, reached: new Set(), felt: false, thanks: false,
   closest: null,
   both: false,     // whether the Try both sides page is on
@@ -119,8 +120,32 @@ function openStory(story, { others = [], different = false } = {}) {
 
 function openClip(clip) {
   Object.assign(now, { clip, showOriginal: false, played: false, thanks: false });
+  forgetTheirs();
   if (clip) { audio.src = clip.audio; } else { audio.removeAttribute('src'); audio.load(); }
   if (clip) { clip.shownIn ??= now.language; refreshCaption(); }
+}
+
+function forgetTheirs() {
+  if (now.theirs) URL.revokeObjectURL(now.theirs.url);
+  now.theirs = null;
+}
+const inTheirVoice = () => now.theirs !== null && audio.getAttribute('src') === now.theirs.url;
+
+/** Plays or pauses one of the two sounds: the recording, or the translation in their own voice. */
+function playSound(url) {
+  if (audio.getAttribute('src') !== url) audio.src = url;
+  else if (!audio.paused) return audio.pause();
+  now.problem = null;
+  audio.play().catch(() => {}); // a phone may want one more touch
+}
+
+function hearTheirs() {
+  const { clip, language } = now;
+  if (now.theirs) return playSound(now.theirs.url);
+  work('making_voice', () => callSound(`/clips/${clip.id}/voice?lang=${language}`, { method: 'POST' }), (sound) => {
+    now.theirs = { url: URL.createObjectURL(sound) };
+    playSound(now.theirs.url);
+  });
 }
 
 function askPerson(message, safe = false) {
@@ -187,10 +212,12 @@ function setLanguage(language) {
 async function refreshCaption() {
   const { clip, language } = now;
   if (!clip || clip.shownIn === language) return;
+  if (inTheirVoice()) audio.src = clip.audio; // that one was in the language before
+  forgetTheirs();
   try {
-    const { caption } = await call(`/clips/${clip.id}?lang=${language}`);
+    const { caption, own_voice } = await call(`/clips/${clip.id}?lang=${language}`);
     if (now.language !== language) return;
-    Object.assign(clip, { caption, shownIn: language });
+    Object.assign(clip, { caption, own_voice, shownIn: language });
   } catch (error) { now.problem = error; }
   draw();
 }
@@ -284,8 +311,10 @@ function drawWave() {
 function drawProgress() {
   const heard = audio.duration ? audio.currentTime / audio.duration : 0;
   [...$('wave').children].forEach((bar, i, all) => bar.classList.toggle('heard', heard > 0 && i / all.length <= heard));
-  $('play-shape').setAttribute('d', audio.paused ? PLAY : PAUSE);
-  $('play-text').textContent = audio.paused ? say('listen') : say('pause');
+  const theirs = inTheirVoice(), on = !audio.paused;
+  $('play-shape').setAttribute('d', on && !theirs ? PAUSE : PLAY);
+  $('play-text').textContent = on && !theirs ? say('pause') : say('listen');
+  if (now.story) $('hear-theirs').textContent = on && theirs ? say('pause') : say('hear_them_in', { name: now.story.nickname, language: nameOf(now.language, shownIn('hear_them_in', now.language)) });
 }
 
 audio.addEventListener('timeupdate', () => {
@@ -380,6 +409,9 @@ function drawStory() {
   text('caption-notes', clip.caption && [
     translated && clip.caption.automatic && translatedNote(story.language, now.language, now.language), clip.beeped && (clip.computer_voice ? say('left_out') : say('beeped')), clip.caption.softened && say('softened'),
   ].filter(Boolean).join('. '));
+  $('their-voice').hidden = !clip.own_voice || clip.shownIn !== now.language;
+  $('hear-theirs').disabled = Boolean(now.busy);
+  text('their-voice-note', say('their_voice_note', { name }));
   const canShow = clip.original && now.language !== story.language;
   text('show-original', canShow && (now.showOriginal ? say('hide_original') : about('show', story.language, now.language)));
   $('show-original').setAttribute('aria-expanded', now.showOriginal);
@@ -414,11 +446,8 @@ on('closest-hear', () => openStory(now.closest, { different: true }));
 on('someone-else', hearSomeoneElse);
 on('back-to-story', () => { now.question = null; openClip(now.story.clip); draw(); scrollTo(0, 0); });
 on('show-original', () => { now.showOriginal = !now.showOriginal; draw(); });
-on('play', () => {
-  if (!audio.paused) return audio.pause();
-  now.problem = null;
-  audio.play().catch(() => {});
-});
+on('play', () => playSound(now.clip.audio));
+on('hear-theirs', hearTheirs);
 whenTextsArrive(draw);
 $('language').addEventListener('change', (event) => { setLanguage(event.target.value); refreshCaption(); });
 for (const chip of document.querySelectorAll('[data-theme]')) {

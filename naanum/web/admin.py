@@ -290,7 +290,7 @@ def _step(request: Request, story_id: int, move) -> dict:
 def _view(store: StoryStore, story: Story, answered: dict[int, Question]) -> dict:
     # The storyteller's private link is left out on purpose.
     shown = ("id", "nickname", "language", "theme", "title_en", "summary_en", "status", "is_sample",
-             "show_help", "flagged", "video_ok", "other_voice", "consent_at", "revision", "source")
+             "show_help", "flagged", "video_ok", "other_voice", "own_voice", "consent_at", "revision", "source")
     clips = [] if _still_private(story) else store.clips(story.id)
     waiting = [held for held in store.all_waiting(story.id) if held.question_id is None]  # replies have their own list
     return {name: getattr(story, name) for name in shown} | {

@@ -42,6 +42,13 @@ def to_mp3(wav: bytes) -> bytes:
     return done.stdout
 
 
+def beginning(mp3: bytes) -> bytes:
+    """The first 14 seconds of a kept copy: enough to copy a voice from, and under Sarvam's limit of 15."""
+    done = subprocess.run(["ffmpeg", "-v", "error", "-f", "mp3", "-i", "pipe:0", "-t", "14", "-c", "copy", "-f", "mp3", "pipe:1"],
+                          input=mp3, check=True, capture_output=True, timeout=15)
+    return done.stdout
+
+
 def beep(wav: bytes, spans: list[tuple[float, float]]) -> bytes:
     """A copy with a tone in place of the sound in each span. Everything else stays exactly the same."""
     with wave.open(io.BytesIO(wav)) as sound:

@@ -18,7 +18,7 @@ from naanum.kindness import MASK, Choice
 from naanum.publishing import Prepared, beeped, describe
 from naanum.questions import Question
 from naanum.stories import NotApproved, Story, Theme, Waiting
-from naanum.web import answers
+from naanum.web import answers, own_voice
 from naanum.web.errors import ApiError
 from naanum.web.uploads import read_recording
 
@@ -46,6 +46,11 @@ class Agreement(BaseModel):
     consent: bool = False
     video_ok: bool = False
     other_voice: bool = False  # a computer voice reads their words
+    own_voice: bool = False  # a copy of their voice may read their translations
+
+
+class OwnVoice(BaseModel):
+    allowed: bool
 
 
 class Chosen(BaseModel):
@@ -69,10 +74,12 @@ async def begin(request: Request, agreed: Agreement, key: Key = ""):
         raise ApiError("gone")
     if not key and not request.app.state.budget.allow_start(request.state.network, "story", datetime.now(timezone.utc)):
         raise ApiError("daily_limit")
+    today = datetime.now(IST).date().isoformat()
     story = store.add_story(
         nickname=agreed.nickname, language=agreed.language, theme=agreed.theme, title_en="", summary_en="",
-        video_ok=agreed.video_ok, consent_at=datetime.now(IST).date().isoformat(),
-        source="invited" if key else "visitor", token=key or None, other_voice=agreed.other_voice)
+        video_ok=agreed.video_ok, consent_at=today,
+        source="invited" if key else "visitor", token=key or None, other_voice=agreed.other_voice,
+        own_voice=today if agreed.own_voice and not agreed.other_voice else None)
     return {"token": story.token}
 
 
@@ -85,7 +92,7 @@ async def look(request: Request, key: Key = ""):
     answered = questions.answered(story.id)
     return {
         "nickname": story.nickname, "language": story.language, "status": story.status, "revision": story.revision,
-        "other_voice": story.other_voice,
+        "other_voice": story.other_voice, "own_voice": bool(story.own_voice),
         "reach": store.reach(story.id), "live": request.app.state.lobby.can_be_available(story),
         "clips": [{
             "id": clip.id, "prompt": clip.prompt, "computer_voice": clip.computer_voice, "beeped": MASK in clip.transcript,
@@ -155,6 +162,22 @@ async def clip_audio(request: Request, story: Mine, clip_id: int):
     if clip is None or clip.story_id != story.id:
         raise ApiError("gone")
     return FileResponse(clip.audio, media_type="audio/mpeg")
+
+
+@router.put("/own-voice")
+async def allow_own_voice(request: Request, story: Mine, answer: OwnVoice):
+    """They can say yes or no at any time, also after the story is out. Nobody else can say it for them."""
+    allowed = answer.allowed and not story.other_voice
+    request.app.state.stories.allow_own_voice(story.id, datetime.now(IST).date().isoformat() if allowed else None)
+    return {"own_voice": allowed}
+
+
+@router.post("/clips/{clip_id}/voice")
+async def hear_own_voice(request: Request, story: Mine, clip_id: int, lang: Language):
+    clip = request.app.state.stories.clip(clip_id)
+    if clip is None or clip.story_id != story.id:
+        raise ApiError("gone")
+    return await own_voice.read_out(request, story, clip, lang, lambda paise: _spend(request, story, paise))
 
 
 @router.post("/approve")

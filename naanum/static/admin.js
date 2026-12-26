@@ -113,7 +113,7 @@ function drawStory(story) {
   card.querySelector('h2').textContent = [story.nickname, story.title_en].filter(Boolean).join(': ');
   card.querySelector('.facts').textContent = [
     STATUS[story.status], `${LANGUAGES[story.language]}, ${THEMES[story.theme]}`,
-    story.is_sample ? 'Sample' : `Agreed on ${story.consent_at}, ${story.video_ok ? 'video allowed' : 'not for the video'}${story.other_voice ? ', read in another voice' : ''}`,
+    story.is_sample ? 'Sample' : `Agreed on ${story.consent_at}, ${story.video_ok ? 'video allowed' : 'not for the video'}${story.other_voice ? ', read in another voice' : ''}${story.own_voice ? `, own voice in other languages allowed on ${story.own_voice}` : ''}`,
     `Reached ${story.reach} ${story.reach === 1 ? 'person' : 'people'}`,
   ].join('. ') + '.';
   card.querySelector('.warning').hidden = !story.flagged;

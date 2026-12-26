@@ -89,6 +89,14 @@ class Sarvam:
         with _reading("text-to-speech"):
             return base64.b64decode(body["audios"][0], validate=True)
 
+    async def speak_as(self, voice: bytes, text: str, language: str) -> bytes:
+        """Reads the text in a copy of the voice in this recording. The copy is made for this one request, so Sarvam saves no
+        voice under our account. Sarvam also listens to the result and checks the words."""
+        body = await self._post("/voices/clone", files={"ref_audio": ("voice.mp3", voice, "audio/mpeg")}, data={
+            "text": text, "language_code": language, "output_audio_codec": "mp3", "enable_qc": "true"})
+        with _reading("voice"):
+            return base64.b64decode(body["audio_b64"], validate=True)
+
     async def choose(self, state: str, instructions: str, options: dict[str, str]) -> dict[str, float]:
         answer = await self._decide(state, {"type": "choice", "instructions": instructions, "criteria": options})
         with _reading("decision"):

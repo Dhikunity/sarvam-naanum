@@ -2,7 +2,7 @@ import { about, t, translatedNote } from './i18n.js';
 import { hasVoice, htmlLang } from './languages.js';
 import { connect } from './connection.js';
 import { arrive, speakUp } from './motion.js';
-import { call, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage, whenTextsArrive } from './page.js';
+import { call, callSound, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage, whenTextsArrive } from './page.js';
 
 const $ = (id) => document.getElementById(id);
 const framed = window !== window.parent; // one half of the Try both sides page
@@ -135,7 +135,7 @@ $('talk-speaker').addEventListener('input', () => {
 
 const sounds = createSounds($('audio'), {
   say,
-  fetchSound: (path) => fetch(`/api/live${path}`, { method: path.startsWith('/voice') ? 'POST' : 'GET', headers: { 'X-Naanum-Seat': seat } }),
+  fetchSound: (path) => callSound(`/live${path}`, { method: path.startsWith('/voice') ? 'POST' : 'GET', headers: { 'X-Naanum-Seat': seat } }),
   onError: (problem) => { now.problem = problem; draw(); },
 });
 

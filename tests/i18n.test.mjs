@@ -103,3 +103,8 @@ test('people are warned where translations are often wrong', () => {
   assert.equal(translatedNote('ta-IN', 'te-IN', 'en-IN'), 'Automatic translation');
   for (const [from, to] of [['mai-IN', 'ta-IN'], ['ta-IN', 'brx-IN']]) assert.match(translatedNote(from, to, 'en-IN'), /often wrong/);
 });
+
+test('no two texts share a name, because the later one would silently win', () => {
+  const names = [...readFileSync(new URL('../naanum/static/i18n.js', import.meta.url), 'utf8').matchAll(/^ {2}(\w+): \{$/gm)].map(([, name]) => name);
+  assert.deepEqual(names.filter((name, i) => names.indexOf(name) !== i), []);
+});

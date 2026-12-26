@@ -63,6 +63,7 @@
       </div>
       <label class="tick"><input type="checkbox" name="adult" required> <span data-t="agree_adult"></span></label>
       <label class="tick"><input type="checkbox" name="consent" required> <span data-t="agree_story"></span></label>
+      <label class="tick"><input type="checkbox" name="own_voice"> <span data-t="agree_own_voice"></span></label>
       <label class="tick"><input type="checkbox" name="video_ok"> <span data-t="agree_video"></span></label>
       <button class="main" data-t="tell_start"></button>
     </form>
@@ -124,6 +125,12 @@
     </div>
     <ol class="answers" id="answers"></ol>
     <p class="note" data-t="captions_note"></p>
+    <div class="own-voice" id="own-voice">
+      <h2 data-t="own_voice_title"></h2>
+      <p data-t="own_voice_note"></p>
+      <p class="note" id="own-voice-is-on" data-t="own_voice_is_on" role="status" hidden></p>
+      <button class="plain" id="own-voice-change"></button>
+    </div>
     <div class="actions" id="approving">
       <p class="note" id="approve-missing"></p>
       <button class="main" id="approve" data-t="approve"></button>
