@@ -214,6 +214,8 @@ section:has(#replies:not([hidden])) .slides { top: 12rem; }
 .slides .does [data-do="naanum"][aria-pressed="true"] circle { fill: rgb(255 201 61 / .45); }
 .slides .last { --tone: var(--night); display: flex; justify-content: center; align-items: stretch; gap: 1rem; }
 .slides .last[hidden] { display: none; }
+.slides .last .next { align-self: center; }
+.slides .voice-card .said { margin: .25rem 0; font-size: 1.2rem; }
 .slides .last .turn { font-weight: 600; color: var(--marigold); }
 
 /* The icons at the bottom of the screen, as in any phone app */

@@ -5,7 +5,7 @@ import { about, isQuestion, shownIn, t, translatedNote } from './i18n.js';
 import { fillLanguages, languageOf, htmlLang, nameOf } from './languages.js';
 import { arrive, createBridge, createDance, createKolam, createLooking, createTurning, petals } from './motion.js';
 import { smaller } from './photo.js';
-import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, forgetVoice, keepLanguage, keptVoices, sendLink, whenTextsArrive, scrollPage } from './page.js';
+import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, forgetVoice, keepLanguage, keptVoices, sendLink, stillWaiting, whenTextsArrive, scrollPage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
 const PLAY = 'M7 4.5v15l12.5-7.5z', PAUSE = 'M6 4.5h4.5v15H6zM13.5 4.5H18v15h-4.5z';
@@ -27,6 +27,7 @@ const now = {
   free: null,      // the story whose teller is free to talk right now
   declined: false, answerBy: 0,
   sent: null,      // what became of the question sent to this person: 'sent', 'reword', 'refused' or 'full'
+  mine: [],        // this browser's own voices, and how each is doing
   today: null,     // the question everybody gets, and who to hear about it: {question, questions, voices}
   timeline: null,  // what this browser saved and reposted: {saved, reposted, link}
   passedOn: null,  // reposts that someone sent a link to
@@ -177,7 +178,8 @@ const read = (path) => call(`${path}${path.includes('?') ? '&' : '?'}lang=${now.
 
 /** Lists fill themselves in quietly. If they can't, whatever was there stays. */
 async function lookForVoices(question = now.today?.question) {
-  const today = await read(`/voices${question ? `?question=${question}` : ''}`).catch(() => null);
+  const [today, mine] = await Promise.all([read(`/voices${question ? `?question=${question}` : ''}`).catch(() => null), myVoices()]);
+  now.mine = mine;
   if (!today || (question && now.today && now.today.question !== question)) return; // another topic was chosen meanwhile
   now.today = today;
   if (now.screen === 'home') draw();
@@ -230,6 +232,8 @@ async function send(what, path, text) {
 }
 const sendVoice = (voice) => send(voice.id, `/?voice=${voice.id}`, isQuestion(voice.answers) ? say(`q_${voice.answers}`) : 'Naanum');
 
+const waiting = $('waiting'); // before the first voice: their own, while a person still listens to it
+$('waiting-next').addEventListener('click', () => waiting.nextElementSibling?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
 const last = $('last'); // after the last voice, it is their turn
 createTurning($('last-ring'));
 const feed = createFeed({
@@ -267,10 +271,25 @@ function drawToday() {
   drawTopics();
   $('today').textContent = $('last-question').textContent = say(`q_${question}`);
   $('answer-today').href = document.querySelector('[data-tab="record"]').href = `/tell?q=${question}`;
-  $('feed-lead').textContent = voices && !voices.length ? say('feed_empty') : '';
+  const own = voices ? stillWaiting(now.mine, question) : [];
+  $('waiting-voices').replaceChildren(...own.slice(0, 2).map(ownCard));
+  $('feed-lead').textContent = voices && !voices.length && !own.length ? say('feed_empty') : '';
   last.hidden = !voices; // so that it isn't the first thing to flash up
-  feed.list($('feed'), voices ?? [], last);
+  waiting.hidden = !own.length;
+  feed.list($('feed'), voices ?? [], last, waiting);
   $('send-today').textContent = now.copied === 'today' ? say('link_ready') : say('send_topic');
+}
+
+/** One of this person's own voices, in their words, and how it is doing. */
+function ownCard({ key, nickname, answers, to, story }) {
+  const item = document.createElement('li'), link = Object.assign(document.createElement('a'), { className: 'voice-card', href: `/tell#${encodeURIComponent(key)}` });
+  const line = (className, words, lang) => link.append(Object.assign(document.createElement('span'), { className, textContent: words, ...(lang ? { lang: htmlLang(lang) } : {}) }));
+  line('name', to ? say('response_to', { name: to }) : isQuestion(answers) ? say(`q_${answers}`) : nickname);
+  const words = story?.clips[0]?.captions[story.language]?.text;
+  if (words) line('said', words, story.language);
+  if (story) line('note', story.status === 'published' ? heardBy({ ...story, heard: story.reach }) : say({ draft: 'mine_draft', review: 'mine_review', declined: 'mine_declined' }[story.status] ?? 'mine_draft'));
+  item.append(link);
+  return item;
 }
 
 function drawTimeline() {
@@ -281,16 +300,7 @@ function drawTimeline() {
   $('timeline-mine').hidden = !mine.length;
   feed.list($('saved'), saved);
   feed.list($('reposted'), reposted);
-  $('mine').replaceChildren(...mine.map(({ key, nickname, answers, to, story }) => {
-    const item = document.createElement('li'), link = Object.assign(document.createElement('a'), { className: 'voice-card', href: `/tell#${encodeURIComponent(key)}` });
-    const line = (className, words, lang) => link.append(Object.assign(document.createElement('span'), { className, textContent: words, ...(lang ? { lang: htmlLang(lang) } : {}) }));
-    line('name', to ? say('response_to', { name: to }) : isQuestion(answers) ? say(`q_${answers}`) : nickname);
-    const words = story?.clips[0]?.captions[story.language]?.text;
-    if (words) line('said', words, story.language);
-    if (story) line('note', story.status === 'published' ? heardBy({ ...story, heard: story.reach }) : say({ draft: 'mine_draft', review: 'mine_review', declined: 'mine_declined' }[story.status] ?? 'mine_draft'));
-    item.append(link);
-    return item;
-  }));
+  $('mine').replaceChildren(...mine.map(ownCard));
   $('send-timeline').textContent = now.copied === 'timeline' ? say('link_ready') : say('timeline_send');
 }
 

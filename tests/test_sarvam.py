@@ -206,3 +206,9 @@ async def test_a_voice_is_copied_for_one_request_and_never_saved():
     assert await client_for([(200, reply)], sent).speak_as(b"ID3", "नमस्ते", "hi-IN") == b"sound"
     assert sent[0].url.path == "/voices/clone" and b'name="ref_audio"' in sent[0].content
     assert b"voice_id" not in sent[0].content and "नमस्ते".encode() in sent[0].content
+
+
+async def test_saaras_is_told_the_names_people_say_here():
+    sent = []
+    await client_for([(200, {"transcript": "hi", "language_code": "en-IN"})], sent).transcribe(b"wav")
+    assert b'name="keyterms"\r\n\r\n["Sarvam", "Sarvam Hackathon"]' in sent[0].content

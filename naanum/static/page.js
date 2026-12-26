@@ -29,6 +29,9 @@ function storeVoices(voices) {
   try { localStorage.setItem('voices', JSON.stringify(voices)); } catch { /* storage can be switched off */ }
 }
 
+/** Someone's own voices about this question that a person is still listening to. Nobody else can see these yet. */
+export const stillWaiting = (mine, question) => mine.filter(({ answers, to, story }) => answers === question && !to && story?.status === 'review');
+
 /** On a phone the page scrolls. In the phone frame on a computer only the part between the logo and the icons does. */
 export function scrollPage(top) {
   scrollTo(0, top);

@@ -12,6 +12,7 @@ import httpx
 from naanum.config import LANGUAGES, VOICES
 
 
+NAMES = ["Sarvam", "Sarvam Hackathon"]  # said here often, and once written down as "Serum"
 PAGE_SECONDS = 25  # how long someone may wait for a page to be read. It usually takes two.
 
 
@@ -59,7 +60,8 @@ class Sarvam:
         Left to itself it wrote Konkani as Marathi, Dogri as Punjabi and Bodo as English.
         """
         told = expected in LANGUAGES and expected not in VOICES
-        fields = {"model": "saaras:v4", "language_code": expected if told else "unknown", "mode": "transcribe"}
+        fields = {"model": "saaras:v4", "language_code": expected if told else "unknown", "mode": "transcribe",
+                  "keyterms": json.dumps(NAMES)}
         if words:
             fields |= {"timestamp_granularity": "word"}  # this mode keeps rough words, and unlike "verbatim" it keeps full stops
         body = await self._post("/speech-to-text", data=fields, files={"file": ("speech.wav", wav, "audio/wav")})

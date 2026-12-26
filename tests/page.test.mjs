@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { TOPICS } from '../naanum/static/i18n.js';
-import { callSound, firstLanguage, follow, scrollPage } from '../naanum/static/page.js';
+import { callSound, firstLanguage, follow, scrollPage, stillWaiting } from '../naanum/static/page.js';
 
 function visitor({ kept = null, languages = [] }) {
   Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: { getItem: () => kept } });
@@ -106,4 +106,11 @@ test('recording starts with the hackathon topic too, first in its list', () => {
   assert.equal(TOPICS[0], 'hackathon');
   for (const page of ['index', 'teller']) assert.match(readFileSync(new URL(`../naanum/static/${page}.html`, import.meta.url), 'utf8'), /href="\/tell\?q=hackathon" data-tab="record"/);
   assert.match(readFileSync(new URL('../naanum/static/teller.js', import.meta.url), 'utf8'), /isQuestion\(topic\) \? topic : TOPICS\[0\]/);
+});
+
+test('someone sees their own voice in the feed while a person is still listening to it', () => {
+  const voice = (answers, status, more = {}) => ({ key: `${answers}-${status}`, answers, story: status && { status }, ...more });
+  const mine = [voice('hackathon', 'review'), voice('hackathon', 'published'), voice('hackathon', 'draft'), voice('proud', 'review'), voice('hackathon', null),
+    voice('hackathon', 'review', { key: 'response', to: { id: 3 } })];
+  assert.deepEqual(stillWaiting(mine, 'hackathon').map(({ key }) => key), ['hackathon-review']);
 });

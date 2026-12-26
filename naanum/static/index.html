@@ -43,6 +43,11 @@
       <div class="actions" id="replies" hidden></div>
     </div>
     <ul class="slides" id="feed">
+      <li class="post last" id="waiting" hidden>
+        <p class="turn" data-t="timeline_mine"></p>
+        <ul class="voice-list" id="waiting-voices"></ul>
+        <button class="next" id="waiting-next" data-t-label="next_voice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
+      </li>
       <li class="post last" id="last">
         <svg class="ring" id="last-ring" viewBox="-40 -40 80 80" aria-hidden="true"></svg>
         <p class="turn" data-t="your_turn"></p>

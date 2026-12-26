@@ -192,15 +192,15 @@ export function createFeed({ audio, language, call, busy, topic, under, copied, 
     draw,
     pause,
     /** Posts are made again only when the list itself changes, so nobody loses their place or the voice they are hearing.
-     * With a `last` screen after them, each post is a screen of its own. */
-    list(holder, rows, last = null) {
+     * With a `last` screen after them, each post is a screen of its own. `first` is a screen before them, which may be hidden. */
+    list(holder, rows, last = null, first = null) {
       const key = rows.map((voice) => voice.id).join();
       let list = lists.get(holder);
       if (list?.key !== key) {
         list = { key, posts: rows.map((voice, i) => make(voice, () => rows, last ? i : null)) };
         lists.get(holder)?.posts.forEach(({ item }) => { clearTimeout(seen.get(item)); watcher.unobserve(item); });
         lists.set(holder, list);
-        holder.replaceChildren(...list.posts.map((post) => post.item), ...(last ? [last] : []));
+        holder.replaceChildren(...(first ? [first] : []), ...list.posts.map((post) => post.item), ...(last ? [last] : []));
         if (last) {
           holder.scrollTop = 0;
           fronts.get(holder)?.disconnect();
