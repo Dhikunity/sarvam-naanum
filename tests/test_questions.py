@@ -168,7 +168,7 @@ def test_a_reply_joins_the_story_only_after_both_approvals(web, fake, store, sto
     assert public() == [1, 2, 7] and to_check(web) == []
     assert store.get(story.id).status == "published" and look(web, story)["questions"] == []
     clip = store.clips(story.id)[-1]
-    assert clip.gist_en == "[en-IN] Was he angry? He was not angry." and clip.captions["hi-IN"].text == fake.transcript
+    assert clip.gist_en == "Was he angry? He was not angry." and clip.captions["hi-IN"].text == fake.transcript
     assert clip.audio.read_bytes()
 
 

@@ -22,6 +22,7 @@ class FakeSarvam:
         self.tidied = None  # what Dictate makes of the transcript, or None when it changes nothing
         self.words = ()
         self.json: dict = {}
+        self.page = ""  # what Document AI reads in a photo
         self.second: dict = {}  # the second judge's answer
 
     def called(self) -> list[str]:
@@ -42,6 +43,8 @@ class FakeSarvam:
         return Dictated(self.transcript, self.tidied or self.transcript, self.language)
 
     async def translate(self, text, source, target):
+        if source == target:
+            return text  # as the real one does, without asking anyone
         self._record("translate", text, source, target)
         return f"[{target}] {text}"
 
@@ -53,6 +56,10 @@ class FakeSarvam:
         self._record("speak_as", voice, text, language)
         return b"as them: " + text.encode()
 
+    async def read_page(self, photo, kind, language):
+        self._record("read_page", photo, kind, language)
+        return self.page
+
     async def choose(self, state, instructions, options):
         self._record("choose", state, instructions, options)
         return self.scores(state) if callable(self.scores) else self.scores
@@ -62,7 +69,7 @@ class FakeSarvam:
         return self.yes
 
     async def complete_json(self, system, user, name, schema, *, max_tokens=2048, model="sarvam-105b"):
-        if model != "sarvam-105b":
+        if model != "sarvam-105b" and name != "letter":
             self._record("second_judge", system, user)
             return self.second
         self._record("complete_json", system, user, name, schema)

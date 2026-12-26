@@ -1,7 +1,8 @@
 import { connect } from './connection.js';
 import { about, shownIn, t, translatedNote } from './i18n.js';
-import { languageOf, htmlLang, nameOf } from './languages.js';
+import { fillLanguages, languageOf, htmlLang, nameOf } from './languages.js';
 import { arrive, createBridge, createDance, createKolam, createLooking, meet, petals } from './motion.js';
+import { smaller } from './photo.js';
 import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage, whenTextsArrive } from './page.js';
 
 const $ = (id) => document.getElementById(id);
@@ -13,6 +14,7 @@ const now = {
   screen: null, language: firstLanguage(), busy: null, problem: null,
   message: null,   // what the person shared, waiting for "Yes, that's it"
   flagged: null,   // the message that brought up the help screen
+  letter: null,    // what a photographed letter is about: {about, language, facts, words}
   story: null, others: [], different: false,
   question: null, questionLanguage: null, clip: null, // clip is null when the question has no answer
   theirs: null,    // the translation in their own voice, once it has been made: {language, url}
@@ -75,7 +77,7 @@ function go(screen, { remember = true } = {}) {
 
 addEventListener('popstate', (event) => {
   const screen = event.state?.screen ?? 'home';
-  const ready = { said: now.message, story: now.story, meet: now.free }[screen] !== null && screen !== 'asking';
+  const ready = { said: now.message, letter: true, story: now.story, meet: now.free }[screen] !== null && screen !== 'asking';
   leave();
   go(ready ? screen : 'home', { remember: false });
 });
@@ -101,6 +103,37 @@ function typed(text) {
 function share(message, safe = false) {
   now.message = message;
   work('finding', () => post('/share', { text: message.text, language: message.language, safe_once: safe }), (result) => found(result, () => share(message, true)));
+}
+
+function readLetter(file, safe = false) {
+  const language = now.language;
+  work('reading_letter', async () => {
+    const form = new FormData();
+    form.append('photo', await smaller(file), 'letter');
+    form.append('written', $('letter-language').value);
+    form.append('lang', language);
+    form.append('safe_once', safe);
+    return call('/letter', { method: 'POST', body: form });
+  }, (result) => {
+    if (result.result === 'help') return needHelp(() => { go('letter'); readLetter(file, true); });
+    now.letter = { ...result, language };
+    draw();
+    scrollTo(0, 0);
+    $('letter-heading').focus();
+  });
+}
+
+function drawLetter() {
+  const { letter } = now;
+  $('letter-ask').hidden = Boolean(letter);
+  $('letter-read').hidden = !letter;
+  $('letter-photo').disabled = Boolean(now.busy);
+  if (!letter) return;
+  $('letter-about').textContent = letter.about;
+  $('letter-about').lang = htmlLang(letter.language);
+  $('letter-facts-holder').hidden = !letter.facts.length;
+  $('letter-facts').replaceChildren(...letter.facts.map((fact) => Object.assign(document.createElement('li'), { textContent: fact })));
+  $('letter-words').textContent = letter.words;
 }
 
 function found(result, again) {
@@ -354,6 +387,7 @@ function draw() {
 
   if (now.message) { $('said-words').textContent = now.message.text; $('said-words').lang = htmlLang(now.message.language); }
   $('said-tidied').hidden = !now.message?.said || !$('said-edit').hidden;
+  if (now.screen === 'letter') drawLetter();
   if (now.story) drawStory();
   $('replies').hidden = !now.replies.length;
   $('replies').replaceChildren(...now.replies.map(({ id, nickname }) => {
@@ -441,6 +475,15 @@ on('said-yes', () => {
 on('said-again', startAgain);
 on('said-change', () => { editing(true); draw(); });
 on('said-exact', () => hold({ text: now.message.said, language: now.message.language }));
+on('to-letter', () => { leave(); now.letter = null; go('letter'); });
+on('letter-back', () => history.back());
+on('letter-again', () => { now.letter = null; draw(); });
+on('letter-find', () => share({ text: now.letter.about, language: now.letter.language }));
+$('letter-photo').addEventListener('change', (event) => {
+  const [file] = event.target.files;
+  event.target.value = ''; // so that the same photo can be tried again
+  if (file) readLetter(file);
+});
 on('none-again', startAgain);
 on('closest-hear', () => openStory(now.closest, { different: true }));
 on('someone-else', hearSomeoneElse);
@@ -465,6 +508,7 @@ $('meet').addEventListener('submit', (event) => { event.preventDefault(); askToT
 addEventListener('hashchange', () => { roomCode(); whoIsFree(); });
 call('/live').then(({ both }) => { now.both = both; draw(); }).catch(() => {});
 
+fillLanguages($('letter-language'));
 createDance($('wave'), audio);
 createBridge($('bridge'));
 roomCode();

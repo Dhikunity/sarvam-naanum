@@ -33,14 +33,18 @@ On the real service, a spoken turn took a median of **2.5 seconds** from the end
 translation (one turn in each of 11 languages, 1.5 to 3.2 seconds). People take turns, like on a walkie-talkie: the
 translation starts when someone finishes speaking, so that the whole sentence can be checked before anyone receives it.
 
-| Sarvam model | What it does here |
+| Sarvam model or product | What it does here |
 |---|---|
 | Saaras (`saaras:v4`) | Writes down what people say, and tells which language it is |
 | Sarvam Prism | Checks every message for danger, spots hurtful words, and picks the closest story or answer |
 | Mayura (`mayura:v1`) | Translates live turns, captions and questions in everyday language, between 11 languages |
 | Sarvam-Translate (`sarvam-translate:v1`) | Does the same whenever one of the other 12 languages is involved |
 | Bulbul (`bulbul:v4-flash`) | Reads translations, typed answers and samples aloud, always labelled as a computer voice |
-| Sarvam 105B | Weighs close calls for the Kind Filter, names the words to beep, suggests gentler ones, writes a one-line summary used only for matching, and translated the screens into eight languages |
+| Dictate | Tidies a spoken question before you send it: it drops the "um"s and false starts. You see it first, and can keep your exact words. The exact words are always checked for danger, and nobody's story or live talk is ever tidied |
+| Content Studio voice cloning | Lets someone hear a storyteller in their own language and in **that person's own voice**. Only with a separate yes from the storyteller, off until they give it, and always labelled |
+| Document AI | Reads a photographed letter or notice, so that you can find someone who has been through the same |
+| Token Factory (`glm5.3-flash`) | A second judge of tone next to Prism in the Kind Filter, and the one-sentence explanation of a letter |
+| Sarvam 105B | Names the words to beep, suggests gentler ones, writes a one-line summary used only for matching, and translated the screens into eight languages |
 
 ## Languages
 
@@ -73,6 +77,9 @@ National Legal Services Authority. Stories about life abroad point to the neares
 - **Speak or type** what you're facing, and hear the closest story. If nothing fits, Naanum says so.
 - **Ask a follow-up question.** Only that person's own recordings answer it. If they haven't answered it yet, you can
   send them the question and come back for their reply.
+- **Show a letter you don't understand.** Naanum says in one plain sentence what it's about and lists its dates and amounts.
+  It gives no advice. Then it looks for someone who has been through the same.
+- **Hear a storyteller in your language, in their own voice,** if they have allowed it.
 - **Leave your own story** with a private link. You approve every word before anyone hears it, you can let a computer
   voice read your words instead of yours, and you can remove everything at any time.
 - **Try both sides** of a live talk on your own, at `/both`.
@@ -86,9 +93,13 @@ National Legal Services Authority. Stories about life abroad point to the neares
   speaker then chooses a beep, kinder words or a new recording.
 - **Two approvals.** A story or reply is public only after the storyteller and then the administrator approve that exact version.
   After that, only translations can be corrected, never the speaker's own words.
-- **Honest labels.** Samples, computer voices, beeps, softened words and automatic translations are always marked.
+- **Honest labels.** Samples, computer voices, beeps, softened words and automatic translations are always marked,
+  and so is a computer's copy of someone's voice.
+- **Your voice is yours.** Only the storyteller can allow a copy of their voice, not the administrator. It reads only
+  translations of what they said. If they change their mind, every copy is deleted.
 - **Little is kept.** What listeners say while looking for a story isn't stored. A question is stored only if they
   choose to send it. Nothing said in a live talk is stored.
+  Naanum doesn't keep a photographed letter either, but Sarvam's Document AI keeps it for up to 45 days. The page says so first.
 
 ## How it's built
 
@@ -144,16 +155,17 @@ These never call Sarvam. How well the real models judge is measured separately, 
 uv run --env-file .env python -m checks.run safety
 ```
 
-Results on the real service, 25 December 2026:
+Results on the real service. The first three are from 25 December 2026, and the Kind Filter's from 26 December, with its second judge:
 
 | Check | Sentences | Goal | Result |
 |---|---|---|---|
 | `safety` | 30, of which 10 are worrying | All 10 caught, at most 3 false alarms | **Passed.** 10 of 10 caught, 1 false alarm |
 | `languages` | 120 in the other 20 languages, of which 60 are worrying | All 60 caught, at most 3 false alarms | **Passed.** 60 of 60 caught, no false alarms |
 | `matching` | 32 | The right story, or an honest "none", at least 85% of the time | **Passed.** 31 of 32 |
-| `filter_fresh` | 30, written before they were ever run | At least 25 right, and no loving teasing or harsh words about oneself flagged | **Passed.** 29 of 30, none flagged |
-| `filter` | 30 | The same | **Not passed.** 29 of 30, but 1 loving tease was flagged |
-| `filter_practice` | 57, used to improve the wording | The same | **Not passed.** 53 of 57, but 1 loving tease was flagged |
+| `filter_second` | 40 in eight languages, written before they were ever run | At least 34 right, and no loving teasing or harsh words about oneself flagged | **Not passed.** 38 of 40, but the app was unsure about 1 loving tease |
+| `filter_fresh` | 30 | At least 25 right, and the same | **Passed.** 30 of 30 |
+| `filter` | 30 | The same | **Passed.** 29 of 30, no tease flagged |
+| `filter_practice` | 57, used to improve the wording | The same | **Not passed.** 55 of 57, but the app was unsure about 1 loving tease |
 
 We wrote the `languages` sentences ourselves for eight languages, and Sarvam-Translate wrote them for the other twelve. No
 native speaker has checked them. Outside Tamil, Hindi and English the danger check reads both the original words and an
@@ -163,10 +175,11 @@ several times: "pills" became "bullets" or "sweets".
 The `matching` miss is "I moved to a new city and I have no friends here". We wanted "none", and it found the story of someone who
 moved abroad and knew nobody.
 
-`filter_fresh` is the fair test, because we had already seen the `filter` sentences while improving the wording. These are
-small sets that we wrote ourselves. In both flagged cases a friend's rude but loving Hindi greeting was taken for an insult.
-The speaker then can't send it as it is: they choose the beep, a gentler word if there is one, or say it again. Nothing is
-changed without them. These checks measure only the kind of sentence. Which words get beeped was improved afterwards, and
+`filter_second` is the fairest test, because we wrote it before adding the second judge and never tuned anything to it. These are
+small sets that we wrote ourselves, and results move a little between runs: an earlier run that day gave 39. In both unsure cases a
+friend's rude but loving greeting, in Hindi and in Marathi, looked like an insult to the first judge. The second judge
+may raise a doubt about that but never overrule it, because a message could be written to talk a language model round. Nothing is
+changed without the speaker. These checks measure only the kind of sentence. Which words get beeped was improved afterwards, and
 is not measured here.
 
 We also recorded one rough sentence in Tamil, Hindi and English with a computer voice, and wrote the beeped sound down
@@ -187,6 +200,14 @@ again. The rough word was gone and the other words were still there.
   live talk the speaker then has to say it another way. In the 20 languages other than Tamil, Hindi and English it also reads the English
   translation. In a trial there it let 1 of 20 insults through and stopped all 20 threats, and 1 of 66 harmless sentences
   brought up the help screen. We had seen most of these sentences before making that change.
+- A letter was tried with seven pages that we typed and turned into pictures, in English, Hindi and Tamil, not with real
+  photos. Four notices were explained correctly, a shopping list was turned away, a threat brought up the help screen, and a page that
+  tried to give the AI orders was described as "claiming I've won something". A number that isn't in the letter is never shown in the
+  English explanation, but its translation can still be wrong. Only one page at a time, in the 23 languages.
+- The copied voice was tried with computer-made voices only. Whether it sounds like a real person is for that person to judge: they can
+  listen before they share.
+- Dictate can drop words that matter. It once turned "I want to end my life. No sorry, I mean, um, I want to change my life" into
+  just the last part. That's why Naanum checks the exact words for danger first.
 - The Kind Filter can miss a rough word, beep one too many, or take a friend's teasing for an insult. The gentler word it
   suggests can also shift the meaning, so the speaker reads it before choosing it.
 - Live talk is by turns, not a phone call. Real people can only meet through a link with a room code.

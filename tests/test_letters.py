@@ -1,0 +1,153 @@
+"""A photo of a letter: read, checked for danger, and put in one plain sentence. Naanum keeps none of it."""
+
+import httpx
+import pytest
+
+from naanum.sarvam import Sarvam, SarvamError
+
+JPEG = b"\xff\xd8\xff\xe0 a photo"
+NOTICE = "LEGAL NOTICE\nTo: Mr. A. Kumar, 12 Lake Road\nVacate the house on or before 25 January 2027. The deposit of Rs. 50,000 will be returned."
+ABOUT = "I got a notice asking me to leave my rented home."
+
+
+@pytest.fixture(autouse=True)
+def letter(fake):
+    fake.page, fake.json = NOTICE, {"readable": True, "about": ABOUT, "facts": ["25 January 2027", "Rs. 50,000"]}
+
+
+def show(api, photo=JPEG, **changes):
+    return api.post("/api/letter", files={"photo": ("letter.jpg", photo, "image/jpeg")}, data={"written": "en-IN", "lang": "en-IN"} | changes)
+
+
+def test_a_letter_becomes_one_plain_sentence_with_its_dates_and_amounts(api):
+    assert show(api).json() == {"result": "letter", "about": ABOUT, "facts": ["25 January 2027", "Rs. 50,000"], "words": NOTICE}
+
+
+def test_it_is_explained_in_the_readers_language(api, fake):
+    assert show(api, lang="ta-IN").json()["about"] == f"[ta-IN] {ABOUT}"
+    assert ("read_page", (JPEG, "image/jpeg", "en-IN")) in fake.calls
+
+
+def test_only_dates_and_amounts_that_are_really_in_the_letter_are_shown(api, fake):
+    fake.json["facts"] = ["25  January\n2027", "26 January 2027", "Rs. 5,00,000", "", 7, "50,000", "x" * 81]
+    assert show(api).json()["facts"] == ["25 January 2027", "50,000"]
+
+
+@pytest.mark.parametrize("about,shown", [("I must pay Rs. 50,000 by 25 January 2027.", True), ("I must pay Rs. 5,00,000.", False),
+                                         ("I must call 99999.", False), ("I must leave by २५ January.", True)])
+def test_a_number_that_is_not_in_the_letter_is_never_shown(api, fake, about, shown):
+    fake.json["about"] = about
+    assert (show(api).json().get("about") == about) is shown
+
+
+def test_danger_in_the_letter_shows_help_and_goes_no_further(api, fake):
+    fake.yes = 0.9
+    assert show(api).json() == {"result": "help"} and "complete_json" not in fake.called()
+    assert show(api, safe_once="true").json()["result"] == "letter"
+
+
+def test_when_danger_cannot_be_checked_nothing_is_shown(api, fake):
+    fake.fail_on = {"yes_probability"}
+    reply = show(api)
+    assert reply.json()["code"] == "unavailable" and NOTICE not in reply.text
+
+
+@pytest.mark.parametrize("answer", [{}, {"readable": False, "about": "x", "facts": []}, {"readable": True, "about": " ", "facts": []},
+                                    {"readable": True, "about": None, "facts": []}])
+def test_a_photo_that_makes_no_sense_is_not_explained(api, fake, answer):
+    fake.json = answer
+    assert show(api).json()["code"] == "unreadable"
+
+
+def test_a_photo_without_words_is_not_sent_on(api, fake):
+    fake.page = " "
+    assert show(api).json()["code"] == "unreadable" and "complete_json" not in fake.called()
+
+
+@pytest.mark.parametrize("photo", [b"", b"%PDF-1.7", b"GIF89a", b"<svg>"])
+def test_only_photos_are_read(api, fake, photo):
+    """A PDF could have twenty pages, and each one costs."""
+    assert show(api, photo).json()["code"] == "unreadable" and fake.calls == []
+
+
+@pytest.mark.parametrize("changes", [{"written": "fr-FR"}, {"lang": "xx"}])
+def test_an_unknown_language_is_refused_before_paying(api, fake, changes):
+    assert show(api, **changes).json()["code"] == "language" and fake.calls == []
+
+
+def test_a_png_is_a_photo_too(api, fake):
+    show(api, b"\x89PNG\r\n\x1a\n rest")
+    assert fake.calls[0][1][1] == "image/png"
+
+
+def test_a_very_long_letter_is_cut_and_the_explanation_stays_short(api, fake):
+    fake.page, fake.json["about"] = "a" * 9000, "b" * 900
+    shown = show(api).json()
+    assert len(shown["words"]) == 4000 and len(shown["about"]) == 200
+    assert all(len(args[0]) <= 4000 for name, args in fake.calls if name == "yes_probability")
+
+
+def test_naanum_keeps_nothing_of_the_letter(api, settings, conn):
+    before = sorted(settings.data_dir.rglob("*"))
+    assert show(api).json()["result"] == "letter"
+    conn.commit()
+    kept = b"".join(path.read_bytes() for path in settings.data_dir.rglob("*") if path.is_file())
+    assert sorted(settings.data_dir.rglob("*")) == before and b"Kumar" not in kept and b"rented" not in kept
+
+
+def test_a_failed_reading_says_so(api, fake):
+    fake.fail_on = {"read_page"}
+    assert show(api).json()["code"] == "unavailable"
+
+
+# ---------- Document AI
+
+def pages(*texts):
+    return {"documents": [{"pages": [{"blocks": [{"text": text, "reading_order": i} for i, text in enumerate(texts)]}]}]}
+
+
+def document_ai(statuses, results=None, sent=None, job="job-1"):
+    left = list(statuses)
+
+    def reply(request):
+        (sent if sent is not None else []).append(request)
+        if request.method == "POST":
+            return httpx.Response(201, json={"job_id": job, "status": "pending"})
+        if request.url.path.endswith("/status"):
+            return httpx.Response(200, json={"status": left.pop(0) if len(left) > 1 else left[0]})
+        return httpx.Response(200, json=results or pages("one", "two"))
+
+    return Sarvam("key", transport=httpx.MockTransport(reply), retry_waits=(0, 0), poll_wait=0)
+
+
+async def test_a_page_is_sent_waited_for_and_read_in_order():
+    sent = []
+    mixed = {"documents": [{"pages": [{"blocks": [{"text": "second", "reading_order": 2}, {"text": "first", "reading_order": 1}]}]}]}
+    assert await document_ai(["pending", "running", "completed"], mixed, sent).read_page(JPEG, "image/jpeg", "hi-IN") == "first\nsecond"
+    assert [r.url.path.split("/")[-1] for r in sent] == ["parse", "status", "status", "status", "results"]
+    assert b"hi-IN" in sent[0].content and {r.url.host for r in sent} == {"api.sarvam.ai"}  # the key goes nowhere else
+
+
+@pytest.mark.parametrize("status", ["failed", "rejected"])
+async def test_a_page_that_fails_is_an_error(status):
+    with pytest.raises(SarvamError):
+        await document_ai([status]).read_page(JPEG, "image/jpeg", "en-IN")
+
+
+async def test_a_page_is_not_waited_for_for_ever(monkeypatch):
+    monkeypatch.setattr("naanum.sarvam.PAGE_SECONDS", 0.05)
+    with pytest.raises(SarvamError):
+        await document_ai(["running"]).read_page(JPEG, "image/jpeg", "en-IN")
+
+
+@pytest.mark.parametrize("job", ["../../voices", None, "a/b", ""])
+async def test_a_strange_job_name_is_never_put_in_an_address(job):
+    sent = []
+    with pytest.raises(SarvamError):
+        await document_ai(["completed"], sent=sent, job=job).read_page(JPEG, "image/jpeg", "en-IN")
+    assert len(sent) == 1
+
+
+@pytest.mark.parametrize("results", [{"documents": []}, {"documents": [{"pages": []}]}])
+async def test_an_empty_page_has_no_words(results):
+    assert await document_ai(["completed"], results).read_page(JPEG, "image/jpeg", "en-IN") == ""

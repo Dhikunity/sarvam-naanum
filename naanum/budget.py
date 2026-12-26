@@ -60,6 +60,11 @@ def turn_paise(chars: int, language: str) -> float:
     return text_paise(chars) * (1 if language in CAPTIONED else 2) + _checks_paise(chars, language) + 5
 
 
+def letter_paise() -> float:
+    """One photographed page: reading it, one short explanation from GLM, and translating that sentence."""
+    return 50 + (400 + 4000 * 2) * 0.00135 + 800 * 0.0045 + text_paise(200)
+
+
 def network_of(address: str | None) -> str:
     """One visitor's connection. One IPv6 customer can own a whole /56, so that counts as one."""
     try:

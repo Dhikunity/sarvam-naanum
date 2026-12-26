@@ -208,6 +208,76 @@ export const STRINGS = {
     'hi-IN': 'फिर से बोलें',
     'en-IN': 'Say it again',
   },
+  letter_link: {
+    'ta-IN': 'ஒரு லெட்டர் வந்திருக்கு, புரியல',
+    'hi-IN': 'एक चिट्ठी आई है, समझ नहीं आ रही',
+    'en-IN': 'I got a letter I don’t understand',
+  },
+  letter_title: {
+    'ta-IN': 'அந்த லெட்டர காட்டுங்க',
+    'hi-IN': 'वह चिट्ठी दिखाइए',
+    'en-IN': 'Show us the letter',
+  },
+  letter_lead: {
+    'ta-IN': 'அது எத பத்தினதுன்னு சொல்றோம். அப்புறம் அதே மாதிரி லெட்டர் வந்தவங்கள கண்டுபிடிக்கலாம்.',
+    'hi-IN': 'हम बताएँगे कि वह किस बारे में है। फिर ऐसे किसी को ढूँढेंगे जिसे वैसी ही चिट्ठी मिली थी।',
+    'en-IN': 'We’ll tell you what it’s about, then look for someone who has been through the same.',
+  },
+  letter_privacy: {
+    'ta-IN': 'Naanum போட்டோவ வெச்சுக்காது. ஆனா அத படிக்கிற Sarvam 45 நாள் வரைக்கும் வெச்சிருக்கும், Naanum நடத்துறவங்க அங்க பாக்க முடியும். பேரு, முகவரி, நம்பர மறைச்சுட்டு போட்டோ எடுங்க.',
+    'hi-IN': 'Naanum फ़ोटो नहीं रखता। पर उसे पढ़ने वाली सेवा Sarvam उसे 45 दिन तक रखती है, और Naanum चलाने वाले वहाँ उसे देख सकते हैं। फ़ोटो लेने से पहले नाम, पता और नंबर ढक दीजिए।',
+    'en-IN': 'Naanum doesn’t keep the photo. Sarvam, which reads it, keeps it for up to 45 days, and the people who run Naanum could see it there. Cover names, addresses and numbers before you take it.',
+  },
+  letter_language: {
+    'ta-IN': 'லெட்டர் எந்த மொழில இருக்கு?',
+    'hi-IN': 'चिट्ठी किस भाषा में है?',
+    'en-IN': 'What language is the letter in?',
+  },
+  letter_photo: {
+    'ta-IN': 'போட்டோ எடுங்க இல்ல தேர்ந்தெடுங்க',
+    'hi-IN': 'फ़ोटो लीजिए या चुनिए',
+    'en-IN': 'Take or choose a photo',
+  },
+  letter_about: {
+    'ta-IN': 'இது இத பத்தினதுன்னு தோணுது',
+    'hi-IN': 'लगता है यह इस बारे में है',
+    'en-IN': 'It seems to be about this',
+  },
+  letter_facts: {
+    'ta-IN': 'லெட்டர்ல இருக்கிற தேதிகளும் தொகைகளும்',
+    'hi-IN': 'चिट्ठी में लिखी तारीख़ें और रक़म',
+    'en-IN': 'Dates and amounts in the letter',
+  },
+  letter_check: {
+    'ta-IN': 'இத படிச்சது கம்ப்யூட்டர், தப்பு இருக்கலாம். லெட்டர நீங்களே ஒரு தடவ பாத்துக்கோங்க.',
+    'hi-IN': 'इसे कंप्यूटर ने पढ़ा है और ग़लती हो सकती है। चिट्ठी ख़ुद भी देख लीजिए।',
+    'en-IN': 'A computer read this and may be wrong. Check it against the letter yourself.',
+  },
+  letter_words: {
+    'ta-IN': 'படிச்ச வார்த்தைகள காட்டு',
+    'hi-IN': 'पढ़े गए शब्द दिखाएँ',
+    'en-IN': 'Show the words it read',
+  },
+  letter_find: {
+    'ta-IN': 'இத கடந்து வந்தவர கண்டுபிடிங்க',
+    'hi-IN': 'ऐसे किसी को ढूँढें जो इससे गुज़रा हो',
+    'en-IN': 'Find someone who has been through this',
+  },
+  letter_again: {
+    'ta-IN': 'வேற போட்டோ',
+    'hi-IN': 'दूसरी फ़ोटो',
+    'en-IN': 'Use another photo',
+  },
+  reading_letter: {
+    'ta-IN': 'லெட்டர படிக்கிறோம்…',
+    'hi-IN': 'चिट्ठी पढ़ रहे हैं…',
+    'en-IN': 'Reading the letter…',
+  },
+  error_unreadable: {
+    'ta-IN': 'படிக்க முடியல. ஒரு பக்கத்த மட்டும், நல்ல வெளிச்சத்துல, நேரா வெச்சு போட்டோ எடுங்க.',
+    'hi-IN': 'पढ़ नहीं पाए। एक ही पन्ना, सीधा रखकर, अच्छी रोशनी में फ़ोटो लीजिए।',
+    'en-IN': 'We couldn’t read that. Photograph one page, flat and in good light.',
+  },
   hear_them_in: {
     'ta-IN': '{name} சொல்றத {language}ல கேளுங்க',
     'hi-IN': '{name} को {language} में सुनें',

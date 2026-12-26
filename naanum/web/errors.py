@@ -2,6 +2,7 @@
 
 _REASONS = {
     "silent": (422, "I didn't hear anything. Please try again."),
+    "unreadable": (422, "I couldn't read that. Please photograph one page, flat and in good light."),
     "too_long": (413, "That's too long. Please keep it under 30 seconds, or 500 characters."),
     "language": (422, "Naanum doesn't support this language yet."),
     "no_voice": (422, "There is no computer voice for this language yet. Please record your own voice."),

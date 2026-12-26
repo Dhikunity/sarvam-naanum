@@ -9,7 +9,8 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, 
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from naanum.budget import judge_paise, speech_paise, text_paise, weigh_paise
+from naanum import letters
+from naanum.budget import judge_paise, letter_paise, speech_paise, text_paise, weigh_paise
 from naanum.config import CAPTIONED, LANGUAGES, MAX_TYPED_CHARS, VOICES
 from naanum.kindness import MASK, classify_twice
 from naanum.matching import match_clip, match_story
@@ -23,6 +24,8 @@ from naanum.web.errors import ApiError
 from naanum.web.uploads import read_recording
 
 router = APIRouter(prefix="/api")
+
+_PHOTOS = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG\r\n": "image/png"}  # a PDF could have twenty pages, and each one costs
 
 MATCHING_PAISE = 2  # a generous estimate for one choice among every story
 
@@ -66,6 +69,31 @@ async def hear(request: Request, audio: UploadFile, language: Annotated[str, For
     if tidy == said or spoken not in VOICES or not await _may_tidy(request, said, tidy, spoken):
         return {"text": said, "language": spoken}
     return {"text": tidy, "language": spoken} | ({"said": said} if _bare(said) != _bare(tidy) else {})
+
+
+@router.post("/letter")
+async def letter(request: Request, photo: UploadFile, written: Annotated[str, Form()], lang: Annotated[str, Form()],
+                 safe_once: Annotated[bool, Form()] = False):
+    """What a photographed letter is about, in the reader's language. Naanum keeps neither the photo nor the words."""
+    if written not in LANGUAGES or lang not in LANGUAGES:
+        raise ApiError("language")
+    data, client = await photo.read(), request.app.state.client
+    kind = next((kind for start, kind in _PHOTOS.items() if data.startswith(start)), None)
+    if kind is None:
+        raise ApiError("unreadable")
+    _spend(request, letter_paise())
+    try:
+        words = (await client.read_page(data, kind, written))[:letters.MOST_LETTERS].strip()
+        if not words:
+            raise ApiError("unreadable")
+        if not safe_once and await _worrying(request, words, written_in(words, written)):
+            return {"result": "help"}
+        read = await letters.understand(client, words)
+        if read is None:
+            raise ApiError("unreadable")
+        return {"result": "letter", "about": await client.translate(read.about, "en-IN", lang), "facts": read.facts, "words": words}
+    except (SafetyUnavailable, SarvamError):
+        raise ApiError("unavailable") from None
 
 
 @router.post("/share")

@@ -88,10 +88,17 @@ class StandIn:
         return {name: 0.5 if name == "none" else float(len(asked & topics(about))) for name, about in options.items()}
 
     async def complete_json(self, system, user, name, schema, *, max_tokens=2048, model=""):
+        if name == "letter":
+            return {"readable": True, "about": "I got a notice asking me to leave my rented home, and I want my deposit back.",
+                    "facts": ["25 January 2027", "Rs. 50,000"]}
         if name != "rough_words":
             return {"gist": f"(practice) {user}"}
         rough = {word for word in json.loads(user)["words"].split() if "முட்டாள்" in word}
         return {"found": [{"word": word, "what": "insult", "gentler": ""} for word in rough]}
+
+    async def read_page(self, photo, kind, language):
+        await asyncio.sleep(1.5)
+        return "NOTICE\n(practice, your photo was not read)\nPlease vacate the house on or before 25 January 2027. Your deposit of Rs. 50,000 will be returned."
 
     async def speak_as(self, voice, text, language):
         await asyncio.sleep(1)

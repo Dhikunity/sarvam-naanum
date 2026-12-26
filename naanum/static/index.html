@@ -45,6 +45,7 @@
       <button class="chip" data-theme="job" data-t="job"></button>
       <button class="chip" data-theme="money" data-t="money"></button>
     </div>
+    <button class="link" id="to-letter" data-t="letter_link"></button>
     <div class="bridge" id="bridge">
       <h2 data-t="bridge_title"></h2>
       <p data-t="bridge_lead"></p>
@@ -71,6 +72,29 @@
       <button class="plain" id="said-again" data-t="say_again"></button>
       <button class="link" id="said-change" data-t="edit"></button>
     </div>
+  </section>
+
+  <section data-screen="letter" data-sky="morning" hidden>
+    <div id="letter-ask">
+      <h1 class="small" tabindex="-1" data-t="letter_title"></h1>
+      <p data-t="letter_lead"></p>
+      <p class="note" data-t="letter_privacy"></p>
+      <label class="field"><span data-t="letter_language"></span><select id="letter-language"></select></label>
+      <label class="main photo"><span data-t="letter_photo"></span><input type="file" id="letter-photo" accept="image/*"></label>
+    </div>
+    <div id="letter-read" hidden>
+      <h1 class="small" tabindex="-1" id="letter-heading" data-t="letter_about"></h1>
+      <p class="words" id="letter-about"></p>
+      <div id="letter-facts-holder"><h2 data-t="letter_facts"></h2><ul class="facts" id="letter-facts"></ul></div>
+      <p class="note" data-t="letter_check"></p>
+      <details><summary data-t="letter_words"></summary><p id="letter-words"></p></details>
+      <div class="official"><p data-t="legal_note"></p><a class="plain" href="tel:15100" data-t="legal_help"></a></div>
+      <div class="actions">
+        <button class="main" id="letter-find" data-t="letter_find"></button>
+        <button class="plain" id="letter-again" data-t="letter_again"></button>
+      </div>
+    </div>
+    <button class="link" id="letter-back" data-t="go_back"></button>
   </section>
 
   <section data-screen="story" data-sky="morning" hidden>

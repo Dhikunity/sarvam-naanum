@@ -3,11 +3,15 @@
 import asyncio
 import base64
 import json
+import re
 from dataclasses import dataclass
 
 import httpx
 
 from naanum.config import LANGUAGES, VOICES
+
+
+PAGE_SECONDS = 25  # how long someone may wait for a page to be read. It usually takes two.
 
 
 class SarvamError(Exception):
@@ -36,8 +40,8 @@ class Dictated:
 
 
 class Sarvam:
-    def __init__(self, api_key: str, *, transport=None, retry_waits=(0.5, 1.5)):
-        self._retry_waits = retry_waits
+    def __init__(self, api_key: str, *, transport=None, retry_waits=(0.5, 1.5), poll_wait=0.7):
+        self._retry_waits, self._poll_wait = retry_waits, poll_wait
         self._http = httpx.AsyncClient(
             base_url="https://api.sarvam.ai",
             headers={"api-subscription-key": api_key},
@@ -97,6 +101,28 @@ class Sarvam:
         with _reading("voice"):
             return base64.b64decode(body["audio_b64"], validate=True)
 
+    async def read_page(self, photo: bytes, kind: str, language: str) -> str:
+        """The words on one photographed page. Sarvam keeps the photo and the words for 45 days, so people are told that first."""
+        started = await self._post("/doc-ai/v1/job/parse", data={"language": language, "output_format": "md"},
+                                   files={"file": ("letter", photo, kind)})
+        with _reading("page"):
+            job = started["job_id"]
+            if not re.fullmatch(r"[\w-]+", job):
+                raise ValueError
+        try:
+            async with asyncio.timeout(PAGE_SECONDS):
+                while (status := (await self._get(f"/doc-ai/v1/job/{job}/status")).get("status")) not in ("completed", "partially_completed"):
+                    if status in ("failed", "rejected"):
+                        raise SarvamError(f"page: {status}")
+                    await asyncio.sleep(self._poll_wait)
+                read = await self._get(f"/doc-ai/v1/job/{job}/results")
+        except TimeoutError:
+            raise SarvamError("page: took too long") from None
+        with _reading("page"):
+            blocks = [block for document in read["documents"] for page in document["pages"]
+                      for block in sorted(page.get("blocks") or (), key=lambda one: one["reading_order"])]
+            return "\n".join(block["text"].strip() for block in blocks if block.get("text"))
+
     async def choose(self, state: str, instructions: str, options: dict[str, str]) -> dict[str, float]:
         answer = await self._decide(state, {"type": "choice", "instructions": instructions, "criteria": options})
         with _reading("decision"):
@@ -129,16 +155,22 @@ class Sarvam:
             return body["answers"]["q"]
 
     async def _post(self, path: str, **request) -> dict:
+        return await self._send("POST", path, **request)
+
+    async def _get(self, path: str) -> dict:
+        return await self._send("GET", path)
+
+    async def _send(self, method: str, path: str, **request) -> dict:
         for wait in (*self._retry_waits, None):
             try:
-                reply = await self._http.post(path, **request)
+                reply = await self._http.request(method, path, **request)
             except httpx.HTTPError as error:
                 raise SarvamError(f"{path}: {type(error).__name__}") from None
             if reply.status_code in (429, 503) and wait is not None:
                 await asyncio.sleep(_asked_to_wait(reply) or wait)
                 continue
             break
-        if reply.status_code != 200:
+        if reply.status_code not in (200, 201):  # 201 when a job has been started
             raise SarvamError(f"{path}: HTTP {reply.status_code}")
         with _reading(path):
             return reply.json()
