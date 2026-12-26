@@ -10,11 +10,15 @@ HERE = Path(__file__).resolve().parent
 sys.path[:0] = [str(HERE), str(HERE / "lib")]
 
 home = Path(tempfile.gettempdir()) / "naanum"  # the only place that is sure to be writable
-tools = home / "bin"
-tools.mkdir(parents=True, exist_ok=True)
-if (HERE / "bin" / "ffmpeg").exists():
-    shutil.copyfile(HERE / "bin" / "ffmpeg", tools / "ffmpeg")
-    (tools / "ffmpeg").chmod(0o755)  # uploading can lose the permission to run it
+home.mkdir(parents=True, exist_ok=True)
+tools = HERE / "bin"
+if (tools / "ffmpeg").exists() and not os.access(tools / "ffmpeg", os.X_OK):  # uploading can lose the permission to run it
+    try:
+        (tools / "ffmpeg").chmod(0o755)
+    except OSError:  # it is large, so it is copied only when it has to be
+        (home / "bin").mkdir(exist_ok=True)
+        tools = Path(shutil.copyfile(tools / "ffmpeg", home / "bin" / "ffmpeg")).parent
+        (tools / "ffmpeg").chmod(0o755)
 os.environ["PATH"] = f"{tools}{os.pathsep}{os.environ.get('PATH', '')}"
 os.environ.setdefault("DATA_DIR", str(home / "data"))
 

@@ -58,6 +58,27 @@ def test_the_password_opens_the_page_without_the_sign_in_header_some_hosts_drop(
     assert admin.get("/admin/api/stories").status_code == 200 and 'type="password"' not in admin.get("/admin").text
 
 
+@pytest.mark.parametrize("way", ["page", "header"])
+def test_the_password_cannot_be_guessed_again_and_again(admin, way):
+    def guess(password):
+        if way == "page":
+            return admin.post("/admin/enter", data={"password": password}, follow_redirects=False).status_code
+        return admin.get("/admin/api/stories", auth=("admin", password)).status_code
+
+    admin.auth = None
+    inside = admin.post("/admin/enter", data={"password": PASSWORD}, follow_redirects=False).cookies["naanum_admin"]
+    admin.cookies.clear()
+    assert [guess(f"guess number {n}") for n in range(10)] == [401] * 10
+    assert guess("one more") == 429 and guess(PASSWORD) == 429, "even the right one waits, or guessing would go on"
+    assert admin.get("/admin/api/stories", headers={"Cookie": f"naanum_admin={inside}"}).status_code == 200, "who is inside stays inside"
+
+
+def test_the_password_page_says_what_went_wrong(admin):
+    admin.auth = None
+    assert "right password" not in admin.get("/admin").text
+    assert "isn’t the right password" in admin.post("/admin/enter", data={"password": "wrong"}).text
+
+
 def test_an_old_or_changed_pass_opens_nothing(admin):
     admin.auth = None
     admin.post("/admin/enter", data={"password": PASSWORD})

@@ -5,7 +5,7 @@ from array import array
 
 import pytest
 
-from naanum.audio import BadAudio, beep, seconds, to_mp3, to_wav
+from naanum.audio import BadAudio, beep, beginning, seconds, to_mp3, to_wav
 
 
 def tone(length, path, *codec):
@@ -65,3 +65,22 @@ def test_beep_replaces_only_that_part_and_keeps_the_length(tmp_path):
 def test_beeps_at_the_very_edges(tmp_path):
     wav = to_wav(tone(1, tmp_path / "a.wav"))
     assert len(samples(beep(wav, [(0.0, 0.2), (0.9, 99)]))) == len(samples(wav))
+
+
+def test_a_recording_that_comes_with_a_picture_still_works_but_only_its_sound_is_opened(tmp_path, monkeypatch):
+    film = tmp_path / "film.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc=d=1:s=64x64", "-f", "lavfi", "-i", "sine=d=1", "-c:v", "mpeg4", "-c:a", "aac",
+                    str(film)], check=True)
+    assert seconds(to_wav(film.read_bytes())) == pytest.approx(1, abs=0.1)
+    with pytest.raises(BadAudio):  # a kind of sound no phone records, so nobody needs us to open it
+        to_wav(tone(1, tmp_path / "odd.mkv", "-c:a", "wmav2"))
+
+
+def test_the_program_that_opens_recordings_is_not_given_our_keys(tmp_path, monkeypatch):
+    monkeypatch.setenv("SARVAM_API_KEY", "a secret")
+    monkeypatch.setenv("ADMIN_PASSWORD", "another secret")
+    given, run = [], subprocess.run
+    recording = tone(1, tmp_path / "a.wav")
+    monkeypatch.setattr("naanum.audio.subprocess.run", lambda *a, **more: given.append(more.get("env")) or run(*a, **more))
+    beginning(to_mp3(to_wav(recording)))
+    assert len(given) == 3 and all(env is not None and set(env) <= {"PATH"} for env in given)

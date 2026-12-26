@@ -1,5 +1,8 @@
 """Works out who is asking, and refuses oversized requests while they arrive."""
 
+import time
+from collections.abc import Callable
+
 from fastapi.responses import JSONResponse
 
 from naanum.web.errors import ApiError
@@ -14,6 +17,26 @@ def visitor_address(connected: str | None, forwarded: list[str], hops: int) -> s
         return connected
     entries = [entry.strip() for header in forwarded for entry in header.split(",")]
     return entries[-hops] if len(entries) >= hops else None
+
+
+class Guesses:
+    """Stops one network from guessing the administrator's password again and again."""
+
+    MOST, SECONDS = 10, 15 * 60
+
+    def __init__(self, clock: Callable[[], float] = time.monotonic):
+        self._clock = clock
+        self._wrong: dict[str, list[float]] = {}
+
+    def allowed(self, network: str) -> bool:
+        return len(self._recent(network)) < self.MOST
+
+    def wrong(self, network: str) -> None:
+        self._wrong = {one: recent for one in self._wrong if (recent := self._recent(one))}
+        self._wrong.setdefault(network, []).append(self._clock())
+
+    def _recent(self, network: str) -> list[float]:
+        return [when for when in self._wrong.get(network, []) if self._clock() - when <= self.SECONDS]
 
 
 class BodyLimit:

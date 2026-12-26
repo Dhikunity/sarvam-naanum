@@ -15,7 +15,8 @@ ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build"
 FOLDER, FILE = BUILD / "catalyst", BUILD / "naanum-catalyst.zip"
 LINUX = ["--python-platform", "x86_64-manylinux2014", "--python-version", "3.13", "--only-binary", ":all:"]
-FFMPEG = "imageio-ffmpeg==0.7.0"  # a package that carries ffmpeg for Linux as one file
+FFMPEG = "imageio-ffmpeg==0.8.2"  # a package that carries ffmpeg 9.0.2 for Linux as one file. It opens strangers' files, so keep it new.
+NEWER_LINUX = ["--python-platform", "x86_64-manylinux_2_28", *LINUX[2:]]
 
 
 def run(*command) -> str:
@@ -30,7 +31,8 @@ def build(platform=LINUX) -> Path:
     run("uv", "pip", "install", "--quiet", "--target", FOLDER / "lib", "-r", needed, *platform)
     shutil.rmtree(FOLDER / "lib" / "bin", ignore_errors=True)  # commands nobody runs there, and they name this computer's folders
     if platform:
-        run("uv", "pip", "install", "--quiet", "--target", BUILD / "ffmpeg", "--no-deps", FFMPEG, *platform)
+        shutil.rmtree(BUILD / "ffmpeg", ignore_errors=True)
+        run("uv", "pip", "install", "--quiet", "--target", BUILD / "ffmpeg", "--no-deps", FFMPEG, *NEWER_LINUX)
         (FOLDER / "bin").mkdir()
         [program] = (BUILD / "ffmpeg").glob("imageio_ffmpeg/binaries/ffmpeg-linux*")
         shutil.copy(program, FOLDER / "bin" / "ffmpeg")

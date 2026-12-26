@@ -32,7 +32,7 @@ from naanum.stories import StoryStore
 from naanum.stratus import opener
 from naanum.web import admin, live, seeker, teller
 from naanum.web.errors import ApiError
-from naanum.web.limits import BodyLimit, visitor_address
+from naanum.web.limits import BodyLimit, Guesses, visitor_address
 
 BROWSER_COOKIE = "naanum_browser"
 UPLOAD_SECONDS = 20  # a recording is small, so a slower upload has stalled
@@ -68,6 +68,7 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection, kee
     app.state.budget = Budget(conn, settings)
     app.state.lobby = Lobby(client, app.state.stories, settings)
     app.state.samples_lock = asyncio.Lock()
+    app.state.guesses = Guesses()
     app.state.finishing = set()  # waiting answers being turned into clips right now
     app.include_router(seeker.router)
     app.include_router(teller.router)

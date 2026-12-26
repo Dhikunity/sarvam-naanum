@@ -11,7 +11,7 @@ Use your own Zoho account, not a work one. Type the secrets into Catalyst yourse
 uv run python deploy/catalyst.py
 ```
 
-This makes `build/naanum-catalyst.zip`, about 41 MB. It holds the app, its Linux libraries and ffmpeg, with no key and no recordings.
+This makes `build/naanum-catalyst.zip`, about 79 MB. It holds the app, its Linux libraries and ffmpeg, with no key and no recordings.
 
 ## 2. Make a project and a bucket
 

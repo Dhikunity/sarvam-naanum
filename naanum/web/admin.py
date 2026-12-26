@@ -12,7 +12,7 @@ from typing import Annotated
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, Response, UploadFile
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel, Field, StringConstraints
 
@@ -50,7 +50,13 @@ def _known(request: Request, password: str = "") -> bool:
     if right is None:
         return False
     if password:
-        return secrets.compare_digest(password.encode(), right.encode())
+        guesses, network = request.app.state.guesses, request.state.network
+        if not guesses.allowed(network):
+            raise HTTPException(429, "Too many wrong passwords. Please try again in 15 minutes.")
+        if secrets.compare_digest(password.encode(), right.encode()):
+            return True
+        guesses.wrong(network)
+        return False
     ends, _, mark = request.cookies.get(PASS, "").partition(".")
     return ends.isdecimal() and int(ends) > time.time() and hmac.compare_digest(mark.encode(), _mark(ends, right).encode())
 
@@ -75,12 +81,20 @@ async def page(request: Request, given: Annotated[HTTPBasicCredentials | None, D
 @door.post("/enter")
 async def enter(request: Request, password: Annotated[str, Form()] = ""):
     """Some hosts, such as Zoho Catalyst, use the usual sign-in header themselves, so the page asks for the password."""
-    if not password or not _known(request, password):
-        return FileResponse(ROOT / "static" / "enter.html", 401)
+    try:
+        if not password or not _known(request, password):
+            return _asked_again("That isn’t the right password. Please try again.", 401)
+    except HTTPException as error:
+        return _asked_again(error.detail, error.status_code)
     ends = str(int(time.time()) + PASS_SECONDS)
     reply = RedirectResponse("/admin", 303)
     reply.set_cookie(PASS, f"{ends}.{_mark(ends, password)}", max_age=PASS_SECONDS, path="/admin", httponly=True, secure=True, samesite="strict")
     return reply
+
+
+def _asked_again(why: str, status: int) -> HTMLResponse:
+    page = (ROOT / "static" / "enter.html").read_text("utf-8")
+    return HTMLResponse(page.replace("</h1>", f'</h1>\n  <p role="alert">{why}</p>', 1), status)
 
 
 @router.get("/api/host")
