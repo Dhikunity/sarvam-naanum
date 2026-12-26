@@ -28,6 +28,13 @@ class Transcript:
     words: tuple[Word, ...] = ()
 
 
+@dataclass(frozen=True)
+class Dictated:
+    said: str  # the exact words
+    text: str  # the same without "um", repeats and corrected slips
+    language: str | None
+
+
 class Sarvam:
     def __init__(self, api_key: str, *, transport=None, retry_waits=(0.5, 1.5)):
         self._retry_waits = retry_waits
@@ -54,6 +61,13 @@ class Sarvam:
         with _reading("speech-to-text"):
             found = tuple(Word(w["text"], w.get("start"), w.get("end")) for w in body.get("words") or ())
             return Transcript(body["transcript"].strip(), body.get("language_code"), found)
+
+    async def dictate(self, wav: bytes) -> Dictated:
+        """Writes a clip down and tidies it. Tidying can drop a whole sentence, so whatever has to be checked is in `said`."""
+        body = await self._post("/v2/dictate", data={"mode": "transcribe"}, files={"file": ("speech.wav", wav, "audio/wav")})
+        with _reading("dictate"):
+            language = body.get("language_code")
+            return Dictated(body["transcript"].strip(), body["text"].strip(), "od-IN" if language == "or-IN" else language)
 
     async def translate(self, text: str, source: str, target: str) -> str:
         if source == target:
@@ -85,9 +99,12 @@ class Sarvam:
         with _reading("decision"):
             return _probability(answer["noul"])
 
-    async def complete_json(self, system: str, user: str, name: str, schema: dict, *, max_tokens: int = 2048) -> dict:
+    async def complete_json(self, system: str, user: str, name: str, schema: dict, *, max_tokens: int = 2048,
+                            model: str = "sarvam-105b") -> dict:
+        """105B, or another model from Sarvam's Token Factory. Those think before they answer, so they are asked to be brief."""
+        brief = {} if model == "sarvam-105b" else {"reasoning_effort": "low"}
         body = await self._post("/v2/chat/completions", json={
-            "model": "sarvam-105b",
+            "model": model, **brief,
             "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
             "temperature": 0, "max_tokens": max_tokens,
             "response_format": {"type": "json_schema", "json_schema": {"name": name, "schema": schema, "strict": True}},

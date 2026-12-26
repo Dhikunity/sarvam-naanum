@@ -28,7 +28,7 @@ async def test_a_fine_turn_is_translated_once_and_keeps_its_sound(fake):
     prepared = await check(fake)
     turn = await deliver_turn(fake, prepared, wav(), "keep", "ta-IN")
     assert (turn.text, turn.caption, turn.typed, turn.softened) == ("उस गधे ने डाँटा", "[ta-IN] उस गधे ने डाँटा", False, False)
-    assert turn.audio and fake.called() == ["transcribe", "yes_probability", "choose", "translate"]
+    assert turn.audio and fake.called() == ["transcribe", "yes_probability", "choose", "second_judge", "translate"]
 
 
 async def test_danger_stops_before_kindness_and_translation(fake):
@@ -81,7 +81,7 @@ async def test_a_choice_that_was_not_offered_is_refused(fake):
 
 async def test_a_typed_turn_has_the_same_checks_and_no_recording(fake):
     turn = await deliver_turn(fake, await check(fake, typed="मैं ठीक हूँ"), b"", "keep", "ta-IN")
-    assert turn.typed and turn.audio is None and fake.called() == ["yes_probability", "choose", "translate"]
+    assert turn.typed and turn.audio is None and fake.called() == ["yes_probability", "choose", "second_judge", "translate"]
     fake.yes = 0.9
     assert await check(fake, typed="x") == Stopped("danger")
 

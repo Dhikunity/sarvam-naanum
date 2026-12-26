@@ -40,8 +40,8 @@ def judge_paise(chars: int) -> float:
 
 
 def weigh_paise(chars: int) -> float:
-    """At most, for one second opinion from 105B: its instructions, the words twice over, and a short answer."""
-    return (700 + chars * 2) * 0.001 + 300 * 0.0025
+    """At most, for the second judge, GLM: its instructions, two tokens a character, and a short thought and answer."""
+    return (600 + chars * 2) * 0.00135 + 400 * 0.0045
 
 
 def _checks_paise(chars: int, language: str) -> float:

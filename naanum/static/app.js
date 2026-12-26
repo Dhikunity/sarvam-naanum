@@ -85,9 +85,9 @@ function hear(blob, use) {
   const form = new FormData();
   form.append('audio', blob, 'speech');
   form.append('language', now.language);
-  work('writing_down', () => call('/hear', { method: 'POST', body: form }), ({ text, language }) => {
+  work('writing_down', () => call('/hear', { method: 'POST', body: form }), ({ text, language, said }) => {
     setLanguage(language); // answer people in the language they speak
-    use({ text, language });
+    use({ text, language, said }); // `said` holds their exact words, when Sarvam Dictate tidied them
   });
 }
 
@@ -99,7 +99,7 @@ function typed(text) {
 
 function share(message, safe = false) {
   now.message = message;
-  work('finding', () => post('/share', { ...message, safe_once: safe }), (result) => found(result, () => share(message, true)));
+  work('finding', () => post('/share', { text: message.text, language: message.language, safe_once: safe }), (result) => found(result, () => share(message, true)));
 }
 
 function found(result, again) {
@@ -125,7 +125,7 @@ function openClip(clip) {
 
 function askPerson(message, safe = false) {
   const { story } = now;
-  work('finding_answer', () => post(`/stories/${story.id}/ask`, { ...message, safe_once: safe }), (result) => {
+  work('finding_answer', () => post(`/stories/${story.id}/ask`, { text: message.text, language: message.language, safe_once: safe }), (result) => {
     if (result.result === 'help') return needHelp(() => { go('story'); askPerson(message, true); });
     Object.assign(now, { question: message.text, questionLanguage: message.language, sent: null });
     $('send').elements.text.value = message.text;
@@ -252,9 +252,12 @@ const speakers = [];
 speakers.push(
   // Spoken words are shown first, because the computer may have misheard. Typed words are already theirs.
   speakerFor($('home-speaker'), () => say('ask'),
-    (message, sure) => { if (sure) return share(message); now.message = message; editing(false); go('said'); }),
+    (message, sure) => { if (sure) return share(message); hold(message); }),
   speakerFor($('ask-speaker'), () => say('your_question'), (message) => askPerson(message)),
 );
+
+/** Shows someone what was heard, and waits for their yes. */
+function hold(message) { now.message = message; editing(false); go('said'); }
 
 function editing(on) {
   $('said-edit').hidden = !on;
@@ -321,6 +324,7 @@ function draw() {
   speakers.forEach((speaker) => speaker.draw());
 
   if (now.message) { $('said-words').textContent = now.message.text; $('said-words').lang = htmlLang(now.message.language); }
+  $('said-tidied').hidden = !now.message?.said || !$('said-edit').hidden;
   if (now.story) drawStory();
   $('replies').hidden = !now.replies.length;
   $('replies').replaceChildren(...now.replies.map(({ id, nickname }) => {
@@ -403,7 +407,8 @@ on('said-yes', () => {
   share(text === now.message.text ? now.message : typed(text));
 });
 on('said-again', startAgain);
-on('said-change', () => editing(true));
+on('said-change', () => { editing(true); draw(); });
+on('said-exact', () => hold({ text: now.message.said, language: now.message.language }));
 on('none-again', startAgain);
 on('closest-hear', () => openStory(now.closest, { different: true }));
 on('someone-else', hearSomeoneElse);

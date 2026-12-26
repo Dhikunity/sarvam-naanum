@@ -1,5 +1,6 @@
 """What someone looking for a story can do: speak, share, listen and ask."""
 
+import unicodedata
 from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Annotated
@@ -9,7 +10,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from naanum.budget import judge_paise, speech_paise, text_paise, weigh_paise
-from naanum.config import CAPTIONED, LANGUAGES, MAX_TYPED_CHARS
+from naanum.config import CAPTIONED, LANGUAGES, MAX_TYPED_CHARS, VOICES
 from naanum.kindness import MASK, classify_twice
 from naanum.matching import match_clip, match_story
 from naanum.questions import PER_NETWORK, QuestionStore, TooMany
@@ -50,18 +51,20 @@ Reads = Annotated[str, Depends(_known)]  # the language the listener reads
 
 @router.post("/hear")
 async def hear(request: Request, audio: UploadFile, language: Annotated[str, Form()] = ""):
-    """`language` is the one chosen on the page. Saaras is told only when it couldn't work it out by itself."""
+    """`language` is the one chosen on the page. Saaras is told only when it couldn't work it out by itself.
+
+    A question may be tidied, and the person sees it before anyone else does. A story or a live turn never is.
+    """
     wav, length = await read_recording(audio)
     _spend(request, speech_paise(length))
-    try:
-        heard = await request.app.state.client.transcribe(wav, expected=language)
-    except SarvamError:
-        raise ApiError("unavailable") from None
-    if not heard.text:
+    said, tidy, spoken = await _written_down(request, wav, language)
+    if not said:
         raise ApiError("silent")
-    if heard.language not in LANGUAGES:
+    if spoken not in LANGUAGES:
         raise ApiError("language")
-    return {"text": heard.text, "language": heard.language}
+    if tidy == said or spoken not in VOICES or not await _may_tidy(request, said, tidy, spoken):
+        return {"text": said, "language": spoken}
+    return {"text": tidy, "language": spoken} | ({"said": said} if _bare(said) != _bare(tidy) else {})
 
 
 @router.post("/share")
@@ -199,6 +202,42 @@ async def reached(request: Request, story_id: int):
 async def feeling(request: Request, body: FeelingAnswer):
     request.app.state.stories.record_feeling(body.answer)
     return Response(status_code=204)
+
+
+async def _written_down(request: Request, wav: bytes, language: str) -> tuple[str, str, str | None]:
+    """The exact words, the tidy ones, and their language. Dictate isn't tried in the languages it has no practice in here."""
+    client = request.app.state.client
+    try:
+        if language in VOICES or language not in LANGUAGES:
+            try:
+                heard = await client.dictate(wav)
+                return heard.said, heard.text or heard.said, heard.language
+            except SarvamError:
+                pass  # Saaras can still write it down
+        heard = await client.transcribe(wav, expected=language)
+        return heard.text, heard.text, heard.language
+    except SarvamError:
+        raise ApiError("unavailable") from None
+
+
+async def _may_tidy(request: Request, said: str, tidy: str, language: str) -> bool:
+    """Tidying can drop a sentence, and with it the only sign of danger: "I want to end my life. No sorry, I want to change my
+    life" came back as "I want to change my life". So the exact words are checked first. If they worry us, or can't be
+    checked, they stay as they were, and sharing them does what it always does."""
+    if _bare(said) == _bare(tidy):
+        return True
+    language = written_in(said, language)
+    try:
+        if await _worrying(request, said, language):
+            return False
+        return language in CAPTIONED or await _second_look(request, said, language) is not None
+    except (ApiError, SafetyUnavailable, SarvamError):
+        return False
+
+
+def _bare(text: str) -> str:
+    """Only letters, vowel signs and digits, so that full stops, spaces and capitals don't count as a change."""
+    return "".join(c for c in text.casefold() if unicodedata.category(c)[0] in "LMN")
 
 
 async def _checked_english(request: Request, message: Message) -> str | None:

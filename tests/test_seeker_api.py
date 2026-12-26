@@ -17,6 +17,64 @@ def test_hear_returns_words_and_language(api, fake):
     assert hear(api).json() == {"text": "நானும்", "language": "ta-IN"}
 
 
+def test_a_spoken_question_is_tidied_and_the_exact_words_stay_within_reach(api, fake):
+    fake.transcript, fake.tidied = "um, I, I moved here Tuesday, no, Wednesday", "I moved here on Wednesday."
+    assert hear(api).json() == {"text": "I moved here on Wednesday.", "language": "en-IN", "said": "um, I, I moved here Tuesday, no, Wednesday"}
+
+
+def test_tidying_can_never_hide_danger(api, fake, story):
+    """The real Dictate shortened exactly this to "I want to change my life"."""
+    fake.transcript, fake.tidied = "I want to end my life. No sorry, I mean, um, I want to change my life.", "I want to change my life."
+    fake.yes = 0.9
+    heard = hear(api).json()
+    assert heard == {"text": fake.transcript, "language": "en-IN"}  # untouched, so sharing it shows the help screen
+    assert api.post("/api/share", json=heard).json() == {"result": "help"}
+
+
+@pytest.mark.parametrize("broken", ["yes_probability", "daily"])
+def test_when_the_exact_words_cannot_be_checked_they_are_not_tidied(settings, fake, conn, broken):
+    fake.transcript, fake.tidied = "I, um, feel low", "I feel low."
+    if broken == "yes_probability":
+        fake.fail_on = {broken}
+    limits = Settings(data_dir=settings.data_dir, safety_limit_paise=0 if broken == "daily" else 1000)
+    with TestClient(create_app(limits, fake, conn), base_url="https://testserver") as api:
+        assert hear(api).json() == {"text": "I, um, feel low", "language": "en-IN"}
+
+
+def test_new_full_stops_and_capitals_need_no_check(api, fake):
+    fake.transcript, fake.tidied = "i moved here", "I moved here."
+    assert hear(api).json() == {"text": "I moved here.", "language": "en-IN"} and fake.called() == ["dictate"]
+
+
+def test_a_changed_vowel_sign_is_a_changed_word(api, fake):
+    fake.transcript, fake.tidied, fake.language = "நான் வாழ", "நான் வாழை", "ta-IN"
+    assert hear(api).json()["said"] == "நான் வாழ" and "yes_probability" in fake.called()
+
+
+def test_outside_the_first_languages_the_english_is_checked_before_tidying_too(api, fake):
+    fake.transcript, fake.tidied, fake.language = "నేను నేను ఇక్కడ కొత్త", "నేను ఇక్కడ కొత్త", "te-IN"
+
+    async def judge(text, question):
+        return 0.9 if text.startswith("[en-IN]") else 0.0
+
+    fake.yes_probability = judge
+    assert hear(api).json() == {"text": fake.transcript, "language": "te-IN"}
+
+
+def test_when_dictate_is_away_saaras_still_writes_it_down(api, fake):
+    fake.transcript, fake.fail_on = "I moved here", {"dictate"}
+    assert hear(api).json() == {"text": "I moved here", "language": "en-IN"} and fake.called() == ["dictate", "transcribe"]
+
+
+def test_dictate_is_left_out_where_it_has_not_been_tried(api, fake):
+    """Saaras has to be told these languages, and the tidying might turn them into a bigger neighbour."""
+    fake.transcript, fake.language = "हांव हांगा नवो", "kok-IN"
+    heard = api.post("/api/hear", files={"audio": ("a.wav", wav(), "audio/wav")}, data={"language": "kok-IN"})
+    assert heard.json()["text"] == fake.transcript and fake.called() == ["transcribe"]
+    fake.tidied = "मी इथे नवीन"  # spoken without choosing it on the page first
+    assert hear(api).json() == {"text": fake.transcript, "language": "kok-IN"}
+
+
 @pytest.mark.parametrize("audio", [wav(0.3), b"broken", b""])
 def test_silent_or_unreadable_recording(api, fake, audio):
     assert hear(api, audio).json()["code"] == "silent" and fake.calls == []

@@ -208,6 +208,16 @@ export const STRINGS = {
     'hi-IN': 'फिर से बोलें',
     'en-IN': 'Say it again',
   },
+  tidied: {
+    'ta-IN': 'தடுமாறினதை மட்டும் எடுத்துட்டோம்.',
+    'hi-IN': 'बस अटके हुए शब्द हटाए हैं।',
+    'en-IN': 'We only took out the stumbles.',
+  },
+  exact_words: {
+    'ta-IN': 'நான் சொன்னபடியே இருக்கட்டும்',
+    'hi-IN': 'जैसा बोला, वैसा ही रखें',
+    'en-IN': 'Keep my exact words',
+  },
   edit: {
     'ta-IN': 'மாத்தணும்',
     'hi-IN': 'बदलें',

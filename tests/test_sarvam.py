@@ -5,7 +5,7 @@ from email.parser import BytesParser
 import httpx
 import pytest
 
-from naanum.sarvam import Sarvam, SarvamError, Word
+from naanum.sarvam import Dictated, Sarvam, SarvamError, Word
 
 
 def client_for(replies, sent):
@@ -167,3 +167,35 @@ async def test_json_answers_are_steady_and_can_be_kept_short():
     await client_for([(200, reply)], sent).complete_json("s", "u", "n", {}, max_tokens=300)
     body = json.loads(sent[0].content)
     assert body["temperature"] == 0 and body["max_tokens"] == 300
+
+
+async def test_another_model_from_token_factory_can_answer_and_is_asked_to_think_briefly():
+    sent = []
+    reply = {"choices": [{"message": {"content": "{}"}}]}
+    await client_for([(200, reply)], sent).complete_json("s", "u", "n", {}, model="glm5.3-flash")
+    body = json.loads(sent[0].content)
+    assert (body["model"], body["reasoning_effort"]) == ("glm5.3-flash", "low")
+
+
+async def test_105b_is_the_usual_model():
+    sent = []
+    await client_for([(200, {"choices": [{"message": {"content": "{}"}}]})], sent).complete_json("s", "u", "n", {})
+    body = json.loads(sent[0].content)
+    assert body["model"] == "sarvam-105b" and "reasoning_effort" not in body
+
+
+async def test_dictate_gives_the_exact_words_and_the_tidy_ones():
+    sent, reply = [], {"transcript": "um, I moved. I moved here.", "text": "I moved here.", "language_code": "en-IN", "degraded": None}
+    assert await client_for([(200, reply)], sent).dictate(b"RIFF") == Dictated("um, I moved. I moved here.", "I moved here.", "en-IN")
+    assert sent[0].url.path == "/v2/dictate" and b'name="file"' in sent[0].content
+
+
+async def test_dictate_spells_odia_another_way():
+    reply = {"transcript": "ମୁଁ", "text": "ମୁଁ", "language_code": "or-IN", "degraded": None}
+    assert (await client_for([(200, reply)], []).dictate(b"RIFF")).language == "od-IN"
+
+
+@pytest.mark.parametrize("reply", [{}, {"transcript": "a", "text": None, "language_code": "en-IN"}, {"transcript": None, "text": "a", "language_code": None}])
+async def test_a_strange_dictate_answer_is_an_error(reply):
+    with pytest.raises(SarvamError):
+        await client_for([(200, reply)], []).dictate(b"RIFF")

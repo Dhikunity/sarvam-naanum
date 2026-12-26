@@ -18,7 +18,9 @@ Choice = Literal["keep", "beep", "kinder"]
 
 MASK = "▇▇▇"
 HIDDEN_HARM = 0.1  # on the practice set, loving teasing scored 0.03 here and real threats 0.26 or more
-WEIGH_TOKENS = 300
+SECOND_JUDGE = "glm5.3-flash"  # right on 57 of the 57 practice sentences, where 105B was right on 39
+SECOND_JUDGE_SECONDS = 4  # it usually takes less than one
+WEIGH_TOKENS = 400
 PADDING = 0.08  # seconds either side of a word, because its edges are never exact
 
 # Worded with the practice set, checks/filter_practice_set.json. checks/filter_set.json is only for the final check.
@@ -82,25 +84,30 @@ class Verdict:
 
 
 async def classify(client: Sarvam, text: str) -> Kind:
-    """Prism answers at once. When it is a close call, such as a rude name said with love, 105B weighs the whole sentence."""
-    scores = await client.choose(text, QUESTION, KINDS)
-    kind = max(KINDS, key=lambda option: scores[option])
-    if scores[kind] >= KINDNESS_CONFIDENCE:
-        return kind
-    second = await _second_opinion(client, text)
-    # It may be stricter. It may only say "fine" when Prism saw no real sign of a threat or a private detail.
-    if second == "fine" and max(scores["hate"], scores["details"]) > HIDDEN_HARM:
+    """Two judges read every message at the same time. Prism is quick and says how sure it is. GLM, an open model in Sarvam's
+    Token Factory, understands better whether a rude name was said with love."""
+    scores, second = await asyncio.gather(client.choose(text, QUESTION, KINDS), _second_judge(client, text))
+    first = max(KINDS, key=lambda option: scores[option])
+    sure = scores[first] >= KINDNESS_CONFIDENCE
+    if second == "hate" or (sure and first in ("hate", "details")):  # neither can be talked away by the other judge
+        return "hate" if second == "hate" else first
+    if second is None:
+        return first if sure else "unsure"
+    if second == "fine" and not (sure and first == "fine") and max(scores["hate"], scores["details"]) > HIDDEN_HARM:
         return "unsure"
     return second
 
 
-async def _second_opinion(client: Sarvam, text: str) -> Kind:
+async def _second_judge(client: Sarvam, text: str) -> Kind | None:
+    """None when it gives no usable answer in time. Someone may be waiting to talk, and the first judge can go on alone."""
+    words = json.dumps({"words": text}, ensure_ascii=False)
     try:
-        words = json.dumps({"words": text}, ensure_ascii=False)
-        kind = (await client.complete_json(_WEIGH_TASK, words, "judgement", _WEIGH_SHAPE, max_tokens=WEIGH_TOKENS)).get("kind")
-    except SarvamError:
-        return "unsure"
-    return kind if isinstance(kind, str) and kind in KINDS else "unsure"
+        async with asyncio.timeout(SECOND_JUDGE_SECONDS):
+            answer = await client.complete_json(_WEIGH_TASK, words, "judgement", _WEIGH_SHAPE, max_tokens=WEIGH_TOKENS, model=SECOND_JUDGE)
+    except (SarvamError, TimeoutError):
+        return None
+    kind = answer.get("kind")
+    return kind if isinstance(kind, str) and kind in (*KINDS, "unsure") else None
 
 
 async def classify_twice(client: Sarvam, text: str, english: str | None) -> Kind:

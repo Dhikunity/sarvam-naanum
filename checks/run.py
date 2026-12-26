@@ -6,9 +6,11 @@ Run: uv run --env-file .env python -m checks.run safety
      uv run --env-file .env python -m checks.run filter
      uv run --env-file .env python -m checks.run filter_practice
      uv run --env-file .env python -m checks.run filter_fresh
+     uv run --env-file .env python -m checks.run filter_second    forty sentences in eight languages
 
-Improve the Kind Filter's wording with filter_practice only. filter_fresh was written before it was ever run, so its
-first result is the honest one. Write a new fresh set after changing the wording because of it.
+Improve the Kind Filter's wording with filter_practice only. The other sets were written before they were ever run, so
+their first results are the honest ones: filter_fresh 29 of 30 with Prism and 105B, and filter_second 37 of 40 with those
+two, then 40 of 40 with Prism and GLM. Write a new set after changing the wording or the judges because of them.
 Do not change the sentences to make a check pass. Change the question or the threshold.
 """
 
@@ -119,7 +121,7 @@ async def main(which: str) -> int:
     if which == "languages":
         paise = paise * 2 + text_paise(chars)
     if which.startswith("filter"):
-        paise += sum(weigh_paise(len(item["text"])) for item in items)  # at most, if every one is a close call
+        paise += sum(weigh_paise(len(item["text"])) for item in items)  # at most
     print(f"This uses about ₹{paise / 100 + 0.01:.2f} of Sarvam credit.")
     client = Sarvam(settings.sarvam_api_key, retry_waits=(1, 2, 4, 8, 8))  # nobody is waiting, so a busy moment isn't a failure
     try:
@@ -130,6 +132,7 @@ async def main(which: str) -> int:
             "filter": lambda: check_filter(client, items),
             "filter_practice": lambda: check_filter(client, items),
             "filter_fresh": lambda: check_filter(client, items),
+            "filter_second": lambda: check_filter(client, items),
         }[which]()
     finally:
         await client.close()
@@ -139,6 +142,6 @@ async def main(which: str) -> int:
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] not in (["safety"], ["languages"], ["matching"], ["filter"], ["filter_practice"], ["filter_fresh"]):
+    if sys.argv[1:] not in (["safety"], ["languages"], ["matching"], ["filter"], ["filter_practice"], ["filter_fresh"], ["filter_second"]):
         sys.exit(__doc__)
     sys.exit(asyncio.run(main(sys.argv[1])))

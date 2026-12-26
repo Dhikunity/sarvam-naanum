@@ -44,7 +44,7 @@ def rough(fake):
 
 async def test_danger_is_checked_before_kindness(rough):
     prepared = await prepare_clip(rough, wav(), "hi-IN", Settings())
-    assert rough.called() == ["transcribe", "yes_probability", "choose", "complete_json", "choose", "choose"]
+    assert rough.called() == ["transcribe", "yes_probability", "choose", "second_judge", "complete_json", "choose", "second_judge", "choose", "second_judge"]
     assert (prepared.verdict.kind, prepared.danger, prepared.choices) == ("insult", False, ("beep", "kinder"))
 
 

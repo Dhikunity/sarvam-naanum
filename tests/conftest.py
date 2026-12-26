@@ -3,7 +3,7 @@ from fastapi.testclient import TestClient
 
 from naanum.config import Settings
 from naanum.db import connect
-from naanum.sarvam import SarvamError, Transcript
+from naanum.sarvam import Dictated, SarvamError, Transcript
 from naanum.stories import StoryStore
 from naanum.web.app import create_app
 from tests.helpers import add
@@ -19,8 +19,10 @@ class FakeSarvam:
         self.scores = {}  # or a function of the text
         self.transcript = "I failed my exam"
         self.language = "en-IN"
+        self.tidied = None  # what Dictate makes of the transcript, or None when it changes nothing
         self.words = ()
         self.json: dict = {}
+        self.second: dict = {}  # the second judge's answer
 
     def called(self) -> list[str]:
         return [name for name, _ in self.calls]
@@ -34,6 +36,10 @@ class FakeSarvam:
         self._record("transcribe", wav, words)
         self.expected = expected
         return Transcript(self.transcript, self.language, self.words)
+
+    async def dictate(self, wav):
+        self._record("dictate", wav)
+        return Dictated(self.transcript, self.tidied or self.transcript, self.language)
 
     async def translate(self, text, source, target):
         self._record("translate", text, source, target)
@@ -51,7 +57,10 @@ class FakeSarvam:
         self._record("yes_probability", state, instructions)
         return self.yes
 
-    async def complete_json(self, system, user, name, schema, *, max_tokens=2048):
+    async def complete_json(self, system, user, name, schema, *, max_tokens=2048, model="sarvam-105b"):
+        if model != "sarvam-105b":
+            self._record("second_judge", system, user)
+            return self.second
         self._record("complete_json", system, user, name, schema)
         return self.json
 
