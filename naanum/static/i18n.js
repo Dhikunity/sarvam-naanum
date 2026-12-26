@@ -1823,26 +1823,6 @@ export const STRINGS = {
     'hi-IN': 'मैं भी',
     'en-IN': 'Naanum',
   },
-  ask_word: {
-    'ta-IN': 'கேள்வி',
-    'hi-IN': 'पूछिए',
-    'en-IN': 'Ask',
-  },
-  side_title: {
-    'ta-IN': 'ஒவ்வொரு இந்திய மொழியிலயும் குட்டி பாட்காஸ்ட்',
-    'hi-IN': 'हर भारतीय भाषा में छोटे-छोटे पॉडकास्ट',
-    'en-IN': 'Tiny podcasts, in every Indian language',
-  },
-  side_say: {
-    'ta-IN': 'மனசுல இருக்கறத சொல்லுங்க',
-    'hi-IN': 'मन की बात कहिए',
-    'en-IN': 'Express yourself',
-  },
-  side_say_more: {
-    'ta-IN': 'உங்க மொழியில, உங்க குரல்ல, 28 செகண்ட் வரைக்கும்.',
-    'hi-IN': 'अपनी भाषा में, अपनी आवाज़ में, 28 सेकंड तक।',
-    'en-IN': 'In your language and your own voice, for up to 28 seconds.',
-  },
   side_kind: {
     'ta-IN': 'அன்பான ஃபில்டர்',
     'hi-IN': 'नरम फ़िल्टर',
@@ -1978,10 +1958,120 @@ export const STRINGS = {
     'hi-IN': 'यह यहीं रुक गया',
     'en-IN': 'It stopped here',
   },
+  motto_say: {
+    'ta-IN': 'மனசுல இருக்கறத சொல்லுங்க.',
+    'hi-IN': 'मन की बात कहिए।',
+    'en-IN': 'Say what you feel.',
+  },
+  motto_find: {
+    'ta-IN': 'நானும்னு சொல்றவங்கள கண்டுபிடிங்க.',
+    'hi-IN': '“मैं भी” कहने वालों से मिलिए।',
+    'en-IN': 'Find who feels it too.',
+  },
+  find_about: {
+    'ta-IN': 'உங்க நிலைமைய சொல்லுங்க. அதே வழியில வந்தவங்கள உங்க மொழியில கேளுங்க.',
+    'hi-IN': 'अपना हाल बताइए। जो लोग इससे गुज़रे हैं, उन्हें अपनी भाषा में समझिए।',
+    'en-IN': 'Say what you’re going through. Hear people who have lived it, in a language you understand.',
+  },
+  share_about: {
+    'ta-IN': 'உங்க மொழியில 28 செகண்ட் பேசுங்க. எல்லாரும் அவங்க மொழியில புரிஞ்சுக்குவாங்க, பதிலும் சொல்லலாம்.',
+    'hi-IN': 'अपनी भाषा में 28 सेकंड बोलिए। सब अपनी भाषा में समझेंगे और जवाब भी दे सकेंगे।',
+    'en-IN': 'Speak for up to 28 seconds in your language. Everyone understands it in theirs, and can respond.',
+  },
+  just_listen: {
+    'ta-IN': 'சும்மா கேக்குறேன்',
+    'hi-IN': 'बस सुनना है',
+    'en-IN': 'Just listen',
+  },
+  found_one: {
+    'ta-IN': 'இதே வழியில வந்த ஒருத்தர் இருக்காங்க',
+    'hi-IN': 'एक इंसान इस राह से गुज़रा है',
+    'en-IN': 'Someone has been there too',
+  },
+  found_many: {
+    'ta-IN': 'இதே வழியில வந்தவங்க {count} பேர் இருக்காங்க',
+    'hi-IN': '{count} लोग इस राह से गुज़रे हैं',
+    'en-IN': '{count} people have been there too',
+  },
+  respond: {
+    'ta-IN': 'பதில்',
+    'hi-IN': 'जवाब',
+    'en-IN': 'Respond',
+  },
+  responses: {
+    'ta-IN': 'பதில்கள்',
+    'hi-IN': 'जवाब',
+    'en-IN': 'Responses',
+  },
+  respond_first: {
+    'ta-IN': '{name} கிட்ட முதல் பதில நீங்க சொல்லுங்க',
+    'hi-IN': '{name} को पहला जवाब आप दीजिए',
+    'en-IN': 'Be the first to respond to {name}',
+  },
+  respond_voice: {
+    'ta-IN': 'உங்க குரல்ல பதில் சொல்லுங்க',
+    'hi-IN': 'अपनी आवाज़ में जवाब दीजिए',
+    'en-IN': 'Respond with your voice',
+  },
+  respond_note: {
+    'ta-IN': 'இந்த குரல திறக்குற எல்லாரும் உங்க பதில கேக்கலாம். அதுக்கு முன்னாடி நாங்க ஒரு தடவ கேப்போம்.',
+    'hi-IN': 'यह आवाज़ खोलने वाला हर इंसान आपका जवाब सुन सकेगा। उससे पहले हम उसे एक बार सुनेंगे।',
+    'en-IN': 'Everyone who opens this voice can hear your response. We listen to it once before that.',
+  },
+  response_to: {
+    'ta-IN': '{name} க்கு பதில்',
+    'hi-IN': '{name} को जवाब',
+    'en-IN': 'Response to {name}',
+  },
+  respond_title: {
+    'ta-IN': '{name} க்கு உங்க பதில்',
+    'hi-IN': '{name} को आपका जवाब',
+    'en-IN': 'Your response to {name}',
+  },
+  respond_gone: {
+    'ta-IN': 'உங்க பதில்',
+    'hi-IN': 'आपका जवाब',
+    'en-IN': 'Your response',
+  },
+  respond_posted_note: {
+    'ta-IN': 'நாங்க ஒரு தடவ கேட்ட பிறகு, அந்த குரல திறக்குற எல்லாரும் இத கேக்கலாம்.',
+    'hi-IN': 'हम इसे एक बार सुनेंगे। फिर वह आवाज़ खोलने वाला हर इंसान इसे सुन सकेगा।',
+    'en-IN': 'We’ll listen to it once. Then everyone who opens that voice can hear it.',
+  },
+  responded_by: {
+    'ta-IN': '{count} பேர் பதில் சொன்னாங்க',
+    'hi-IN': 'जवाब देने वाले: {count}',
+    'en-IN': '{count} responded',
+  },
+  hear_responses: {
+    'ta-IN': 'பதில்கள கேளுங்க ({count})',
+    'hi-IN': 'जवाब सुनिए ({count})',
+    'en-IN': 'Hear the responses ({count})',
+  },
+  side_find: {
+    'ta-IN': 'உங்கள மாதிரி ஒருத்தர கண்டுபிடிங்க',
+    'hi-IN': 'अपने जैसे लोग खोजिए',
+    'en-IN': 'Find people like you',
+  },
+  side_find_more: {
+    'ta-IN': 'உங்க நிலைமைய பேசுங்க. அதே அனுபவம் உள்ளவங்கள Naanum தேடி, அவங்க குரல காட்டும்.',
+    'hi-IN': 'अपना हाल बोलकर बताइए। Naanum ऐसे अनुभव वाले लोगों की आवाज़ें खोजकर दिखाता है।',
+    'en-IN': 'Say what you’re going through. Naanum shows you the voices of people who have lived it.',
+  },
+  side_share: {
+    'ta-IN': 'மனசுல இருக்கறத பகிருங்க',
+    'hi-IN': 'अपनी बात साझा कीजिए',
+    'en-IN': 'Share what you feel',
+  },
+  side_share_more: {
+    'ta-IN': '28 செகண்ட் வரைக்கும் பேசுங்க. யார் வேணா கேட்டு, அவங்க குரல்ல பதில் சொல்லலாம்.',
+    'hi-IN': '28 सेकंड तक बोलिए। कोई भी सुन सकता है और अपनी आवाज़ में जवाब दे सकता है।',
+    'en-IN': 'Speak for up to 28 seconds. Anyone can listen, and respond with their own voice.',
+  },
   open_voice: {
-    'ta-IN': '{name} கிட்ட கேளுங்க',
-    'hi-IN': '{name} से कुछ पूछिए',
-    'en-IN': 'Ask {name} something',
+    'ta-IN': '{name} க்கு பதில் சொல்லுங்க',
+    'hi-IN': '{name} को जवाब दीजिए',
+    'en-IN': 'Respond to {name}',
   },
   send_topic: {
     'ta-IN': 'நண்பர்களுக்கு அனுப்புங்க',
@@ -1999,9 +2089,9 @@ export const STRINGS = {
     'en-IN': 'Find',
   },
   tab_record: {
-    'ta-IN': 'பேசுங்க',
-    'hi-IN': 'बोलिए',
-    'en-IN': 'Record',
+    'ta-IN': 'பகிருங்க',
+    'hi-IN': 'साझा करें',
+    'en-IN': 'Share',
   },
   tab_timeline: {
     'ta-IN': 'டைம்லைன்',

@@ -13,7 +13,7 @@ from naanum import letters, voices
 from naanum.budget import judge_paise, letter_paise, speech_paise, text_paise, weigh_paise
 from naanum.config import CAPTIONED, LANGUAGES, MAX_TYPED_CHARS, VOICES
 from naanum.kindness import MASK, classify_twice
-from naanum.matching import match_clip, match_story
+from naanum.matching import ROUNDS, match_clip, match_story
 from naanum.questions import PER_NETWORK, QuestionStore, TooMany
 from naanum.safety import SafetyUnavailable, has_danger_phrase, is_danger
 from naanum.sarvam import SarvamError
@@ -27,7 +27,7 @@ router = APIRouter(prefix="/api")
 
 _PHOTOS = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG\r\n": "image/png"}  # a PDF could have twenty pages, and each one costs
 
-MATCHING_PAISE = 2  # a generous estimate for one choice among every story
+MATCHING_PAISE = 2 * ROUNDS  # a generous estimate for one choice among every story, each time we ask
 
 
 class Message(BaseModel):
@@ -112,8 +112,7 @@ async def share(request: Request, message: Message):
     except SarvamError:
         raise ApiError("unavailable") from None
     if match.best is not None:
-        return {"result": "story", "story": await _story_view(request, stories[match.best], message.language),
-                "others": list(match.others)}
+        return {"result": "found", "voices": [_post(request, stories[one], message.language) for one in (match.best, *match.others)]}
     if match.closest is not None:
         return {"result": "none", "closest": await _story_view(request, stories[match.closest], message.language)}
     return {"result": "none"}
@@ -206,11 +205,11 @@ async def open_reply(request: Request, question_id: int, lang: Reads):
 
 @router.get("/themes/{theme}")
 async def theme(request: Request, theme: Theme, lang: Reads):
-    """The example prompts on the first screen. They cost nothing, unless a story is new in this language. Real people come before samples, and then someone who speaks another language."""
+    """The example prompts on the first screen. They cost nothing. Real people come before samples, and then someone who speaks another language."""
     found = sorted((s for s in request.app.state.stories.published() if s.theme == theme), key=lambda s: (s.is_sample, s.language == lang))
     if not found:
         return {"result": "none"}
-    return {"result": "story", "story": await _story_view(request, found[0], lang), "others": [s.id for s in found[1:]]}
+    return {"result": "found", "voices": [_post(request, story, lang) for story in found[:voices.SHOWN]]}
 
 
 @router.get("/clips/{clip_id}")
@@ -411,7 +410,7 @@ def _network_room(request: Request, story_id: int) -> None:
 
 def _published(request: Request, story_id: int) -> Story:
     found = request.app.state.stories.get(story_id)
-    if found is None or found.status != "published":
+    if found is None or found.status != "published" or (found.replies_to and not request.app.state.stories.answered_voice(found)):
         raise ApiError("gone")
     return found
 
@@ -441,7 +440,8 @@ async def _story_view(request: Request, story: Story, language: str) -> dict:
     if first is None:
         raise ApiError("gone")
     clip = await _clip_view(request, story, first, language)
-    return _about(request, story, language) | {"takes_questions": QuestionStore.can_ask(story), "clip": clip}
+    return _about(request, story, language) | {"takes_questions": QuestionStore.can_ask(story), "clip": clip,
+                                               "responses": [_post(request, one, language) for one in request.app.state.stories.responses(story.id)]}
 
 
 async def _translated(request: Request, story: Story, clip: Clip, language: str) -> Clip:

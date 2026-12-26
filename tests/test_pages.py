@@ -35,8 +35,8 @@ def test_example_prompt_is_free_and_puts_real_people_first(api, fake, store):
     real = add(store)
     add(store, theme="job")
     body = api.get("/api/themes/exam?lang=ta-IN").json()
-    assert (body["result"], body["story"]["id"], body["others"]) == ("story", real.id, [sample.id])
-    assert body["story"]["clip"]["caption"]["text"] == "அந்த ஆள்" and fake.calls == []
+    assert (body["result"], [voice["id"] for voice in body["voices"]]) == ("found", [real.id, sample.id])
+    assert body["voices"][0]["clip"]["caption"]["text"] == "அந்த ஆள்" and fake.calls == []
 
 
 def test_example_prompt_without_a_story(api, story):
@@ -55,7 +55,7 @@ def test_captions_can_be_read_in_another_language(api, store, story):
 def test_every_new_example_finds_its_own_story_and_names_its_theme(api, store, theme):
     told = add(store, theme=theme)
     body = api.get(f"/api/themes/{theme}?lang=en-IN").json()
-    assert (body["story"]["id"], body["story"]["theme"]) == (told.id, theme)
+    assert (body["voices"][0]["id"], body["voices"][0]["theme"]) == (told.id, theme)
 
 
 def test_the_three_pages_and_the_server_know_the_same_themes():
@@ -72,11 +72,11 @@ def test_the_three_pages_and_the_server_know_the_same_themes():
 
 def test_an_example_brings_in_someone_who_speaks_another_language(api, store):
     tamil, hindi = (add(store, theme="abroad", language=language) for language in ("ta-IN", "hi-IN"))
-    chosen = lambda lang: api.get(f"/api/themes/abroad?lang={lang}").json()["story"]["id"]
+    chosen = lambda lang: api.get(f"/api/themes/abroad?lang={lang}").json()["voices"][0]["id"]
     assert (chosen("ta-IN"), chosen("hi-IN")) == (hindi.id, tamil.id)
 
 
 def test_a_real_person_still_comes_before_a_sample_in_another_language(api, store):
     add(store, theme="abroad", language="hi-IN", is_sample=True)
     real = add(store, theme="abroad", language="ta-IN", is_sample=False)
-    assert api.get("/api/themes/abroad?lang=ta-IN").json()["story"]["id"] == real.id
+    assert api.get("/api/themes/abroad?lang=ta-IN").json()["voices"][0]["id"] == real.id

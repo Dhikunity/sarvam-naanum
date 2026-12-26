@@ -106,11 +106,12 @@ def test_seeker_audio_is_not_kept(api, settings):
     assert sorted(settings.data_dir.rglob("*")) == before
 
 
-def test_share_finds_a_story_in_the_seekers_language(api, fake, story):
-    fake.scores = {f"s{story.id}": 0.9, "none": 0.1}
+def test_share_finds_everyone_who_fits_best_first_in_the_seekers_language(api, fake, story, store):
+    second = add(store, nickname="Rekha")
+    fake.scores = {f"s{story.id}": 0.3, f"s{second.id}": 0.6, "none": 0.1}
     body = api.post("/api/share", json=SHARE).json()
-    assert body["result"] == "story" and body["story"]["nickname"] == "Kavin"
-    clip = body["story"]["clip"]
+    assert body["result"] == "found" and [voice["nickname"] for voice in body["voices"]] == ["Rekha", "Kavin"]
+    clip = body["voices"][0]["clip"]
     assert clip["caption"] == {"text": "That man", "softened": True, "automatic": True}
     assert clip["original"] == {"text": "उस ▇▇▇ ने", "language": "hi-IN"}
 
@@ -125,7 +126,7 @@ def test_private_fields_and_unsoftened_words_never_leave(api, fake, story):
 def test_no_match_offers_the_closest_as_different(api, fake, story):
     fake.scores = {f"s{story.id}": 0.2, "none": 0.8}
     body = api.post("/api/share", json=SHARE).json()
-    assert body["result"] == "none" and body["closest"]["id"] == story.id and "story" not in body
+    assert body["result"] == "none" and body["closest"]["id"] == story.id and "voices" not in body
 
 
 def test_danger_returns_help_and_never_matches(api, fake, story):
@@ -149,7 +150,7 @@ def test_safety_failure_matches_nothing(api, fake, story, path):
 
 def test_safe_once_covers_one_message_only(api, fake, story):
     fake.yes, fake.scores = 0.9, {f"s{story.id}": 0.9, "none": 0.1}
-    assert api.post("/api/share", json=SHARE | {"safe_once": True}).json()["result"] == "story"
+    assert api.post("/api/share", json=SHARE | {"safe_once": True}).json()["result"] == "found"
     assert api.post("/api/share", json=SHARE).json()["result"] == "help"
 
 
@@ -191,9 +192,9 @@ def test_story_audio_is_not_cached_so_removal_works(api, store, story):
 
 
 def test_browser_limit_leaves_stories_playable(settings, fake, conn, store, story):
-    tight = Settings(data_dir=settings.data_dir, browser_limit_paise=6)
+    tight = Settings(data_dir=settings.data_dir, browser_limit_paise=10)
     fake.language, fake.scores = "ta-IN", {f"s{story.id}": 0.9, "none": 0.1}
-    share = SHARE | {"language": "ta-IN"}  # 3.2 paise to translate, 2 to match
+    share = SHARE | {"language": "ta-IN"}  # 3.2 paise to translate, 4 to match
     with TestClient(create_app(tight, fake, conn), base_url="https://testserver") as api:
         assert api.post("/api/share", json=share).status_code == 200
         reply = api.post("/api/share", json=share)
@@ -233,7 +234,7 @@ def test_nothing_a_person_says_is_logged(api, fake, story, caplog):
 
 
 def test_new_cookies_do_not_give_more_money(settings, fake, conn, story):
-    tight = Settings(data_dir=settings.data_dir, browser_limit_paise=1000, network_limit_paise=6)
+    tight = Settings(data_dir=settings.data_dir, browser_limit_paise=1000, network_limit_paise=10)
     fake.language, fake.scores = "ta-IN", {f"s{story.id}": 0.9, "none": 0.1}
     share = SHARE | {"language": "ta-IN"}
     with TestClient(create_app(tight, fake, conn), base_url="https://testserver") as api:
@@ -267,7 +268,7 @@ def test_refusals_after_sharing_carry_the_help_link(settings, fake, conn, api):
 
 
 def test_made_up_addresses_do_not_give_more_money(settings, fake, conn, story):
-    tight = Settings(data_dir=settings.data_dir, network_limit_paise=6, proxy_hops=1)
+    tight = Settings(data_dir=settings.data_dir, network_limit_paise=10, proxy_hops=1)
     fake.scores = {f"s{story.id}": 0.9, "none": 0.1}
     with TestClient(create_app(tight, fake, conn), base_url="https://testserver") as api:
         codes = []

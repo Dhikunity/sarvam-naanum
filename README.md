@@ -2,16 +2,23 @@
 
 *Naanum* is Tamil for "me too".
 
-**Tiny podcasts from people's lives, in every Indian language Sarvam knows.**
+**Say what you feel. Find who feels it too. In every Indian language Sarvam knows.**
+
+Naanum does two things:
+
+- **Find.** Say what you're going through, out loud, in your own language. Naanum finds the voices of people who have lived it, and you read them in
+  your language while you hear them.
+- **Share.** Say what you feel in your own voice, in up to 28 seconds. Everyone understands it in their own language, and anyone can respond with
+  their own voice.
 
 Every day everyone gets the same question, such as "What did your first job teach you?". You answer in your own voice and your
 own language, in up to 28 seconds. Someone who doesn't speak your language opens it, hears your real voice and reads it in
-theirs. If they have lived it too, they say **Naanum**. They can save it, repost it, answer the question themselves, ask you
+theirs. If they have lived it too, they say **Naanum**. They can save it, repost it, respond with their own voice, ask you
 something, or talk with you live while Sarvam translates.
 
-It works like any phone app, with four icons at the bottom: **Feed**, **Find**, **Record** and **Timeline**. On a computer it is shown inside a phone, with a card on each side: what Naanum does,
-and the way your voice goes, step by step, while it happens. One topic is always
-open: **Sarvam Hackathon**, where everyone taking part can say what it has been like for them.
+It works like any phone app, with four icons at the bottom: **Feed**, **Find**, **Share** and **Timeline**. On a computer it is
+shown inside a phone, with a card on each side: what Naanum does, and the way your voice goes, step by step, while it happens.
+One topic is always open: **Sarvam Hackathon**, where everyone taking part can say what it has been like for them.
 
 > Everyone shares their success. Naanum shares how they got there.
 
@@ -65,7 +72,7 @@ and English only.
 
 ## How a voice travels
 
-1. **Record.** Pick a topic, or answer today's question, and speak. You can also type, and a computer voice reads it. The recording
+1. **Share.** Pick a topic, or answer today's question, and speak. You can also type, and a computer voice reads it. The recording
    stays on your phone until you have given a nickname, said you are 18 or older, and agreed.
 2. **Read it, then post.** Sarvam writes down what you said and checks it. You read and hear it before you post it, and the
    administrator listens once before it goes out. If you choose to keep it in the timeline on your phone, you can see there how it is doing.
@@ -76,7 +83,8 @@ and English only.
    You see how many people listened, and in how many languages.
 4. **It spreads.** People save it to their own timeline, repost it, or send it as a link on WhatsApp. Nobody needs an account.
    A shared timeline shows only reposts, and doesn't say whose it is.
-5. **You find others.** After sharing, you hear people who answered the same question or spoke on the same topic.
+5. **People respond.** Anyone can record a response under a voice. It is checked and approved like every other voice.
+6. **You find others.** After sharing, you hear people who answered the same question or spoke on the same topic.
 
 On a computer, the card beside the phone shows each of these steps as the server really takes it: which Sarvam model is at work, how long it
 took, and where it waits for your yes. Until you speak it plays an example, marked as one, with what the Kind Filter and Mayura really
@@ -98,10 +106,13 @@ National Legal Services Authority. Stories about life abroad point to the neares
 ## What you can do
 
 - **Record and post** a short voice on a topic, and send the topic to friends.
-- **Swipe through tiny podcasts.** Each voice fills the screen, and its words light up in your language while you listen. Say Naanum, save them, repost them, and send them on.
+- **Find people who have been there.** Speak or type what you're facing, and see up to five people who have lived it, the closest first. If nobody has,
+  Naanum says so.
+- **Respond with your own voice.** Under every voice anyone can leave theirs, in their own language. A response goes through the same checks, and the
+  same two approvals, as every other voice.
+- **Swipe through the feed.** Each voice fills the screen, and its words light up in your language while you listen. Say Naanum, save them, repost them, and send them on.
 - **Talk live**, one turn at a time, in two different languages. Each turn is checked and translated as soon as you finish
   speaking. You can also type and read.
-- **Speak or type** what you're facing, and hear the closest story. If nothing fits, Naanum says so.
 - **Ask a follow-up question.** Only that person's own recordings answer it. If they haven't answered it yet, you can
   send them the question and come back for their reply.
 - **Show a letter you don't understand.** Naanum says in one plain sentence what it's about and lists dates and amounts it can find word for word.
@@ -160,8 +171,8 @@ uv run python -m checks.practice
 uv run --env-file .env uvicorn --factory naanum.web.app:production --no-proxy-headers
 ```
 
-Open http://localhost:8000/admin and press "Load the samples" to add 17 written sample stories, read by a computer voice.
-Three of them answer the Sarvam Hackathon topic, so that nobody arrives at an empty page. They are made up, and labelled as samples.
+Open http://localhost:8000/admin and press "Load the samples" to add 19 written samples, read by a computer voice.
+Three of them answer the Sarvam Hackathon topic, and two respond to those, so that nobody arrives at an empty page. They are made up, and labelled as samples.
 
 **Online.** The `Dockerfile` builds the whole app. Run exactly one instance, because live talks are kept in its memory.
 Attach a disk at `/data`, and set `PROXY_HOPS` to the number of proxies in front of the app, usually 1. Daily spending
@@ -189,7 +200,7 @@ Results on the real service. The first three are from 25 December 2026, and the 
 |---|---|---|---|
 | `safety` | 30, of which 10 are worrying | All 10 caught, at most 3 false alarms | **Passed.** 10 of 10 caught, 1 false alarm |
 | `languages` | 120 in the other 20 languages, of which 60 are worrying | All 60 caught, at most 3 false alarms | **Passed.** 60 of 60 caught, no false alarms |
-| `matching` | 32 | The right story, or an honest "none", at least 85% of the time | **Passed.** 31 of 32 |
+| `matching` | 32 | The right story, or an honest "none", at least 85% of the time | **Passed.** 30 of 32 come first in the list |
 | `filter_second` | 40 in eight languages, written before they were ever run | At least 34 right, and no loving teasing or harsh words about oneself flagged | **Not passed.** 38 of 40, but the app was unsure about 1 loving tease |
 | `filter_fresh` | 30 | At least 25 right, and the same | **Passed.** 30 of 30 |
 | `filter` | 30 | The same | **Passed.** 29 of 30, no tease flagged |
@@ -200,8 +211,9 @@ native speaker has checked them. Outside Tamil, Hindi and English the danger che
 English translation, and either one can stop a message. The original words never missed, but the English lost the danger
 several times: "pills" became "bullets" or "sweets".
 
-The `matching` miss is "I moved to a new city and I have no friends here". We wanted "none", and it found the story of someone who
-moved abroad and knew nobody.
+`matching` looks only at the first person Find shows. One miss is "I moved to a new city and I have no friends here". We wanted
+"none", and it found the story of someone who moved abroad and knew nobody. The other is a Tamil speaker who lost a job and hasn't told
+the family. We wanted the story about losing a job, and first came one about hiding exam results. An earlier run that day got it right, 31 of 32.
 
 `filter_second` is the fairest test, because we wrote it before adding the second judge. These are
 small sets that we wrote ourselves, and results move a little between runs: an earlier run that day gave 39. In both unsure cases a

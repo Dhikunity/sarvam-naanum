@@ -288,6 +288,17 @@ def _step(request: Request, story_id: int, move) -> dict:
     return {"status": _story(request, story_id).status}
 
 
+def _asked(store: StoryStore, story: Story) -> str | None:
+    """The one thing this voice answers: a shared question, or what someone else said."""
+    if story.replies_to is None:
+        return QUESTIONS[story.answers].text_en if story.answers else None
+    first = store.answered_voice(story)
+    if first is None:
+        return "A response to a voice that is no longer there"
+    said = next((clip.captions["en-IN"].text for clip in store.clips(first.id) if "en-IN" in clip.captions), "")
+    return f"A response to {first.nickname}, who said: {said}"
+
+
 def _view(store: StoryStore, story: Story, answered: dict[int, Question]) -> dict:
     # The storyteller's private link is left out on purpose.
     shown = ("id", "nickname", "language", "theme", "title_en", "summary_en", "status", "is_sample",
@@ -296,7 +307,7 @@ def _view(store: StoryStore, story: Story, answered: dict[int, Question]) -> dic
     waiting = [held for held in store.all_waiting(story.id) if held.question_id is None]  # replies have their own list
     return {name: getattr(story, name) for name in shown} | {
         "words_fixed": not _may_correct_words(story),
-        "asked": QUESTIONS[story.answers].text_en if story.answers else None, "reach": store.reach(story.id),
+        "asked": _asked(store, story), "reach": store.reach(story.id),
         "clips": [{
             "id": clip.id, "prompt": clip.prompt, "gist": clip.gist_en, "unsure": clip.unsure,
             "question": answered[clip.id].text if clip.id in answered else None, "computer_voice": clip.computer_voice, "audio": f"/admin/api/clips/{clip.id}/audio",

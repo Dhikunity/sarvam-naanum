@@ -44,6 +44,7 @@ class Agreement(BaseModel):
     language: Language
     theme: Theme | None = None  # a shared question already has one
     answers: Literal[*voices.QUESTIONS] | None = None
+    replies_to: int | None = None  # the voice it responds to
     adult: bool = False
     consent: bool = False
     video_ok: bool = False
@@ -52,9 +53,11 @@ class Agreement(BaseModel):
 
     @model_validator(mode="after")
     def _about_something(self):
+        if self.answers and self.replies_to:
+            raise ValueError("a voice either answers a question or responds to someone")
         if self.answers:
             self.theme = voices.QUESTIONS[self.answers].theme
-        elif self.theme is None:
+        elif self.theme is None and self.replies_to is None:
             raise ValueError("a story needs a topic")
         return self
 
@@ -82,13 +85,16 @@ async def begin(request: Request, agreed: Agreement, key: Key = ""):
         return {"token": key}  # pressed twice, or opened again on another phone
     if key and not store.is_invited(key):
         raise ApiError("gone")
+    first = store.get(agreed.replies_to) if agreed.replies_to else None
+    if agreed.replies_to and (first is None or first.status != "published" or first.replies_to):
+        raise ApiError("gone")
     if not key and not request.app.state.budget.allow_start(request.state.network, "story", datetime.now(timezone.utc)):
         raise ApiError("daily_limit")
     today = datetime.now(IST).date().isoformat()
     story = store.add_story(
-        nickname=agreed.nickname, language=agreed.language, theme=agreed.theme, title_en="", summary_en="",
+        nickname=agreed.nickname, language=agreed.language, theme=first.theme if first else agreed.theme, title_en="", summary_en="",
         video_ok=agreed.video_ok, consent_at=today,
-        source="invited" if key else "visitor", token=key or None, other_voice=agreed.other_voice, answers=agreed.answers,
+        source="invited" if key else "visitor", token=key or None, other_voice=agreed.other_voice, answers=agreed.answers, replies_to=agreed.replies_to,
         own_voice=today if agreed.own_voice and not agreed.other_voice else None)
     return {"token": story.token}
 
@@ -104,7 +110,7 @@ async def look(request: Request, key: Key = ""):
         "nickname": story.nickname, "language": story.language, "status": story.status, "revision": story.revision,
         "other_voice": story.other_voice, "own_voice": bool(story.own_voice),
         "answers": story.answers, "reach": store.reach(story.id), "heard_in": store.heard_in(story.id), "naanum": store.marks(story.id, "naanum"),
-        "reposted": store.marks(story.id, "reposted"),
+        "reposted": store.marks(story.id, "reposted"), "responded": len(store.responses(story.id)), "to": voices.to(store, story),
         # Only once they have shared their own, so that nobody else's words get into theirs.
         "alike": [] if story.status == "draft" else
                  [voices.row(store, other, story.language) for other in voices.about(store, story.answers, story.theme, but=story.id)],
@@ -130,8 +136,8 @@ async def look(request: Request, key: Key = ""):
 async def answer(request: Request, story: Mine, prompt: Annotated[int, Path(ge=1, le=6)],
                  audio: UploadFile | None = None, text: Annotated[str, Form()] = ""):
     answers.changeable(request, story.id)
-    if story.answers and prompt != 1:
-        raise ApiError("closed")  # a quick voice has one answer
+    if (story.answers or story.replies_to) and prompt != 1:
+        raise ApiError("closed")  # a quick voice and a response have one answer
     return await _answer(request, story, audio, text, prompt=prompt)
 
 

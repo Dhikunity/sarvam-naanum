@@ -8,9 +8,10 @@ import { watchCalls } from './page.js';
 const ROOM = matchMedia('(min-width: 52rem)'), CALM = matchMedia('(prefers-reduced-motion: reduce)');
 const ASK_EVERY = 250, BACK_TO_EXAMPLE = 60000;
 const FEATURES = {
-  say: '<rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.8"/>',
-  kind: '<path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z"/>',
+  find: '<circle cx="11" cy="11" r="7"/><path d="M16.2 16.2L20.5 20.5"/>', // the two things Naanum does come first, and are drawn larger
+  share: '<rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.8"/>',
   read: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>',
+  kind: '<path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z"/>',
   talk: '<path d="M4 5.5h16v11h-8.5L7 20.5v-4H4z"/><path d="M8.5 11h7"/>',
   yes: '<path d="M12 3.5l7 2.7v5.3c0 4.3-3 7.4-7 9-4-1.6-7-4.7-7-9V6.2z"/><path d="M9 12l2.2 2.2L15.2 10"/>',
 };
@@ -36,7 +37,9 @@ export function createBeside() {
     item.append(sign, words);
     list.append(item);
   }
-  card.append(make('h2', '', 'side_title'), list);
+  const motto = make('h2');
+  motto.append(make('span', '', 'motto_say'), ' ', make('span', '', 'motto_find'));
+  card.append(motto, list);
   const mark = make('p', 'mark'), hint = make('p', 'hint', 'flow_hint'), line = make('ol', 'way');
   way.append(mark, make('h2', '', 'flow_title'), line, hint);
   left.append(card);

@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS story (
     other_voice INTEGER NOT NULL DEFAULT 0,  -- a computer voice reads their words, and their recordings are never kept
     own_voice TEXT,  -- the day they agreed that a copy of their voice may read their translations; empty means no
     answers TEXT  -- the shared question this is a quick answer to; empty for a whole story
+    replies_to INTEGER  -- the voice this responds to. It stays when that voice is removed, so that the response is never mistaken for one
 );
 CREATE TABLE IF NOT EXISTS clip (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -136,7 +137,8 @@ def connect(data_dir: Path) -> sqlite3.Connection:
     # Removed words are overwritten in the file, not just hidden.
     conn.execute("PRAGMA secure_delete = ON")
     conn.executescript(SCHEMA)
-    for table, column in (("story", "own_voice"), ("story", "answers"), ("reach", "language")):  # added on 26 December
+    for table, column, kind in (("story", "own_voice", "TEXT"), ("story", "answers", "TEXT"), ("reach", "language", "TEXT"),
+                                ("story", "replies_to", "INTEGER")):  # added on 26 December
         if column not in {known["name"] for known in conn.execute(f"PRAGMA table_info({table})")}:
-            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} TEXT")
+            conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
     return conn

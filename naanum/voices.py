@@ -59,4 +59,12 @@ def row(store: StoryStore, story: Story, lang: str | None = None) -> dict:
     caption = next((clip.captions.get(lang) for clip in store.clips(story.id) if clip.prompt == 1), None)
     return {"id": story.id, "nickname": story.nickname, "language": story.language, "is_sample": story.is_sample,
             "heard": store.reach(story.id), "naanum": store.marks(story.id, "naanum"), "reposted": store.marks(story.id, "reposted"),
-            "words": caption.text if caption else None}
+            "responded": len(store.responses(story.id)), "to": to(store, story), "words": caption.text if caption else None}
+
+
+def to(store: StoryStore, story: Story) -> dict | None:
+    """Whom a response is for. Their name is gone once they have removed their voice."""
+    if story.replies_to is None:
+        return None
+    first = store.answered_voice(story)
+    return {"id": story.replies_to, "nickname": first and first.nickname}

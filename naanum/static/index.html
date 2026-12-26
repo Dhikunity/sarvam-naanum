@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Naanum</title>
-<meta name="description" content="Tiny podcasts in every Indian language. Say it in your own voice, and hear people who have been there too.">
+<meta name="description" content="Say what you feel. Find who feels it too. Speak in your own language, find people who have lived the same, and be heard across India.">
 <meta name="theme-color" content="#1a2360">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css">
@@ -26,6 +26,15 @@
 
 <main>
   <noscript><p class="note">Naanum needs JavaScript. If you need someone now, call <a href="tel:14416">14416</a>.</p></noscript>
+
+  <section data-screen="welcome" data-sky="night" hidden>
+    <h1 tabindex="-1" class="motto"><span data-t="motto_say"></span> <span data-t="motto_find"></span></h1>
+    <div class="two">
+      <button class="door find" id="welcome-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.2 16.2L20.5 20.5"/></svg><b data-t="tab_find"></b><span data-t="find_about"></span></button>
+      <a class="door share" href="/tell?q=hackathon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.8"/></svg><b data-t="tab_record"></b><span data-t="share_about"></span></a>
+    </div>
+    <button class="link" id="welcome-listen" data-t="just_listen"></button>
+  </section>
 
   <section data-screen="home" data-sky="feed" hidden>
     <div class="over">
@@ -90,6 +99,16 @@
     </div>
   </section>
 
+  <section data-screen="results" data-sky="leaf" hidden>
+    <h1 tabindex="-1" id="results-title"></h1>
+    <p id="results-said" hidden></p>
+    <ul class="posts" id="results"></ul>
+    <div class="actions">
+      <button class="plain" id="results-again" data-t="none_again"></button>
+      <a class="link" href="/tell" data-t="leave_story"></a>
+    </div>
+  </section>
+
   <section data-screen="letter" data-sky="morning" hidden>
     <div id="letter-ask">
       <h1 class="small" tabindex="-1" data-t="letter_title"></h1>
@@ -120,6 +139,7 @@
       <div><h1 class="small" tabindex="-1" id="story-title"></h1><p class="note" id="story-speaks"></p></div>
     </div>
     <p class="tag" id="story-sample" data-t="sample" hidden></p>
+    <button class="link" id="story-to" hidden></button>
     <p class="question" id="story-question" hidden></p>
 
     <div id="unanswered" hidden>
@@ -166,7 +186,13 @@
           <button class="chip" data-feeling="no" data-t="feeling_no"></button>
         </div>
       </div>
-      <a class="main" id="tell-too" href="/tell" hidden></a>
+      <a class="plain" id="tell-too" href="/tell" hidden></a>
+    </div>
+    <div class="responses" id="responding">
+      <h2 id="responses-title"></h2>
+      <a class="main" id="respond"></a>
+      <p class="note" data-t="respond_note"></p>
+      <ul class="posts" id="responses"></ul>
     </div>
 
     <p class="note" data-t="not_advice"></p>
@@ -317,7 +343,7 @@
       <button data-do="naanum"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg><b></b></button>
       <button data-do="reposted"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10V8a2 2 0 0 1 2-2h11M15 3l3 3-3 3M19 14v2a2 2 0 0 1-2 2H6M9 21l-3-3 3-3"/></svg><b></b></button>
       <button data-do="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10v15l-5-4-5 4z"/></svg><b></b></button>
-      <button data-do="ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11h-8.5L7 20.5v-4H4z"/></svg><b></b></button>
+      <button data-do="responded"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11h-8.5L7 20.5v-4H4z"/></svg><b></b></button>
       <button data-do="send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5L10 14M20.5 3.5l-6.5 17-4-6.5-6.5-4z"/></svg><b></b></button>
     </div>
   </li>

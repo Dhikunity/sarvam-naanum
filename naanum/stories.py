@@ -76,6 +76,7 @@ class Story:
     other_voice: bool = False  # a computer voice reads their words, everywhere
     own_voice: str | None = None  # the day they agreed to a copy of their voice reading their translations
     answers: str | None = None  # the shared question this is a quick answer to (see voices.py)
+    replies_to: int | None = None  # the voice this responds to
 
 
 _FLAGS = ("is_sample", "show_help", "flagged", "video_ok", "other_voice")
@@ -96,16 +97,16 @@ class StoryStore:
     def add_story(self, *, nickname: str, language: str, theme: str, title_en: str, summary_en: str,
                   is_sample: bool = False, video_ok: bool = False, consent_at: str | None = None,
                   source: Source = "admin", token: str | None = None, other_voice: bool = False, own_voice: str | None = None,
-                  answers: str | None = None) -> Story:
+                  answers: str | None = None, replies_to: int | None = None) -> Story:
         """Uses up the invitation if `token` is one, so the same private link keeps working."""
         token = token or secrets.token_urlsafe(32)
         described = 0 if source == "admin" and not is_sample else None  # the administrator wrote it
         with self._conn:
             added = self._conn.execute(
                 "INSERT INTO story (nickname, language, theme, title_en, summary_en, is_sample,"
-                " video_ok, consent_at, token, source, created, described, other_voice, own_voice, answers) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                " video_ok, consent_at, token, source, created, described, other_voice, own_voice, answers, replies_to) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (nickname, language, theme, title_en, summary_en, is_sample, video_ok,
-                 consent_at, token, source, datetime.now(timezone.utc).isoformat(), described, other_voice, own_voice, answers),
+                 consent_at, token, source, datetime.now(timezone.utc).isoformat(), described, other_voice, own_voice, answers, replies_to),
             )
             self._conn.execute("DELETE FROM invite WHERE token = ?", (token,))
         return self.get(added.lastrowid)
@@ -181,7 +182,17 @@ class StoryStore:
         return _story(self._conn.execute("SELECT * FROM story WHERE token = ?", (token,)).fetchone())
 
     def published(self) -> list[Story]:
-        return [_story(row) for row in self._conn.execute("SELECT * FROM story WHERE status = 'published' ORDER BY id")]
+        """Every voice people can find. A response is heard only under the voice it answers."""
+        return [_story(row) for row in self._conn.execute("SELECT * FROM story WHERE status = 'published' AND replies_to IS NULL ORDER BY id")]
+
+    def responses(self, story_id: int) -> list[Story]:
+        """What people said to this voice, the first ones first."""
+        return [_story(row) for row in self._conn.execute("SELECT * FROM story WHERE status = 'published' AND replies_to = ? ORDER BY id", (story_id,))]
+
+    def answered_voice(self, story: Story) -> Story | None:
+        """The public voice that `story` responds to, if it is still there."""
+        found = self.get(story.replies_to) if story.replies_to else None
+        return found if found and found.status == "published" else None
 
     def all(self) -> list[Story]:
         return [_story(row) for row in self._conn.execute("SELECT * FROM story ORDER BY id DESC")]
@@ -322,6 +333,7 @@ class StoryStore:
         """The public voices someone saved or passed on, newest first."""
         return [_story(row) for row in self._conn.execute(
             "SELECT story.* FROM story JOIN mark ON story_id = story.id WHERE browser_id = ? AND kind = ? AND status = 'published'"
+            " AND (replies_to IS NULL OR replies_to IN (SELECT id FROM story WHERE status = 'published'))"
             " ORDER BY mark.id DESC LIMIT 100", (browser_id, kind))]
 
     def timeline_link(self, browser_id: str) -> str:

@@ -17,6 +17,7 @@ const now = {
   message: null,   // what the person shared, waiting for "Yes, that's it"
   flagged: null,   // the message that brought up the help screen
   letter: null,    // what a photographed letter is about: {about, language, facts, words}
+  results: null,   // everyone Find found, the best first
   story: null, others: [], different: false,
   question: null, questionLanguage: null, clip: null, // clip is null when the question has no answer
   theirs: null,    // the translation in their own voice, once it has been made: {language, url}
@@ -85,7 +86,7 @@ function go(screen, { remember = true } = {}) {
 
 addEventListener('popstate', (event) => {
   const screen = event.state?.screen ?? 'home';
-  const ready = { said: now.message, letter: true, story: now.story, meet: now.free, theirs: now.passedOn }[screen] !== null && screen !== 'asking';
+  const ready = { said: now.message, letter: true, results: now.results, story: now.story, meet: now.free, theirs: now.passedOn }[screen] !== null && screen !== 'asking';
   leave();
   go(ready ? screen : 'home', { remember: false });
 });
@@ -146,7 +147,11 @@ function drawLetter() {
 
 function found(result, again) {
   if (result.result === 'help') return needHelp(again);
-  if (result.result === 'story') return openStory(result.story, { others: result.others });
+  if (result.result === 'found') {
+    now.results = result.voices;
+    speakers.forEach((speaker) => speaker.clear());
+    return go('results');
+  }
   now.closest = result.closest ?? null;
   go('none');
 }
@@ -200,10 +205,10 @@ function openTheirs(link) {
   work('finding', () => read(`/timelines/${encodeURIComponent(link)}`), ({ reposted }) => { now.passedOn = reposted; go('theirs'); });
 }
 
-/** Opens one voice on its own, to ask that person something. The ones after it in the list come next. */
-function openVoice(id, rows = []) {
+/** Opens one voice on its own, to respond or to ask that person something. The ones after it in the list come next. */
+function openVoice(id, rows = [], use = () => {}) {
   const after = rows.slice(rows.findIndex((voice) => voice.id === id) + 1).map((voice) => voice.id);
-  work('finding', () => read(`/stories/${id}`), (story) => openStory(story, { others: after }));
+  work('finding', () => read(`/stories/${id}`), (story) => { openStory(story, { others: after }); use(); });
 }
 
 async function tap(voice, kind, button) {
@@ -232,14 +237,15 @@ const feed = createFeed({
   audio: $('feed-audio'), call,
   language: () => now.language, busy: () => Boolean(now.busy), copied: () => now.copied,
   topic: () => (now.screen === 'home' ? now.today?.question : null),
+  under: () => (now.screen === 'story' ? now.story?.id : null),
   onPlay: () => audio.pause(), onTap: tap, onSend: sendVoice, onHelp: () => needHelp(),
-  onOpen: (voice, rows) => openVoice(voice.id, rows),
+  onOpen: (voice, rows) => openVoice(voice.id, rows, () => $('responding').scrollIntoView()), // they came to respond
   onProblem: (problem) => { now.problem = problem; draw(); },
 });
 
-const heardBy = ({ heard, naanum, reposted }) => [
+const heardBy = ({ heard, naanum, reposted, responded }) => [
   heard ? say('heard_by', { count: heard }) : !naanum && !reposted && say('first_listener'),
-  naanum && say('naanum_by', { count: naanum }), reposted && say('passed_by', { count: reposted }),
+  naanum && say('naanum_by', { count: naanum }), reposted && say('passed_by', { count: reposted }), responded && say('responded_by', { count: responded }),
 ].filter(Boolean).join('. ');
 
 function drawTopics() {
@@ -275,10 +281,10 @@ function drawTimeline() {
   $('timeline-mine').hidden = !mine.length;
   feed.list($('saved'), saved);
   feed.list($('reposted'), reposted);
-  $('mine').replaceChildren(...mine.map(({ key, nickname, answers, story }) => {
+  $('mine').replaceChildren(...mine.map(({ key, nickname, answers, to, story }) => {
     const item = document.createElement('li'), link = Object.assign(document.createElement('a'), { className: 'voice-card', href: `/tell#${encodeURIComponent(key)}` });
     const line = (className, words, lang) => link.append(Object.assign(document.createElement('span'), { className, textContent: words, ...(lang ? { lang: htmlLang(lang) } : {}) }));
-    line('name', isQuestion(answers) ? say(`q_${answers}`) : nickname);
+    line('name', to ? say('response_to', { name: to }) : isQuestion(answers) ? say(`q_${answers}`) : nickname);
     const words = story?.clips[0]?.captions[story.language]?.text;
     if (words) line('said', words, story.language);
     if (story) line('note', story.status === 'published' ? heardBy({ ...story, heard: story.reach }) : say({ draft: 'mine_draft', review: 'mine_review', declined: 'mine_declined' }[story.status] ?? 'mine_draft'));
@@ -299,6 +305,7 @@ function playSound(url) {
   if (audio.getAttribute('src') !== url) audio.src = url;
   else if (!audio.paused) return audio.pause();
   now.problem = null;
+  feed.pause(); // someone's response may be playing
   audio.play().catch(() => {}); // a phone may want one more touch
 }
 
@@ -529,6 +536,13 @@ function draw() {
   $('closest').hidden = !now.closest;
   if (now.closest) $('closest-hear').textContent = say('hear_person', { name: now.closest.nickname });
   if (now.today) drawToday();
+  if (now.results) {
+    $('results-title').textContent = now.results.length === 1 ? say('found_one') : say('found_many', { count: now.results.length });
+    $('results-said').hidden = !now.message;
+    $('results-said').textContent = now.message ? `“${now.message.text}”` : '';
+    $('results-said').lang = now.message ? htmlLang(now.message.language) : '';
+    feed.list($('results'), now.results);
+  }
   if (now.screen === 'timeline') drawTimeline();
   if (now.passedOn) {
     $('theirs-note').textContent = now.passedOn.length ? say('timeline_theirs_note') : say('timeline_theirs_empty');
@@ -537,7 +551,7 @@ function draw() {
   $('im-safe').hidden = !now.flagged;
   $('tabs').hidden = ['help', 'meet', 'asking'].includes(now.screen);
   for (const link of $('tabs').children) {
-    if (link.dataset.tab === { home: 'feed', find: 'find', said: 'find', letter: 'find', none: 'find', timeline: 'timeline' }[now.screen]) link.setAttribute('aria-current', 'page');
+    if (link.dataset.tab === { home: 'feed', find: 'find', said: 'find', results: 'find', letter: 'find', none: 'find', timeline: 'timeline' }[now.screen]) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
   $('home-both').hidden = $('try-both').hidden = !now.both;
@@ -560,6 +574,12 @@ function drawStory() {
   text('ask-title', say('ask_person', { name }));
   text('back-to-story', question && say('back_to_story', { name }));
   $('someone-else').hidden = !now.others.length;
+  text('story-to', story.to && say('response_to', { name: story.to.nickname }));
+  $('responding').hidden = Boolean(story.to);
+  $('responses-title').textContent = story.responses.length ? say('responses') : say('respond_first', { name });
+  feed.list($('responses'), story.responses);
+  $('respond').textContent = say('respond_voice');
+  $('respond').href = `/tell?to=${story.id}`;
   $('free-now').hidden = now.free !== story.id && !now.declined;
   $('free-now').classList.toggle('declined', now.declined);
   $('free-title').textContent = now.declined ? say('declined', { name }) : say('available_now', { name });
@@ -634,6 +654,10 @@ $('letter-photo').addEventListener('change', (event) => {
   if (file) readLetter(file);
 });
 on('none-again', findAgain);
+on('results-again', findAgain);
+on('welcome-find', findAgain);
+on('welcome-listen', startAgain);
+on('story-to', () => openVoice(now.story.to.id));
 on('closest-hear', () => openStory(now.closest, { different: true }));
 on('someone-else', hearSomeoneElse);
 on('back-to-story', () => { now.question = null; openClip(now.story.clip); draw(); scrollPage(0); });
@@ -661,7 +685,7 @@ for (const button of $('story-does').children) {
   button.addEventListener('click', () => (kind === 'send' ? sendVoice(now.story) : tap(now.story, kind, button)));
 }
 for (const chip of document.querySelectorAll('[data-theme]')) {
-  chip.addEventListener('click', () => work('finding', () => call(`/themes/${chip.dataset.theme}?lang=${now.language}`), found));
+  chip.addEventListener('click', () => { now.message = null; work('finding', () => read(`/themes/${chip.dataset.theme}`), found); });
 }
 for (const chip of document.querySelectorAll('[data-feeling]')) {
   chip.addEventListener('click', () => { now.felt = true; now.thanks = chip.dataset.feeling; if (now.thanks !== 'no') petals(chip); draw(); post('/feeling', { answer: chip.dataset.feeling }).catch(() => {}); });
@@ -683,7 +707,9 @@ createBridge($('bridge'));
 roomCode();
 const opened = new URLSearchParams(location.search); // links people send: a question, one voice, or someone's reposts
 if (isQuestion(opened.get('q'))) now.today = { question: opened.get('q'), questions: [], voices: null };
-const firstScreen = { find: 'find', timeline: 'timeline' }[opened.get('go')] ?? 'home';
+// What Naanum is for, once in every tab. Links that lead somewhere go straight there.
+const firstScreen = { find: 'find', timeline: 'timeline' }[opened.get('go')] ?? (location.search || sessionStorage.getItem('welcomed') ? 'home' : 'welcome');
+sessionStorage.setItem('welcomed', 'yes');
 history.replaceState({ screen: firstScreen }, '', location.pathname);
 go(firstScreen, { remember: false });
 lookForReplies();

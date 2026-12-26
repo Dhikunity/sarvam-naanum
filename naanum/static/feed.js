@@ -16,18 +16,18 @@ export function wordsSaid(words, part) {
 
 export const sizeOf = (text) => (text.length <= 90 ? 'big' : text.length <= 200 ? 'middle' : 'small');
 
-const WORDS = { naanum: 'naanum_word', reposted: 'repost', saved: 'save', ask: 'ask_word', send: 'send_on' };
+const WORDS = { naanum: 'naanum_word', reposted: 'repost', saved: 'save', responded: 'respond', send: 'send_on' };
 /** What stands with an icon. `few` is for cards, where there is only room for the counts. */
 export const underIcon = (kind, voice, say, few = false) => [(!few || kind === 'naanum') && say(WORDS[kind]), voice[kind] || ''].filter(Boolean).join(' ');
 
 /** Names every icon in `holder`, for the eye and for a screen reader. */
 export function nameIcons(holder, voice, say, { few = false, busy = false } = {}) {
-  const long = { naanum: 'say_naanum', reposted: voice.mine.includes('reposted') ? 'reposted' : 'repost', saved: voice.mine.includes('saved') ? 'saved' : 'save', send: 'send_on', ask: 'open_voice' };
+  const long = { naanum: 'say_naanum', reposted: voice.mine.includes('reposted') ? 'reposted' : 'repost', saved: voice.mine.includes('saved') ? 'saved' : 'save', send: 'send_on', responded: 'open_voice' };
   for (const button of holder.querySelectorAll('[data-do]')) {
     const kind = button.dataset.do;
     button.title = say(long[kind], { name: voice.nickname });
     button.setAttribute('aria-label', [button.title, voice[kind] > 0 && voice[kind]].filter(Boolean).join(', '));
-    if (!['send', 'ask'].includes(kind)) button.setAttribute('aria-pressed', voice.mine.includes(kind));
+    if (!['send', 'responded'].includes(kind)) button.setAttribute('aria-pressed', voice.mine.includes(kind));
     button.disabled = busy;
     button.querySelector('b').textContent = underIcon(kind, voice, say, few);
   }
@@ -45,7 +45,7 @@ export function createListening() {
 }
 
 /** `language` is the reader's. `call` asks the server. The rest is what the page does when someone taps. */
-export function createFeed({ audio, language, call, busy, topic, copied, onPlay, onTap, onOpen, onSend, onHelp, onProblem, turning }) {
+export function createFeed({ audio, language, call, busy, topic, under, copied, onPlay, onTap, onOpen, onSend, onHelp, onProblem, turning }) {
   const lists = new Map(); // each list on the page, and the posts drawn in it
   let playing = null;      // the id of the voice in the player
   const listening = createListening();
@@ -143,7 +143,7 @@ export function createFeed({ audio, language, call, busy, topic, copied, onPlay,
     part('.show').addEventListener('click', () => { if (post.voice.clip.caption) { post.original = !post.original; post.draw(); } else translate(post.voice); });
     part('.post-help').addEventListener('click', onHelp);
     part('[data-do="send"]').addEventListener('click', () => onSend(post.voice));
-    part('[data-do="ask"]').addEventListener('click', () => onOpen(post.voice, rows()));
+    part('[data-do="responded"]').addEventListener('click', () => onOpen(post.voice, rows()));
     for (const kind of ['naanum', 'reposted', 'saved']) part(`[data-do="${kind}"]`).addEventListener('click', (event) => onTap(post.voice, kind, event.currentTarget));
 
     post.progress = () => {
@@ -159,7 +159,8 @@ export function createFeed({ audio, language, call, busy, topic, copied, onPlay,
       text('.name', now.nickname);
       text('.speaks', about('speaks', now.language, reader));
       text('.sampled', now.is_sample && say('sample'));
-      text('.answered', (place !== null || now.answers !== topic()) && isQuestion(now.answers) && say(`q_${now.answers}`));
+      part('[data-do="responded"]').hidden = Boolean(now.to); // people respond to the first voice, not to each other's responses
+      text('.answered', now.to ? now.to.id !== under() && say('response_to', { name: now.to.nickname }) : (place !== null || now.answers !== topic()) && isQuestion(now.answers) && say(`q_${now.answers}`));
       const shown = clip.caption ?? clip.original;
       write(shown?.text ?? '', clip.caption ? reader : now.language);
       turn(on);

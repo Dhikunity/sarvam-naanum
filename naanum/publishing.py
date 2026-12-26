@@ -181,7 +181,7 @@ def describe(clips: list[Clip], question: str | None = None) -> dict[str, str]:
 
 async def load_samples(client: Sarvam, store: StoryStore, path: Path) -> int:
     """Publishes the written samples, read by a computer voice. Skips any that are already there."""
-    present = {story.nickname for story in store.published() if story.is_sample}
+    present = {story.nickname for story in store.all() if story.is_sample and story.status == "published"}
     added = 0
     for sample in json.loads(path.read_text("utf-8")):
         if sample["nickname"] in present:
@@ -190,7 +190,8 @@ async def load_samples(client: Sarvam, store: StoryStore, path: Path) -> int:
         voices = await asyncio.gather(*(client.speak(clip["words"][sample["language"]], sample["language"]) for clip in sample["clips"]))
         story = store.add_story(
             nickname=sample["nickname"], language=sample["language"], theme=sample["theme"],
-            title_en=sample["title_en"], summary_en=sample["summary_en"], is_sample=True, answers=sample.get("answers"))
+            title_en=sample["title_en"], summary_en=sample["summary_en"], is_sample=True, answers=sample.get("answers"),
+            replies_to=next((one.id for one in store.published() if one.is_sample and one.nickname == sample.get("responds_to")), None))
         for clip, voice in zip(sample["clips"], voices, strict=True):
             words = clip["words"]
             # The words in the sample's own language are what is read out. The rest wait for a speaker to check them.

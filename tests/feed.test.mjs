@@ -50,9 +50,9 @@ test('white words can be read on every colour a voice can have', () => {
 });
 
 test('every icon beside a voice says what it does, and how many people did it', () => {
-  const say = (key) => ({ naanum_word: 'Naanum', repost: 'Repost', save: 'Save', ask_word: 'Ask', send_on: 'Send' }[key]);
-  const voice = { naanum: 3, reposted: 0 };
-  assert.deepEqual(['naanum', 'reposted', 'saved', 'ask', 'send'].map((kind) => underIcon(kind, voice, say)), ['Naanum 3', 'Repost', 'Save', 'Ask', 'Send']);
+  const say = (key) => ({ naanum_word: 'Naanum', repost: 'Repost', save: 'Save', respond: 'Respond', send_on: 'Send' }[key]);
+  const voice = { naanum: 3, reposted: 0, responded: 2 };
+  assert.deepEqual(['naanum', 'reposted', 'saved', 'responded', 'send'].map((kind) => underIcon(kind, voice, say)), ['Naanum 3', 'Repost', 'Save', 'Respond 2', 'Send']);
 });
 
 test('a card in a timeline has less room, so its icons show only the counts', () => {

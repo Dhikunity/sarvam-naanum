@@ -10,6 +10,10 @@ from naanum.sarvam import Sarvam
 from naanum.stories import Clip, Story
 
 
+MOST_FOUND = 5
+ROUNDS = 2
+
+
 @dataclass(frozen=True)
 class StoryMatch:
     best: int | None
@@ -27,11 +31,18 @@ async def _rank(client: Sarvam, text: str, question: str, options: dict[str, str
 async def match_story(client: Sarvam, text_en: str, stories: list[Story]) -> StoryMatch:
     if not stories:
         return StoryMatch(None, (), None)
-    options = {f"s{s.id}": f"{s.title_en}: {s.summary_en}" for s in stories}
-    ranked, fitting = await _rank(client, text_en, "Which person has lived through the same experience as the speaker?",
-                                  options, "None of these is about the same experience")
-    ids = [int(option[1:]) for option in fitting]
-    return StoryMatch(ids[0] if ids else None, tuple(ids[1:]), int(ranked[0][1:]))
+    left = {f"s{s.id}": f"{s.title_en}: {s.summary_en}" for s in stories}
+    found, closest = [], None
+    for _ in range(ROUNDS):  # one strong match leaves no share for the next, so ask again without those already found
+        ranked, fitting = await _rank(client, text_en, "Which person has lived through the same experience as the speaker?",
+                                      left, "None of these is about the same experience")
+        closest = closest or ranked[0]
+        found += fitting
+        left = {option: about for option, about in left.items() if option not in fitting}
+        if not fitting or not left or len(found) >= MOST_FOUND:
+            break
+    ids = [int(option[1:]) for option in found[:MOST_FOUND]]
+    return StoryMatch(ids[0] if ids else None, tuple(ids[1:]), int(closest[1:]))
 
 
 async def match_clip(client: Sarvam, question_en: str, clips: list[Clip]) -> int | None:

@@ -161,7 +161,7 @@ def test_declining_and_removing(admin, store, settings):
 
 
 def test_samples_load_once(admin, store):
-    assert admin.post("/admin/api/samples").json() == {"added": 17}
+    assert admin.post("/admin/api/samples").json() == {"added": 19}
     assert admin.post("/admin/api/samples").json() == {"added": 0} and len(store.published()) == 17
 
 

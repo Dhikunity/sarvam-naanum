@@ -6,13 +6,16 @@ import { fillLanguages, hasVoice, htmlLang } from './languages.js';
 import { call, callSound, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, follow, forgetVoice, keepLanguage, keepVoice, keptVoices, scrollPage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
-let topic = new URLSearchParams(location.search).get('q'); // a question everybody gets, answered in one go
+const asks = new URLSearchParams(location.search);
+const to = /^\d+$/.test(asks.get('to') ?? '') ? asks.get('to') : null; // the voice someone wants to respond to
+let topic = to ? null : asks.get('q'); // or a question everybody gets, answered in one go
 const audio = $('audio');
 
 const now = {
   screen: null, language: firstLanguage(), busy: null, problem: null,
   key: '',         // the private part of the link. It is stored only if they ask to keep it on this phone.
   story: null, prompt: 1,
+  to: null,        // the voice being responded to, when that is what someone came for
   held: null,      // a quick voice that is still only on this phone: {form, sound, words, path}
   asked: null,     // the question being answered, or null when telling the story itself
   redo: false,     // recording this answer again
@@ -27,8 +30,12 @@ let request = 0; // answers to anything the person has moved on from are dropped
 const say = (key, blanks) => t(key, now.language, blanks);
 /** The question of a quick voice, or null for a whole story. */
 const quick = () => { const name = now.story ? now.story.answers : topic; return isQuestion(name) ? name : null; };
-const last = () => (quick() ? 1 : 6);
-const promptText = (prompt) => (quick() && prompt === 1 ? say(`q_${quick()}`) : say(`prompt_${prompt}`));
+/** Whom this is a response to: {id, nickname}, or null. */
+const respondsTo = () => (now.story ? now.story.to : now.to);
+const single = () => Boolean(quick() || respondsTo()); // one answer, recorded before anything is asked
+const last = () => (single() ? 1 : 6);
+const toWhom = () => (respondsTo().nickname ? say('respond_title', { name: respondsTo().nickname }) : say('respond_gone'));
+const promptText = (prompt) => (respondsTo() && prompt === 1 ? toWhom() : quick() && prompt === 1 ? say(`q_${quick()}`) : say(`prompt_${prompt}`));
 const clipOf = (prompt) => now.story?.clips.find((clip) => clip.prompt === prompt);
 const waitingOf = (prompt) => now.story?.waiting.find((one) => one.prompt === prompt && !one.question);
 const questionOf = (id) => now.story?.questions.find((question) => question.id === id);
@@ -125,6 +132,10 @@ function begin() {
   stopTalking();
   now.key = location.hash.slice(1);
   now.story = null;
+  if (!now.key && to) {
+    const language = now.language;
+    return work('opening', () => call(`/stories/${to}?lang=${language}`), (voice) => { Object.assign(now, { to: voice, toLanguage: language }); go('answer', { remember: false }); });
+  }
   if (!now.key) return go(quick() ? 'answer' : 'agree', { remember: false }); // a quick voice is recorded first
   work('opening', look, () => {
     if (now.story.status !== 'invited') return resume();
@@ -139,7 +150,7 @@ $('agree').addEventListener('submit', (event) => {
   event.preventDefault();
   const form = event.target.elements;
   const agreed = {
-    nickname: form.nickname.value.trim(), language: form.language.value, ...(quick() ? { answers: quick() } : { theme: form.theme.value }),
+    nickname: form.nickname.value.trim(), language: form.language.value, ...(now.to ? { replies_to: now.to.id } : quick() ? { answers: quick() } : { theme: form.theme.value }),
     adult: form.adult.checked, consent: form.consent.checked, video_ok: form.video_ok.checked, other_voice: form.other_voice.checked,
     own_voice: form.own_voice.checked,
   };
@@ -343,7 +354,7 @@ const drawReply = ({ id, reply }) => drawClip(reply, `/questions/${id}/audio?v=$
 /** The same screen as for the story's own answers, with the question they were asked. */
 function drawAsked(question) {
   const { reply } = question, done = reply && !now.redo;
-  $('topic-field').hidden = $('longer').hidden = true;
+  $('topic-field').hidden = $('longer').hidden = $('theirs').hidden = true;
   $('count').textContent = [say('asked_by'), question.original.language !== now.story.language && translatedNote(question.original.language, now.story.language, now.language)].filter(Boolean).join('. ');
   $('prompt').textContent = question.text;
   $('prompt').lang = htmlLang(now.story.language);
@@ -367,23 +378,30 @@ function drawAnswer() {
   const question = questionOf(now.asked);
   if (question) return drawAsked(question);
   const clip = clipOf(now.prompt), done = clip && !now.redo;
-  const fresh = quick() && !now.story, again = Boolean(now.held && now.story && !done && !now.busy);
-  $('topic-field').hidden = $('longer').hidden = !fresh;
+  const fresh = single() && !now.story, again = Boolean(now.held && now.story && !done && !now.busy);
+  $('topic-field').hidden = $('longer').hidden = !fresh || Boolean(now.to);
+  $('theirs').hidden = !fresh || !now.to;
+  if (now.to) {
+    const { clip, language, is_sample } = now.to, words = clip.caption ?? clip.original;
+    $('theirs-words').textContent = words.text;
+    $('theirs-words').lang = htmlLang(clip.caption ? now.toLanguage : language);
+    $('theirs-note').textContent = [is_sample && say('sample'), clip.caption?.automatic && now.toLanguage !== language && translatedNote(language, now.toLanguage, now.language)].filter(Boolean).join('. ');
+  }
   $('as-asked').hidden = true;
   $('prompt').lang = '';
   $('prompt-note').textContent = fresh ? `${say('record_lead')} ${say('first_needed')}` : say('first_needed');
   $('skip').textContent = say('skip');
   $('see-all').textContent = say('see_all');
-  $('count').textContent = quick() ? '' : say('count', { number: now.prompt, total: last() });
+  $('count').textContent = single() ? '' : say('count', { number: now.prompt, total: last() });
   $('prompt').textContent = promptText(now.prompt);
   $('prompt-note').hidden = now.prompt !== 1 || Boolean(clip);
   $('answered').replaceChildren(...(done ? [drawClip(clip)] : []));
   $('record-stage').hidden = Boolean(done);
   $('next').hidden = !done && !again; // a recording that couldn't be checked can be sent again
-  $('next').textContent = again ? say('try_again') : quick() ? say('post_voice') : now.prompt < last() ? say('next_question') : say('see_all');
+  $('next').textContent = again ? say('try_again') : single() ? say('post_voice') : now.prompt < last() ? say('next_question') : say('see_all');
   $('again').hidden = !done;
   $('skip').hidden = Boolean(done) || now.prompt === 1 || now.prompt === last();
-  $('see-all').hidden = Boolean(quick()) || !now.story.clips.length || (done && now.prompt === last());
+  $('see-all').hidden = single() || !now.story.clips.length || (done && now.prompt === last());
 }
 
 function drawChoose() {
@@ -429,10 +447,12 @@ function drawStory() {
   const { story } = now, { status, reach } = story;
   drawTalking();
   const out = status === 'published';
-  $('story-title').textContent = out ? (reach ? say(reach === 1 ? 'reached_one' : 'reached_many', { count: reach }) : say('out_now')) : quick() && status === 'review' ? say('posted') : say(`story_${status}`);
-  text('story-note', out ? (reach ? say('reached_note') : say('out_note')) : quick() && status === 'review' ? say('posted_note') : say(`story_${status}_note`));
+  $('story-title').textContent = out ? (reach ? say(reach === 1 ? 'reached_one' : 'reached_many', { count: reach }) : say('out_now')) : single() && status === 'review' ? say('posted') : say(`story_${status}`);
+  text('story-note', out ? (reach ? say('reached_note') : say('out_note')) : respondsTo() && status === 'review' ? say('respond_posted_note') : quick() && status === 'review' ? say('posted_note') : say(`story_${status}_note`));
   document.querySelector('[data-screen="story"]').dataset.sky = out ? 'leaf' : 'night';
-  const { heard_in: languages, naanum, reposted } = story;
+  const { heard_in: languages, naanum, reposted, responded } = story;
+  text('hear-responses', out && responded > 0 && say('hear_responses', { count: responded }));
+  $('hear-responses').href = `/?voice=${story.id}`;
   text('counts', out && [languages > 1 && say('heard_languages', { count: languages }), naanum && say('naanum_by', { count: naanum }),
     reposted && say('passed_by', { count: reposted })].filter(Boolean).join('. '));
   $('alike').hidden = !story.alike.length;
@@ -474,7 +494,7 @@ function drawStory() {
   if (keeping.nextElementSibling !== before) before.before(keeping);
   const missing = story.waiting.some((one) => !one.question) ? say('approve_choose') : !clipOf(1) ? say('approve_first') : null;
   text('approve-missing', missing);
-  $('approve').textContent = quick() ? say('post_voice') : say('approve');
+  $('approve').textContent = single() ? say('post_voice') : say('approve');
   $('approve').disabled = Boolean(missing || now.busy);
   $('copied').textContent = now.copied ? say('link_copied') : '';
 }
@@ -500,7 +520,7 @@ function drawTabs() {
 function draw() {
   drawTexts(now.language, false);
   if (now.story && now.screen === 'story') drawStory();
-  if ((now.story || quick()) && now.screen === 'answer') drawAnswer();
+  if ((now.story || single()) && now.screen === 'answer') drawAnswer();
   if (now.story && now.screen === 'choose') drawChoose();
   $('end-title').textContent = now.end === 'removed' ? say('removed') : say('error_gone');
   $('end-note').textContent = now.end === 'removed' ? say('removed_note') : say('gone_note');
@@ -515,7 +535,7 @@ function draw() {
   agree.other_voice.closest('label').hidden = !spoken;
   if (agree.other_voice.checked) agree.own_voice.checked = false;
   agree.own_voice.closest('label').hidden = agree.other_voice.checked;
-  agree.theme.closest('label').hidden = agree.video_ok.closest('label').hidden = Boolean(quick());
+  agree.theme.closest('label').hidden = agree.video_ok.closest('label').hidden = single();
   $('know-voice').textContent = agree.other_voice.checked ? say('know_other_voice') : say('know_voice');
   for (const section of document.querySelectorAll('[data-screen]')) {
     section.hidden = section.dataset.screen !== now.screen;
@@ -542,7 +562,7 @@ on('get-help', help);
 on('problem-help', help);
 on('problem-retry', begin);
 on('help-back', () => (now.screen === 'help' && history.state?.screen === 'help' ? history.back() : begin()));
-on('next', () => (now.asked ? shareReply() : now.held ? send(now.held.form) : quick() ? approve() : now.prompt < last() ? go('answer', { prompt: now.prompt + 1 }) : go('story')));
+on('next', () => (now.asked ? shareReply() : now.held ? send(now.held.form) : single() ? approve() : now.prompt < last() ? go('answer', { prompt: now.prompt + 1 }) : go('story')));
 on('skip', () => (now.asked ? leaveQuestion() : go('answer', { prompt: now.prompt + 1 })));
 on('see-all', () => go('story'));
 on('again', () => { now.redo = true; draw(); });
@@ -555,7 +575,7 @@ on('copy', share);
 on('keep-here', () => {
   const { key, story } = now;
   if (keptVoices().some((voice) => voice.key === key)) forgetVoice(key);
-  else keepVoice({ key, nickname: story.nickname, answers: story.answers });
+  else keepVoice({ key, nickname: story.nickname, answers: story.answers, to: story.to?.nickname });
   draw();
 });
 on('remove', remove);
@@ -585,6 +605,6 @@ $('topic').addEventListener('change', (event) => {
 });
 // Before leaving a voice that isn't posted yet, for example with the logo.
 document.querySelector('.brand').addEventListener('click', (event) => {
-  if ((now.held || (quick() && now.story?.status === 'draft')) && !confirm(say('leave_draft'))) event.preventDefault();
+  if ((now.held || (single() && now.story?.status === 'draft')) && !confirm(say('leave_draft'))) event.preventDefault();
 });
 begin();
