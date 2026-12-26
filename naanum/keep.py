@@ -10,6 +10,7 @@ import asyncio
 import logging
 import secrets
 import sqlite3
+import time
 from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Protocol
@@ -20,6 +21,7 @@ DATABASE = "naanum.db"
 HOLDER = "holder"  # names the one server whose copy is the newest
 SOUNDS = "audio/"
 AT_ONCE = 8
+FRESH = 15  # seconds. A voice removed through another server stops playing here within this time.
 SOON = 2  # seconds. Counts of listeners can wait this long, and are then sent together.
 
 log = logging.getLogger("naanum")
@@ -40,11 +42,15 @@ class Keeper:
     """`bucket` opens the storage with the host's own headers. `after` runs once everything has been fetched."""
 
     def __init__(self, conn: sqlite3.Connection, data_dir: Path, bucket: Callable[[Mapping[str, str]], Bucket],
-                 after: Callable[[], None] = lambda: None):
-        self._conn, self._sounds, self._open, self._after = conn, data_dir / "audio", bucket, after
+                 after: Callable[[], None] = lambda: None, clock: Callable[[], float] = time.monotonic):
+        self._conn, self._sounds, self._open, self._after, self._clock = conn, data_dir / "audio", bucket, after, clock
         self._me = secrets.token_hex(16).encode()
         self._turn = asyncio.Lock()
         self._ready = False
+        self._copy = 0  # goes up whenever this server's copy is replaced or found to be old
+        self._checked = 0.0
+        self._writing, self._idle = 0, asyncio.Event()
+        self._idle.set()
         self._saved = -1  # how many changes the database had counted when it was last kept
         self._kept: set[str] = set()
         self._signed: dict[str, str] = {}  # only the host's own headers, never a visitor's
@@ -54,33 +60,50 @@ class Keeper:
     def changed(self) -> bool:
         return self._ready and self._conn.total_changes != self._saved
 
-    async def ready(self, headers: Mapping[str, str], *, writing: bool = False) -> None:
-        """Returns once this server has everything. Before a change it also makes sure that no other server has something newer."""
+    async def ready(self, headers: Mapping[str, str], *, writing: bool = False) -> int:
+        """Returns once this server has everything, and looks for another server's newer copy: always before a change, now and then otherwise.
+
+        Call done() after each change, then save() with the number returned here.
+        """
         signed = {name.lower(): value for name, value in headers.items() if name.lower().startswith("x-zc-")}
         self._signed = signed or self._signed
-        if self._ready and not writing:
-            return
+        if self._ready and not writing and self._clock() - self._checked < FRESH:
+            return self._copy
         async with self._turn:
             with _plainly("fetching"):
                 bucket = self._open(self._signed)
-                if not self._ready or await asyncio.to_thread(bucket.read, HOLDER) != self._me:
-                    self._ready = False
+                if self._ready and not await self._ours(bucket):
+                    self._lose()
+                if not self._ready:
                     await self._fetch(bucket)
+            if writing:
+                self._writing += 1
+                self._idle.clear()
+            return self._copy
 
-    async def save(self) -> None:
+    def done(self) -> None:
+        self._writing -= 1
+        if not self._writing:
+            self._idle.set()
+
+    async def save(self, copy: int | None = None) -> None:
+        """Raises NotKept if the change was made to a copy that has been replaced since, because then it is gone."""
         async with self._turn:
+            if copy is not None and copy != self._copy:
+                raise NotKept
             if not self.changed:
                 return
             with _plainly("saving"):
                 bucket = self._open(self._signed)
-                if await asyncio.to_thread(bucket.read, HOLDER) != self._me:
-                    self._ready = False  # so the next request fetches the newer copy
-                    raise NotKept
+                await self._still_ours(bucket)
                 counted, database, here = self._conn.total_changes, self._conn.serialize(), self._here()
                 new = {name: (self._sounds / name).read_bytes() for name in here - self._kept}
                 # Recordings go first and leave last, so the kept database never names one that isn't there.
                 await _all(lambda name: bucket.write(SOUNDS + name, new[name]), new)
+                await self._still_ours(bucket)
                 await asyncio.to_thread(bucket.write, DATABASE, database)
+                # The storage can't write only if nothing changed, so a server that took over meanwhile is noticed here.
+                await self._still_ours(bucket)
                 if gone := self._kept - here:
                     await asyncio.to_thread(bucket.delete, [SOUNDS + name for name in sorted(gone)])
                 self._saved, self._kept = counted, here
@@ -105,22 +128,38 @@ class Keeper:
         except NotKept:
             pass  # already logged, and tried again after the next change
 
+    async def _ours(self, bucket: Bucket) -> bool:
+        ours = await asyncio.to_thread(bucket.read, HOLDER) == self._me
+        self._checked = self._clock()
+        return ours
+
+    async def _still_ours(self, bucket: Bucket) -> None:
+        if not await self._ours(bucket):
+            self._lose()  # so the next request fetches the newer copy
+            raise NotKept
+
+    def _lose(self) -> None:
+        self._ready = False
+        self._copy += 1
+
     async def _fetch(self, bucket: Bucket) -> None:
-        names = await asyncio.to_thread(bucket.names)
         # Said first, so that the server before us can no longer save over what we are about to read.
         await asyncio.to_thread(bucket.write, HOLDER, self._me)
+        names = await asyncio.to_thread(bucket.names)
         if DATABASE in names:
             database = await asyncio.to_thread(bucket.read, DATABASE)
             kept = {name.removeprefix(SOUNDS) for name in names if name.startswith(SOUNDS)}
             found = {}
             await _all(lambda name: found.__setitem__(name, bucket.read(SOUNDS + name)), kept - self._here())
+            await self._idle.wait()  # nothing is replaced in the middle of a change
             _replace(self._conn, database)
             for name, sound in found.items():
                 (self._sounds / name).write_bytes(sound)
             for name in self._here() - kept:
                 (self._sounds / name).unlink()
             self._kept, self._saved = kept, self._conn.total_changes
-        self._ready = True
+        self._copy += 1
+        self._ready, self._checked = True, self._clock()
         self._after()
 
     def _here(self) -> set[str]:

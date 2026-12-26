@@ -1,6 +1,6 @@
 """On Zoho Catalyst the server's disk is emptied every few minutes, so everything is kept in a bucket."""
 
-import sqlite3
+import asyncio
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -8,7 +8,7 @@ from fastapi.testclient import TestClient
 
 from naanum.config import Settings
 from naanum.db import connect
-from naanum.keep import Keeper
+from naanum.keep import Keeper, NotKept
 from naanum.web.app import clear_old_recordings_once, create_app
 from tests.helpers import add
 
@@ -179,3 +179,94 @@ def test_a_database_from_an_earlier_version_is_brought_up_to_date(tmp_path, fake
 def test_the_topic_of_an_answer_is_stored_as_text(tmp_path):
     kinds = {row["name"]: row["type"] for row in connect(tmp_path).execute("PRAGMA table_info(story)")}
     assert kinds["answers"] == "TEXT" and kinds["replies_to"] == "INTEGER"
+
+
+def keepers(tmp_path, shelf, **more):
+    """Two servers' storage, without the web in between, to try what happens when they overlap."""
+    made = []
+    for name in ("old", "new"):
+        conn = connect(tmp_path / name)
+        (tmp_path / name / "audio").mkdir()
+        made.append((conn, Keeper(conn, tmp_path / name, shelf, **more)))
+    return made
+
+
+def invite(conn, name):
+    with conn:
+        conn.execute("INSERT INTO invite VALUES (?, ?)", (name, datetime.now(timezone.utc).isoformat()))
+
+
+def invited(conn):
+    return {row[0] for row in conn.execute("SELECT * FROM invite")}
+
+
+async def test_every_change_lost_to_another_server_is_reported_not_only_the_first(tmp_path, shelf):
+    (a, old), (_, new) = keepers(tmp_path, shelf)
+    first, second = await old.ready({}, writing=True), await old.ready({}, writing=True)
+    invite(a, "one"), invite(a, "two")
+    old.done(), old.done()
+    await new.ready({})
+    for turn in (first, second):
+        with pytest.raises(NotKept):
+            await old.save(turn)
+
+
+async def test_a_newer_copy_is_not_fetched_in_the_middle_of_a_change(tmp_path, shelf):
+    (a, old), (b, new) = keepers(tmp_path, shelf)
+    turn = await old.ready({}, writing=True)
+    await new.ready({}, writing=True)
+    invite(b, "newer")
+    new.done()
+    await new.save()
+    other = asyncio.create_task(old.ready({}, writing=True))
+    await asyncio.sleep(0.1)
+    assert not other.done() and invited(a) == set()
+    invite(a, "too late")
+    old.done()
+    await other
+    assert invited(a) == {"newer"}
+    with pytest.raises(NotKept):
+        await old.save(turn)
+
+
+async def test_a_voice_removed_on_another_server_soon_stops_playing_here(tmp_path, shelf):
+    now = [0.0]
+    (a, old), (b, new) = keepers(tmp_path, shelf, clock=lambda: now[0])
+    await old.ready({}, writing=True)
+    invite(a, "asked to be removed")
+    old.done()
+    await old.save()
+    await new.ready({}, writing=True)
+    with b:
+        b.execute("DELETE FROM invite")
+    new.done()
+    await new.save()
+    now[0] = 60
+    await old.ready({})
+    assert invited(a) == set()
+
+
+async def test_a_change_is_not_called_kept_when_another_server_took_over_while_it_was_sent(tmp_path, shelf):
+    (a, old), _ = keepers(tmp_path, shelf)
+    turn = await old.ready({}, writing=True)
+    invite(a, "one")
+    old.done()
+    write = shelf.write
+
+    def slowly(name, data):
+        write(name, data)
+        if name == "naanum.db":
+            write("holder", b"another server")
+
+    shelf.write = slowly
+    with pytest.raises(NotKept):
+        await old.save(turn)
+
+
+async def test_a_new_server_claims_the_bucket_before_it_looks_inside(tmp_path, shelf):
+    done = []
+    names, write = shelf.names, shelf.write
+    shelf.names = lambda: done.append("look") or names()
+    shelf.write = lambda name, data: done.append(name) or write(name, data)
+    await keepers(tmp_path, shelf)[0][1].ready({})
+    assert done[:2] == ["holder", "look"]

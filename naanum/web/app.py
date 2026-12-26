@@ -110,10 +110,14 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection, kee
             return await call_next(request)
         writing = request.method not in ("GET", "HEAD")
         try:
-            await keeper.ready(request.headers, writing=writing)
-            reply = await call_next(request)
-            if keeper.changed and writing:
-                await keeper.save()
+            copy = await keeper.ready(request.headers, writing=writing)
+            try:
+                reply = await call_next(request)
+            finally:
+                if writing:
+                    keeper.done()
+            if writing:
+                await keeper.save(copy)
             elif keeper.changed:
                 keeper.save_soon()
             return reply
