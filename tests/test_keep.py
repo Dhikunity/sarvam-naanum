@@ -9,6 +9,7 @@ from fastapi.testclient import TestClient
 from naanum.config import Settings
 from naanum.db import connect
 from naanum.keep import Keeper, NotKept
+from naanum.stories import StoryStore
 from naanum.web.app import clear_old_recordings_once, create_app
 from tests.helpers import add
 
@@ -270,3 +271,84 @@ async def test_a_new_server_claims_the_bucket_before_it_looks_inside(tmp_path, s
     shelf.write = lambda name, data: done.append(name) or write(name, data)
     await keepers(tmp_path, shelf)[0][1].ready({})
     assert done[:2] == ["holder", "look"]
+
+
+async def test_a_change_that_never_ends_cannot_hold_everyone_up_or_take_the_bucket(tmp_path, shelf, monkeypatch):
+    monkeypatch.setattr("naanum.keep.PATIENCE", 0.05)
+    (_, old), (_, new) = keepers(tmp_path, shelf)
+    await old.ready({}, writing=True)  # and never done
+    await new.ready({})
+    holder = shelf.files["holder"]
+    with pytest.raises(NotKept):
+        await asyncio.wait_for(old.ready({}, writing=True), 1)
+    assert shelf.files["holder"] == holder, "the healthy server keeps its place"
+    old.done()
+    await old.ready({})
+
+
+async def test_a_recording_removed_by_the_last_change_in_progress_is_fetched_again(tmp_path, shelf):
+    (a, old), (b, new) = keepers(tmp_path, shelf)
+    story = add(StoryStore(a, tmp_path / "old"))
+    await old.ready({}, writing=True)
+    old.done()
+    await old.save()
+    turn = await old.ready({}, writing=True)
+    await new.ready({}, writing=True)
+    invite(b, "newer")
+    new.done()
+    await new.save()
+    other = asyncio.create_task(old.ready({}, writing=True))
+    await asyncio.sleep(0.1)
+    StoryStore(a, tmp_path / "old").remove(story.id)
+    old.done()
+    await other
+    clips = StoryStore(a, tmp_path / "old").clips(story.id)
+    assert clips and all(clip.audio.exists() for clip in clips)
+    with pytest.raises(NotKept):
+        await old.save(turn)
+
+
+async def test_a_recording_nothing_refers_to_is_deleted_everywhere(tmp_path, shelf):
+    (a, old), (b, new) = keepers(tmp_path, shelf)
+    add(StoryStore(a, tmp_path / "old"))
+    await old.ready({}, writing=True)
+    old.done()
+    await old.save()
+    shelf.files["audio/left-behind.mp3"] = b"someone's voice"
+    await new.ready({})
+    assert not (tmp_path / "new" / "audio" / "left-behind.mp3").exists()
+    assert new.changed
+    await new.save()
+    assert "audio/left-behind.mp3" not in shelf.files
+    assert len([name for name in shelf.files if name.startswith("audio/")]) == 2
+
+
+async def test_a_slow_upload_does_not_count_as_a_change_in_progress(tmp_path, fake, shelf, monkeypatch):
+    monkeypatch.setattr("naanum.web.app.UPLOAD_SECONDS", 0.1)
+    home = tmp_path / "server"
+    conn = connect(home)
+    keeper = Keeper(conn, home, shelf)
+    app = create_app(Settings(data_dir=home, admin_password=PASSWORD), fake, conn, keeper)
+    sent, said = [{"type": "http.request", "body": b"{", "more_body": True}], []
+
+    async def receive():
+        if sent:
+            return sent.pop()
+        assert keeper._writing == 0
+        await asyncio.sleep(60)
+
+    async def send(message):
+        said.append(message)
+
+    scope = {"type": "http", "asgi": {"version": "3.0"}, "http_version": "1.1", "method": "POST", "scheme": "https", "path": "/api/voices",
+             "raw_path": b"/api/voices", "query_string": b"", "root_path": "", "headers": [], "client": ("1.1.1.1", 1), "server": ("testserver", 443)}
+    await asyncio.wait_for(app(scope, receive, send), 3)
+    assert said[0]["status"] == 503 and keeper._writing == 0
+
+
+def test_a_recording_that_is_too_big_is_still_refused_plainly(server):
+    def parts():
+        for _ in range(7):
+            yield bytes(1_000_000)
+
+    assert server().post("/admin/api/invites", auth=WHO, headers=PAGE, content=parts()).status_code == 413

@@ -21,6 +21,7 @@ DATABASE = "naanum.db"
 HOLDER = "holder"  # names the one server whose copy is the newest
 SOUNDS = "audio/"
 AT_ONCE = 8
+PATIENCE = 10  # seconds to wait for changes in progress before asking people to try again
 FRESH = 15  # seconds. A voice removed through another server stops playing here within this time.
 SOON = 2  # seconds. Counts of listeners can wait this long, and are then sent together.
 
@@ -143,24 +144,33 @@ class Keeper:
         self._copy += 1
 
     async def _fetch(self, bucket: Bucket) -> None:
-        # Said first, so that the server before us can no longer save over what we are about to read.
+        # Nothing is replaced in the middle of a change, and no new change can start while this has its turn.
+        # A server that is stuck gives up here, before it takes the bucket from one that works.
+        await asyncio.wait_for(self._idle.wait(), PATIENCE)
+        # Said before looking, so that the server before us can no longer save over what we are about to read.
         await asyncio.to_thread(bucket.write, HOLDER, self._me)
         names = await asyncio.to_thread(bucket.names)
+        kept = {name.removeprefix(SOUNDS) for name in names if name.startswith(SOUNDS)}
         if DATABASE in names:
             database = await asyncio.to_thread(bucket.read, DATABASE)
-            kept = {name.removeprefix(SOUNDS) for name in names if name.startswith(SOUNDS)}
             found = {}
             await _all(lambda name: found.__setitem__(name, bucket.read(SOUNDS + name)), kept - self._here())
-            await self._idle.wait()  # nothing is replaced in the middle of a change
             _replace(self._conn, database)
             for name, sound in found.items():
                 (self._sounds / name).write_bytes(sound)
-            for name in self._here() - kept:
-                (self._sounds / name).unlink()
-            self._kept, self._saved = kept, self._conn.total_changes
+            self._saved = self._conn.total_changes
+        # A save that was cut short can leave a recording that no story has any more, perhaps one somebody removed.
+        for name in self._here() - self._named():
+            (self._sounds / name).unlink()
+        self._kept = kept
+        if kept - self._here():
+            self._saved = -1  # so the next save deletes them from the bucket as well
         self._copy += 1
         self._ready, self._checked = True, self._clock()
         self._after()
+
+    def _named(self) -> set[str]:
+        return {row[0] for row in self._conn.execute("SELECT audio FROM clip UNION SELECT audio FROM reply")}
 
     def _here(self) -> set[str]:
         return {path.name for path in self._sounds.iterdir()}

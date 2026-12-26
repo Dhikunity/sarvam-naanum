@@ -18,6 +18,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.requests import ClientDisconnect
 
 from naanum.budget import Budget, network_of
 from naanum.config import Settings
@@ -34,6 +35,7 @@ from naanum.web.errors import ApiError
 from naanum.web.limits import BodyLimit, visitor_address
 
 BROWSER_COOKIE = "naanum_browser"
+UPLOAD_SECONDS = 20  # a recording is small, so a slower upload has stalled
 MAX_BODY_BYTES = 5_000_000
 STATIC = Path(__file__).parent.parent / "static"
 
@@ -110,6 +112,12 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection, kee
             return await call_next(request)
         writing = request.method not in ("GET", "HEAD")
         try:
+            if writing:  # read first, so that a slow upload is never a change in progress
+                try:
+                    async with asyncio.timeout(UPLOAD_SECONDS):
+                        await request.body()
+                except (TimeoutError, ClientDisconnect):
+                    raise NotKept from None
             copy = await keeper.ready(request.headers, writing=writing)
             try:
                 reply = await call_next(request)
