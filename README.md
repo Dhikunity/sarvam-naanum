@@ -4,7 +4,10 @@
 
 **Say what you feel. Find who feels it too. In every Indian language Sarvam knows.**
 
-Naanum does two things:
+Naanum is a social app that connects people through their voices. Anyone can say what they feel, freely, in their own language,
+and be understood by someone who speaks another. AI carries the words. The connection is between people.
+
+It does two things:
 
 - **Find.** Say what you're going through, out loud, in your own language. Naanum finds the voices of people who have lived it, and you read them in
   your language while you hear them.
@@ -44,7 +47,7 @@ translation starts when someone finishes speaking, so that the whole sentence ca
 
 | Sarvam model or product | What it does here |
 |---|---|
-| Saaras (`saaras:v4`) | Writes down what people say, and tells which language it is |
+| Saaras (`saaras:v4`) | Writes down what people say, and tells which language it is. It is told to expect the name "Sarvam", which it once wrote as "Serum" |
 | Sarvam Prism | Checks every message for danger, spots hurtful words, and picks the closest story or answer |
 | Mayura (`mayura:v1`) | Translates live turns, captions and questions in everyday language, between 11 languages |
 | Sarvam-Translate (`sarvam-translate:v1`) | Does the same whenever one of the other 12 languages is involved |
@@ -76,7 +79,8 @@ and English only.
    stays on your phone until you have given a nickname, said you are 18 or older, and agreed.
 2. **Read it, then post.** Sarvam writes down what you said and checks it. You read and hear it before you post it, and the
    administrator listens once before it goes out. If you choose to keep it in the timeline on your phone, you can see there how it is doing.
-   Phones are often shared, so nothing is kept without asking.
+   Your answer also comes first in your own feed while it waits, and only you see it there. Phones are often shared, so nothing is kept
+   without asking.
 3. **People listen and read** in the feed. The words of each post turn into the reader's own language as it comes into view, and the
    original is one tap away. Each language is translated once and kept. A person counts once as a listener and once as
    Naanum, per browser.
@@ -142,6 +146,12 @@ National Legal Services Authority. Stories about life abroad point to the neares
 ## How it's built
 
 Python with FastAPI, SQLite, ffmpeg and plain JavaScript, around the Sarvam models above. There is no tracking, and pages load nothing from other companies.
+
+Live talk needs no special connection: each page asks for what is new, and the answer waits until something happens. So it also
+suits hosts that allow only ordinary requests.
+
+Recordings from strangers are opened with care: ffmpeg accepts only the kinds of sound that phones record, and it is given none of
+the app's keys. Ten wrong administrator passwords stop that network for 15 minutes.
 
 The pattern around the microphone is a kolam, drawn at doorsteps to welcome people: one line that goes around every dot.
 It swells with your voice. Animations use [GSAP](https://gsap.com), served from this app under its
