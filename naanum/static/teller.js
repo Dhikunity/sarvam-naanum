@@ -430,7 +430,7 @@ function drawStory() {
   const out = status === 'published';
   $('story-title').textContent = out ? (reach ? say(reach === 1 ? 'reached_one' : 'reached_many', { count: reach }) : say('out_now')) : quick() && status === 'review' ? say('posted') : say(`story_${status}`);
   text('story-note', out ? (reach ? say('reached_note') : say('out_note')) : quick() && status === 'review' ? say('posted_note') : say(`story_${status}_note`));
-  document.querySelector('[data-screen="story"]').dataset.sky = out ? 'sunrise' : 'morning';
+  document.querySelector('[data-screen="story"]').dataset.sky = out ? 'leaf' : 'night';
   const { heard_in: languages, naanum, reposted } = story;
   text('counts', out && [languages > 1 && say('heard_languages', { count: languages }), naanum && say('naanum_by', { count: naanum }),
     reposted && say('passed_by', { count: reposted })].filter(Boolean).join('. '));

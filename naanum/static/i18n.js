@@ -1808,6 +1808,16 @@ export const STRINGS = {
     'hi-IN': 'विषय',
     'en-IN': 'Topics',
   },
+  your_turn: {
+    'ta-IN': 'இப்ப உங்க முறை',
+    'hi-IN': 'अब आपकी बारी',
+    'en-IN': 'Your turn',
+  },
+  next_voice: {
+    'ta-IN': 'அடுத்த குரல்',
+    'hi-IN': 'अगली आवाज़',
+    'en-IN': 'Next voice',
+  },
   feed_note: {
     'ta-IN': 'ஒவ்வொரு குரலும் ஒருத்தரோட அனுபவம். இது ஆலோசனை இல்ல.',
     'hi-IN': 'हर आवाज़ एक इंसान का अनुभव है, सलाह नहीं।',

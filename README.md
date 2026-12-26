@@ -92,7 +92,7 @@ National Legal Services Authority. Stories about life abroad point to the neares
 ## What you can do
 
 - **Record and post** a short voice on a topic, and send the topic to friends.
-- **Listen to tiny podcasts and read them** in your language, say Naanum, save them, repost them, and send them on.
+- **Swipe through tiny podcasts.** Each voice fills the screen, and its words light up in your language while you listen. Say Naanum, save them, repost them, and send them on.
 - **Talk live**, one turn at a time, in two different languages. Each turn is checked and translated as soon as you finish
   speaking. You can also type and read.
 - **Speak or type** what you're facing, and hear the closest story. If nothing fits, Naanum says so.
@@ -215,6 +215,7 @@ again. The rough word was gone and the other words were still there.
   listener first asks for a language, and everything in a live talk, is shown without anyone checking it.
 - Everyday spoken Tamil is harder to translate than written Tamil. "I understood that you should ask when you don't know" came out
   as "I understand that you're not sure if you can ask". The written form of the same sentence came out right.
+- Words light up at a guessed pace, from the length of each word. They are not matched to the sound, so they can run a little ahead or behind.
 - A timeline belongs to one browser. Clearing its cookies, or not opening Naanum for 90 days, loses it. Counts are per browser too,
   so someone could count twice from two phones.
 - Even among the eleven languages with a voice, the meaning can flip. "I lost my job" became "I got the job" from Bengali and from Odia.

@@ -2,7 +2,7 @@ import { connect } from './connection.js';
 import { createFeed } from './feed.js';
 import { about, isQuestion, shownIn, t, translatedNote } from './i18n.js';
 import { fillLanguages, languageOf, htmlLang, nameOf } from './languages.js';
-import { arrive, createBridge, createDance, createKolam, createLooking, meet, petals } from './motion.js';
+import { arrive, createBridge, createDance, createKolam, createLooking, createTurning, meet, petals } from './motion.js';
 import { smaller } from './photo.js';
 import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, forgetVoice, keepLanguage, keptVoices, sendLink, whenTextsArrive } from './page.js';
 
@@ -225,7 +225,10 @@ async function send(what, path, text) {
 }
 const sendVoice = (voice) => send(voice.id, `/?voice=${voice.id}`, isQuestion(voice.answers) ? say(`q_${voice.answers}`) : 'Naanum');
 
+const last = $('last'); // after the last voice, it is their turn
+createTurning($('last-ring'));
 const feed = createFeed({
+  turning: createTurning,
   audio: $('feed-audio'), call,
   language: () => now.language, busy: () => Boolean(now.busy), copied: () => now.copied,
   topic: () => (now.screen === 'home' ? now.today?.question : null),
@@ -256,10 +259,11 @@ function drawTopics() {
 function drawToday() {
   const { question, voices } = now.today;
   drawTopics();
-  $('today').textContent = say(`q_${question}`);
+  $('today').textContent = $('last-question').textContent = say(`q_${question}`);
   $('answer-today').href = document.querySelector('[data-tab="record"]').href = `/tell?q=${question}`;
-  $('feed-lead').textContent = !voices ? '' : voices.length ? say('feed_note') : say('feed_empty');
-  feed.list($('feed'), voices ?? []);
+  $('feed-lead').textContent = voices && !voices.length ? say('feed_empty') : '';
+  last.hidden = !voices; // so that it isn't the first thing to flash up
+  feed.list($('feed'), voices ?? [], last);
   $('send-today').textContent = now.copied === 'today' ? say('link_ready') : say('send_topic');
 }
 

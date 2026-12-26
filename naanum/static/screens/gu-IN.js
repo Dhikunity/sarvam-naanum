@@ -213,6 +213,8 @@ export default {
   q_studies: "ભણતરમાં મુશ્કેલ સમય દરમિયાન તમને કોણે મદદ કરી?",
   q_change: "તમે તમારી આસપાસ શું બદલવા માંગો છો?",
   q_proud: "તમને શાંતિથી શેનો ગર્વ છે?",
+  naanum_word: "નાનમ",
+  open_voice: "{name} ને કંઈક પૂછો",
   send_topic: "મિત્રોને મોકલો",
   tab_feed: "ફીડ",
   tab_find: "શોધો",

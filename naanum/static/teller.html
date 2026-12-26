@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Naanum: tell your story</title>
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#ffc93d">
+<meta name="theme-color" content="#1a2360">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css">
 <script defer src="/static/vendor/gsap.min.js"></script>
 <script type="module" src="/static/teller.js"></script>
 </head>
-<body class="app" data-sky="sunrise">
+<body class="app" data-sky="rani">
 
 <header class="bar">
   <a class="brand" href="/" lang="ta" data-t-label="to_start">நானும்</a>
@@ -27,7 +27,7 @@
 <main>
   <noscript><p class="note">Naanum needs JavaScript. If you need someone now, call <a href="tel:14416">14416</a>.</p></noscript>
 
-  <section data-screen="agree" data-sky="sunrise" hidden>
+  <section data-screen="agree" data-sky="night" hidden>
     <h1 tabindex="-1" id="agree-title"></h1>
     <p class="lead" id="agree-lead"></p>
     <div class="held" id="held" hidden><p class="words" id="held-words"></p></div>
@@ -70,7 +70,7 @@
     </form>
   </section>
 
-  <section data-screen="answer" data-sky="sunrise" hidden>
+  <section data-screen="answer" data-sky="rani" hidden>
     <label class="field" id="topic-field"><span data-t="record_topic"></span><select id="topic"></select></label>
     <p class="note" id="count"></p>
     <h1 tabindex="-1" id="prompt"></h1>
@@ -90,7 +90,7 @@
     </div>
   </section>
 
-  <section data-screen="choose" data-sky="morning" hidden>
+  <section data-screen="choose" data-sky="night" hidden>
     <h1 tabindex="-1" id="choose-title"></h1>
     <p id="choose-why"></p>
     <p class="words" id="choose-words"></p>
@@ -106,7 +106,7 @@
     </div>
   </section>
 
-  <section data-screen="story" data-sky="morning" hidden>
+  <section data-screen="story" data-sky="night" hidden>
     <h1 tabindex="-1" id="story-title"></h1>
     <p id="story-note"></p>
     <div class="free" id="talking" hidden>
@@ -157,7 +157,7 @@
     <button class="link" id="remove" data-t="remove"></button>
   </section>
 
-  <section data-screen="end" data-sky="morning" hidden>
+  <section data-screen="end" data-sky="night" hidden>
     <h1 tabindex="-1" id="end-title"></h1>
     <p id="end-note"></p>
     <div class="actions"><a class="main" href="/" data-t="to_listening"></a></div>

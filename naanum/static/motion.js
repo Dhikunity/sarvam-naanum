@@ -151,6 +151,17 @@ export function createLooking(svg) {
   };
 }
 
+/** A large, quiet kolam behind a voice. It turns while that voice is heard. */
+export function createTurning(svg) {
+  tie(svg);
+  let turning = null;
+  return (on) => {
+    if (!moving() || (!on && !turning)) return;
+    turning ??= gsap.to(svg, { rotation: 360, duration: 40, ease: 'none', repeat: -1, paused: true });
+    turning.paused(!on);
+  };
+}
+
 // ---------- two people
 
 /** Two circles come together, as in the Naanum sign: someone, and someone who has been there too. */

@@ -1,4 +1,4 @@
-// The feed: short voices to play and read right in the list, with an icon for everything someone can do with one.
+// The feed: one voice at a time fills the screen, and its words light up as it is heard. Timelines show the same posts as cards.
 
 import { about, isQuestion, t, translatedNote } from './i18n.js';
 import { htmlLang } from './languages.js';
@@ -6,10 +6,32 @@ import { htmlLang } from './languages.js';
 const PLAY = 'M8 5v14l11.5-7z', PAUSE = 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z';
 const FACES = 5; // colours in style.css
 
+/** How many words have been said by now. A guess from their length: nobody timed them, and a translation has no times at all. */
+export function wordsSaid(words, part) {
+  if (!(part > 0)) return 0;
+  const letters = words.reduce((sum, word) => sum + word.length, 0);
+  let before = 0;
+  return words.filter((word) => { const begun = before < part * letters; before += word.length; return begun; }).length;
+}
+
+export const sizeOf = (text) => (text.length <= 90 ? 'big' : text.length <= 200 ? 'middle' : 'small');
+
+/** Nothing plays until someone asks for it. After that, swiping to the next voice plays it, until they pause. */
+export function createListening() {
+  let on = false, at = null;
+  return {
+    started(id = at) { on = true; at = id; },
+    stopped() { on = false; },
+    /** The voice to play now that this one is in front, if any. */
+    swipe(id) { const next = on && id !== at ? id : null; at = id; return next; },
+  };
+}
+
 /** `language` is the reader's. `call` asks the server. The rest is what the page does when someone taps. */
-export function createFeed({ audio, language, call, busy, topic, copied, onPlay, onTap, onOpen, onSend, onHelp, onProblem }) {
+export function createFeed({ audio, language, call, busy, topic, copied, onPlay, onTap, onOpen, onSend, onHelp, onProblem, turning }) {
   const lists = new Map(); // each list on the page, and the posts drawn in it
   let playing = null;      // the id of the voice in the player
+  const listening = createListening();
   const reached = new Set(), fetching = new Set();
   const say = (key, blanks) => t(key, language(), blanks);
   const posts = () => [...lists.values()].flatMap((list) => list.posts);
@@ -40,8 +62,24 @@ export function createFeed({ audio, language, call, busy, topic, copied, onPlay,
     }
   }, { threshold: 0.4 });
 
+  function pause() { listening.stopped(); audio.pause(); }
+  // A voice never goes on in someone's pocket or in another app.
+  document.addEventListener('visibilitychange', () => { if (document.hidden && !audio.paused) pause(); });
+
+  // The voice in front is the one that crosses the middle of the screen, however long its words are.
+  const fronts = new Map();
+  const inFront = (holder) => new IntersectionObserver((entries) => {
+    const entry = entries.find(({ isIntersecting }) => isIntersecting);
+    if (!entry) return;
+    document.body.style.setProperty('--tone', getComputedStyle(entry.target).getPropertyValue('--tone'));
+    const post = posts().find(({ item }) => item === entry.target), next = listening.swipe(post?.voice.id ?? null);
+    if (next) play(post.voice);
+    else if (!post) audio.pause(); // the last screen asks for their own voice, so it is quiet
+  }, { root: holder, rootMargin: '-50% 0px -50% 0px' });
+
   function play(voice) {
-    if (playing === voice.id && !audio.paused) return audio.pause();
+    if (playing === voice.id && !audio.paused) return pause();
+    listening.started(voice.id);
     if (playing !== voice.id) { playing = voice.id; audio.src = voice.clip.audio; }
     onPlay();
     audio.play().catch(() => {}); // a phone may want one more touch
@@ -59,7 +97,7 @@ export function createFeed({ audio, language, call, busy, topic, copied, onPlay,
   for (const event of ['play', 'pause', 'ended']) audio.addEventListener(event, draw);
   audio.addEventListener('error', () => { if (audio.getAttribute('src')) onProblem({ code: 'gone' }); });
 
-  function make(voice, rows) {
+  function make(voice, rows, place) {
     const item = document.getElementById('post').content.firstElementChild.cloneNode(true);
     const part = (name) => item.querySelector(name);
     const text = (name, words, lang) => {
@@ -68,8 +106,21 @@ export function createFeed({ audio, language, call, busy, topic, copied, onPlay,
       place.hidden = !words;
       if (lang) place.lang = htmlLang(lang);
     };
-    const post = { voice, item, original: false };
-    part('.face').dataset.colour = voice.id % FACES;
+    const post = { voice, item, original: false }, turn = turning(part('.ring'));
+    let words = [];
+    const write = (said, lang) => {
+      const place = part('.said');
+      place.lang = htmlLang(lang);
+      if (place.dataset.text === said) return;
+      place.dataset.text = said;
+      words = said.split(/\s+/).filter(Boolean);
+      place.dataset.size = sizeOf(said);
+      place.replaceChildren(...words.flatMap((word) => [Object.assign(document.createElement('span'), { textContent: word }), ' ']));
+    };
+    item.dataset.colour = part('.face').dataset.colour = (place ?? voice.id) % FACES;
+    // Anywhere on a full-screen voice plays or pauses it. The round button does the same for a keyboard or a screen reader.
+    if (place !== null) item.addEventListener('click', (event) => { if (!event.target.closest('button, a') && !getSelection().toString()) play(post.voice); });
+    part('.next').addEventListener('click', () => item.nextElementSibling?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
     part('.face').textContent = [...voice.nickname][0].toUpperCase();
     part('.round-play').addEventListener('click', () => play(post.voice));
     part('.show').addEventListener('click', () => { if (post.voice.clip.caption) { post.original = !post.original; post.draw(); } else translate(post.voice); });
@@ -80,7 +131,10 @@ export function createFeed({ audio, language, call, busy, topic, copied, onPlay,
 
     post.progress = () => {
       const here = playing === post.voice.id && audio.duration;
-      part('.track i').style.width = `${here ? Math.min(100, (audio.currentTime / audio.duration) * 100) : 0}%`;
+      const heard = here ? Math.min(1, audio.currentTime / audio.duration) : 0, said = wordsSaid(words, heard);
+      part('.track i').style.width = `${heard * 100}%`;
+      item.classList.toggle('hearing', heard > 0 && !audio.ended);
+      part('.said').querySelectorAll('span').forEach((word, i) => word.classList.toggle('lit', i < said));
     };
     post.draw = () => {
       const { voice: now, original } = post, { clip } = now, reader = language(), own = now.language === reader;
@@ -88,9 +142,10 @@ export function createFeed({ audio, language, call, busy, topic, copied, onPlay,
       text('.name', now.nickname);
       text('.speaks', about('speaks', now.language, reader));
       text('.sampled', now.is_sample && say('sample'));
-      text('.answered', now.answers !== topic() && isQuestion(now.answers) && say(`q_${now.answers}`));
+      text('.answered', (place !== null || now.answers !== topic()) && isQuestion(now.answers) && say(`q_${now.answers}`));
       const shown = clip.caption ?? clip.original;
-      text('.said', shown?.text, clip.caption ? reader : now.language);
+      write(shown?.text ?? '', clip.caption ? reader : now.language);
+      turn(on);
       text('.labels', [
         clip.computer_voice && say(now.is_sample ? 'computer_voice' : 'computer_voice_real'),
         clip.caption?.automatic && !own && translatedNote(now.language, reader, reader),
@@ -104,6 +159,8 @@ export function createFeed({ audio, language, call, busy, topic, copied, onPlay,
       part('.law-call').hidden = now.theme !== 'legal';
       part('.law-call').textContent = say('legal_help');
       text('.post-help', now.show_help && say('help'));
+      part('.next').setAttribute('aria-label', say('next_voice'));
+      text('.advice', place !== null && say('feed_note'));
       part('.round-play path').setAttribute('d', on ? PAUSE : PLAY);
       part('.round-play').setAttribute('aria-label', `${on ? say('pause') : say('listen')}: ${now.nickname}`);
       text('.heard', copied() === now.id ? say('link_ready') : now.heard ? say('heard_by', { count: now.heard }) : !now.naanum && !now.reposted && say('first_listener'));
@@ -124,16 +181,23 @@ export function createFeed({ audio, language, call, busy, topic, copied, onPlay,
 
   return {
     draw,
-    pause: () => audio.pause(),
-    /** Posts are made again only when the list itself changes, so nobody loses their place or the voice they are hearing. */
-    list(holder, rows) {
+    pause,
+    /** Posts are made again only when the list itself changes, so nobody loses their place or the voice they are hearing.
+     * With a `last` screen after them, each post is a screen of its own. */
+    list(holder, rows, last = null) {
       const key = rows.map((voice) => voice.id).join();
       let list = lists.get(holder);
       if (list?.key !== key) {
-        list = { key, posts: rows.map((voice) => make(voice, () => rows)) };
+        list = { key, posts: rows.map((voice, i) => make(voice, () => rows, last ? i : null)) };
         lists.get(holder)?.posts.forEach(({ item }) => { clearTimeout(seen.get(item)); watcher.unobserve(item); });
         lists.set(holder, list);
-        holder.replaceChildren(...list.posts.map((post) => post.item));
+        holder.replaceChildren(...list.posts.map((post) => post.item), ...(last ? [last] : []));
+        if (last) {
+          holder.scrollTop = 0;
+          fronts.get(holder)?.disconnect();
+          fronts.set(holder, inFront(holder));
+          for (const item of holder.children) fronts.get(holder).observe(item);
+        }
       }
       const fresh = list.rows !== rows; // the server sent them again, perhaps in another language
       list.rows = rows;

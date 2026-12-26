@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Naanum</title>
 <meta name="description" content="Tiny podcasts in every Indian language. Say it in your own voice, and hear people who have been there too.">
-<meta name="theme-color" content="#ffc93d">
+<meta name="theme-color" content="#1a2360">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/static/style.css">
 <script defer src="/static/vendor/gsap.min.js"></script>
 <script type="module" src="/static/app.js"></script>
 </head>
-<body class="app" data-sky="sunrise">
+<body class="app" data-sky="feed">
 
 <header class="bar">
   <button class="brand" id="to-start" lang="ta" data-t-label="to_start">நானும்</button>
@@ -27,20 +27,26 @@
 <main>
   <noscript><p class="note">Naanum needs JavaScript. If you need someone now, call <a href="tel:14416">14416</a>.</p></noscript>
 
-  <section data-screen="home" data-sky="sunrise" hidden>
-    <div class="actions" id="replies" hidden></div>
-    <div class="topics" id="topics" role="group" data-t-label="topics"></div>
-    <h1 tabindex="-1" id="today"></h1>
-    <div class="row invite">
-      <a class="main" id="answer-today" data-t="answer_today"></a>
-      <button class="plain" id="send-today"></button>
+  <section data-screen="home" data-sky="feed" hidden>
+    <div class="over">
+      <h1 class="unseen" tabindex="-1" id="today"></h1>
+      <div class="topics" id="topics" role="group" data-t-label="topics"></div>
+      <div class="actions" id="replies" hidden></div>
     </div>
-    <p class="note" id="feed-lead"></p>
-    <ul class="posts" id="feed"></ul>
-    <p class="note" id="screen-note" hidden></p>
+    <ul class="slides" id="feed">
+      <li class="post last" id="last">
+        <svg class="ring" id="last-ring" viewBox="-40 -40 80 80" aria-hidden="true"></svg>
+        <p class="turn" data-t="your_turn"></p>
+        <p class="said" data-size="big" id="last-question"></p>
+        <p id="feed-lead"></p>
+        <a class="main" id="answer-today" data-t="answer_today"></a>
+        <button class="plain" id="send-today"></button>
+        <p class="note" id="screen-note" hidden></p>
+      </li>
+    </ul>
   </section>
 
-  <section data-screen="find" data-sky="sunrise" hidden>
+  <section data-screen="find" data-sky="leaf" hidden>
     <h1 tabindex="-1" data-t="ask"></h1>
     <div class="stage">
       <svg class="kolam" id="kolam" viewBox="-200 -200 400 400" aria-hidden="true"></svg>
@@ -72,7 +78,7 @@
     <a class="link" id="home-both" href="/both" data-t="try_both" hidden></a>
   </section>
 
-  <section data-screen="said" data-sky="sunrise" hidden>
+  <section data-screen="said" data-sky="leaf" hidden>
     <h1 class="small" tabindex="-1" data-t="you_said"></h1>
     <p class="words" id="said-words"></p>
     <p class="note" id="said-tidied" hidden><span data-t="tidied"></span> <button class="link" id="said-exact" data-t="exact_words"></button></p>
@@ -107,7 +113,7 @@
     <button class="link" id="letter-back" data-t="go_back"></button>
   </section>
 
-  <section data-screen="story" data-sky="morning" hidden>
+  <section data-screen="story" data-sky="night" hidden>
     <svg class="meeting" id="meeting" viewBox="0 0 132 72" aria-hidden="true"><circle class="me" cx="46" cy="36" r="30"/><circle class="them" cx="86" cy="36" r="30"/><path d="M66 13.6a30 30 0 0 1 0 44.8a30 30 0 0 1 0-44.8z"/></svg>
     <h1 tabindex="-1" id="story-title"></h1>
     <p class="note" id="story-speaks"></p>
@@ -184,7 +190,7 @@
     </div>
   </section>
 
-  <section data-screen="timeline" data-sky="morning" hidden>
+  <section data-screen="timeline" data-sky="night" hidden>
     <h1 tabindex="-1" data-t="timeline"></h1>
     <p id="timeline-empty" data-t="timeline_empty" hidden></p>
     <div class="feed" id="timeline-mine" hidden>
@@ -205,14 +211,14 @@
     <button class="link" id="timeline-home" data-t="hear_today"></button>
   </section>
 
-  <section data-screen="theirs" data-sky="morning" hidden>
+  <section data-screen="theirs" data-sky="night" hidden>
     <h1 tabindex="-1" data-t="timeline_theirs"></h1>
     <p id="theirs-note"></p>
     <ul class="posts" id="theirs"></ul>
     <button class="main" id="theirs-home" data-t="hear_today"></button>
   </section>
 
-  <section data-screen="meet" data-sky="morning" hidden>
+  <section data-screen="meet" data-sky="night" hidden>
     <h1 tabindex="-1" id="meet-title"></h1>
     <ul class="facts">
       <li data-t="meet_turns"></li>
@@ -226,13 +232,13 @@
     <button class="link" id="meet-back" data-t="go_back"></button>
   </section>
 
-  <section data-screen="asking" data-sky="morning" hidden>
+  <section data-screen="asking" data-sky="night" hidden>
     <h1 tabindex="-1" id="asking-title"></h1>
     <p id="asking-left"></p>
     <div class="actions"><button class="plain" id="stop-asking" data-t="stop_asking"></button></div>
   </section>
 
-  <section data-screen="none" data-sky="morning" hidden>
+  <section data-screen="none" data-sky="night" hidden>
     <h1 tabindex="-1" data-t="none_title"></h1>
     <div class="actions">
       <button class="main" id="none-again" data-t="none_again"></button>
@@ -278,24 +284,31 @@
 
 <template id="post">
   <li class="post">
+    <svg class="ring" viewBox="-40 -40 80 80" aria-hidden="true"></svg>
     <div class="who">
       <span class="face" aria-hidden="true"></span>
       <p><span class="name"></span> <span class="note speaks"></span></p>
     </div>
-    <p class="note answered"></p>
-    <p class="tag sampled"></p>
-    <p class="said"></p>
-    <p class="original first-words"></p>
-    <p class="note labels"></p>
-    <button class="link show"></button>
-    <p class="note law"></p>
-    <a class="link law-call" href="tel:15100"></a>
-    <button class="link post-help"></button>
+    <div class="tells">
+      <p class="answered"></p>
+      <p class="tag sampled"></p>
+      <p class="said"></p>
+      <p class="original first-words"></p>
+      <button class="link show"></button>
+      <p class="note law"></p>
+      <a class="link law-call" href="tel:15100"></a>
+      <button class="link post-help"></button>
+    </div>
     <div class="playing">
       <button class="round-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>
       <span class="track"><i></i></span>
+      <button class="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
     </div>
-    <p class="note heard"></p>
+    <div class="small">
+      <p class="note labels"></p>
+      <p class="note heard"></p>
+      <p class="note advice"></p>
+    </div>
     <div class="does">
       <button data-do="naanum"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg><b></b></button>
       <button data-do="reposted"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10V8a2 2 0 0 1 2-2h11M15 3l3 3-3 3M19 14v2a2 2 0 0 1-2 2H6M9 21l-3-3 3-3"/></svg><b></b></button>
