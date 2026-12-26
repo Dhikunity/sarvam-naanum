@@ -22,6 +22,7 @@ from naanum.budget import Budget, network_of
 from naanum.config import Settings
 from naanum.db import connect
 from naanum.lobby import Lobby
+from naanum.progress import HEADER, Progress, Watched
 from naanum.questions import QuestionStore
 from naanum.sarvam import Sarvam
 from naanum.stories import StoryStore
@@ -51,6 +52,7 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
         yield
         ticking.cancel()
 
+    client, progress = Watched(client), Progress()
     app = FastAPI(title="Naanum", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.settings = settings
     app.state.client = client
@@ -82,6 +84,11 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
     async def both_sides():
         return FileResponse(STATIC / "both.html")
 
+    @app.get("/api/steps/{name}")
+    async def steps(name: str):
+        """How far a request has come, for the page that sent it."""
+        return JSONResponse({"steps": progress.steps(name)}, headers={"Cache-Control": "no-store"})
+
     @app.exception_handler(ApiError)
     async def plain_error(_: Request, error: ApiError):
         return JSONResponse(error.body(), error.status)
@@ -99,7 +106,8 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
         connected = request.client.host if request.client else None
         forwarded = request.headers.getlist("x-forwarded-for")
         request.state.network = network_of(visitor_address(connected, forwarded, settings.proxy_hops or 0))
-        reply = await call_next(request)
+        with progress.follow(request.headers.get(HEADER, "")):
+            reply = await call_next(request)
         reply.headers.update(_HEADERS)
         reply.headers.setdefault("Cache-Control", "no-store" if request.url.path.startswith(("/admin", "/api/teller", "/api/live")) else "no-cache")
         if not known or request.url.path == "/":  # opening the app again keeps someone's timeline for longer

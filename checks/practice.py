@@ -66,13 +66,16 @@ class StandIn:
         return Dictated(f"அது வந்து, அது வந்து, {text}", text, "ta-IN")
 
     async def translate(self, text, source, target):
+        await asyncio.sleep(0 if source == target else 0.5)
         return text if source == target else f"({target[:2]}, practice) {text}"
 
     async def yes_probability(self, state, instructions):
+        await asyncio.sleep(0.4)
         return 0.0
 
     async def choose(self, state, instructions, options):
         if set(options) == set(KINDS):
+            await asyncio.sleep(0.6)
             return {kind: 0.9 if kind == ("insult" if "முட்டாள்" in state else "fine") else 0.02 for kind in options}
         await asyncio.sleep(0.8)
 
@@ -137,12 +140,14 @@ async def add_own_voice(store):
 
 
 async def add_quick_voices(store):
-    """Three answers to every shared question, so the first screen has something to hear. They are samples, said by a computer."""
+    """Three answers to every other shared question, so the first screen has something to hear. They are samples, said by a computer."""
     said = [("Kaveri", "ta-IN", {"ta-IN": "ஒரு நண்பர்கிட்ட அஞ்சு நிமிஷம் பேசினேன். அது போதும்னு தோணுச்சு.", "en-IN": "I talked to a friend for five minutes. That was enough.", "hi-IN": "मैंने एक दोस्त से पाँच मिनट बात की। उतना काफ़ी था।"}),
             ("Sagar", "hi-IN", {"hi-IN": "मैंने फ़ोन बंद किया और टहलने निकल गया।", "en-IN": "I switched off my phone and went for a walk.", "ta-IN": "போன அணைச்சிட்டு ஒரு நடை போனேன்."}),
             ("Asha", "te-IN", {"te-IN": "ఒక చిన్న పని పూర్తి చేశాను.", "en-IN": "I finished one small thing.", "hi-IN": "मैंने एक छोटा काम पूरा किया।", "ta-IN": "ஒரு சின்ன வேலைய முடிச்சேன்."})]
     sounds = await asyncio.gather(*(StandIn().speak(words[language], language) for _, language, words in said))
     for name, question in QUESTIONS.items():
+        if name == "hackathon":
+            continue  # its samples are real app ones, in samples/stories.json
         for (nickname, language, words), sound in zip(said, sounds, strict=True):
             story = store.add_story(nickname=nickname, language=language, theme=question.theme, title_en=question.text_en,
                                     summary_en=words["en-IN"], is_sample=True, answers=name)

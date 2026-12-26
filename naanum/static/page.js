@@ -48,15 +48,22 @@ export function follow(field, before, language) {
   if (field.value === before) field.value = language;
 }
 
+let watcher = null;
+/** The card beside the phone may follow what is sent. It gets (path, options), and may return {headers, answered, stopped}. */
+export function watchCalls(next) { watcher = next; }
+
 /** Returns the answer, or throws {code, show_help} with a reason the pages can say. */
 export async function call(path, options) {
+  const seen = watcher?.(path, options);
   let reply, body = null;
   try {
-    reply = await fetch(`/api${path}`, options);
+    reply = await fetch(`/api${path}`, seen?.headers ? { ...options, headers: { ...options.headers, ...seen.headers } } : options);
     if (reply.status !== 204) body = await reply.json();
   } catch {
+    seen?.stopped();
     throw { code: 'unavailable', show_help: true };
   }
+  if (reply.ok) seen?.answered(body); else seen?.stopped();
   if (!reply.ok) throw body?.code && body.code !== 'invalid' ? body : { code: 'unavailable', show_help: true };
   return body;
 }
@@ -102,10 +109,11 @@ export function createSpeaker(holder, { say, busy, label, canType = () => true, 
   const part = (name) => holder.querySelector(name);
   const mic = part('.mic'), form = part('.typing'), box = part('textarea');
   let state = { phase: 'idle' }, typing = false;
+  const tell = (phase) => dispatchEvent(new CustomEvent('speaking', { detail: phase }));
   const recorder = createRecorder({
     button: mic, maxSeconds: 28,
-    onState: (next) => { state = next; if (next.phase === 'starting') onStart(); draw(); },
-    onDone: onBlob, onCancel,
+    onState: (next) => { state = next; if (next.phase === 'starting') onStart(); tell(next.phase); draw(); },
+    onDone: onBlob, onCancel() { tell('cancelled'); onCancel?.(); },
     onStream: (stream) => holder.dispatchEvent(new CustomEvent('voice', { detail: stream })),
     onError: (code) => { if (code !== 'mic_ready') typing = true; onError(code); },
   });

@@ -1,13 +1,16 @@
 """Quick voices: one answer to a question everybody gets. They go through every check and approval a story does."""
 
+import asyncio
+import re
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from naanum.db import connect
-from naanum.publishing import describe, with_prompt
+from naanum.publishing import describe, load_samples, with_prompt
 from naanum.stories import Caption
 from naanum.voices import QUESTIONS, todays
+from naanum.web.admin import SAMPLES
 from tests.helpers import FINE, wav
 
 AGREED = {"nickname": "Selvi", "language": "ta-IN", "answers": "first_job", "adult": True, "consent": True}
@@ -270,3 +273,18 @@ def test_the_administrator_sees_which_question_it_answers(settings, fake, conn, 
     with TestClient(create_app(replace(settings, admin_password="long enough here"), fake, conn)) as web:
         [shown] = web.get("/admin/api/stories", auth=("admin", "long enough here")).json()["stories"]
     assert shown["asked"] == "What did your first job teach you?"
+
+
+def test_the_hackathon_topic_starts_with_samples_that_sound_like_people_and_say_they_are_samples(api, store, fake):
+    asyncio.run(load_samples(fake, store, SAMPLES))
+    voices = api.get("/api/voices?question=hackathon&lang=en-IN").json()["voices"]
+    assert len(voices) == 3 and all(voice["is_sample"] and voice["answers"] == "hackathon" for voice in voices)
+    for voice in voices:
+        words = voice["clip"]["caption"]["text"]
+        assert len(re.findall(r"[.!?]", words)) >= 4 and len(words) < 420  # a real recording is at most 28 seconds
+
+
+def test_a_real_voice_comes_before_the_samples(api, store, fake):
+    asyncio.run(load_samples(fake, store, SAMPLES))
+    mine = voice(store, question="hackathon")
+    assert ids(api.get("/api/voices?question=hackathon").json()["voices"])[0] == mine.id

@@ -1,4 +1,5 @@
 import { connect } from './connection.js';
+import { createBeside } from './beside.js';
 import { createFeed, nameIcons } from './feed.js';
 import { about, isQuestion, shownIn, t, translatedNote } from './i18n.js';
 import { fillLanguages, languageOf, htmlLang, nameOf } from './languages.js';
@@ -675,6 +676,7 @@ $('meet').addEventListener('submit', (event) => { event.preventDefault(); askToT
 addEventListener('hashchange', () => { roomCode(); whoIsFree(); });
 call('/live').then(({ both }) => { now.both = both; draw(); }).catch(() => {});
 
+createBeside();
 fillLanguages($('letter-language'));
 createDance($('wave'), audio);
 createBridge($('bridge'));

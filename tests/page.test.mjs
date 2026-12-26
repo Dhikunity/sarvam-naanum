@@ -86,7 +86,7 @@ test('every page hands its sounds over ready to play, not as a raw answer', () =
 });
 
 test('no function on a page reuses a name the page imports, which would hide it', () => {
-  for (const page of ['app', 'feed', 'live', 'teller', 'both', 'admin', 'page']) {
+  for (const page of ['app', 'beside', 'feed', 'flow', 'live', 'teller', 'both', 'admin', 'page']) {
     const code = readFileSync(new URL(`../naanum/static/${page}.js`, import.meta.url), 'utf8');
     const names = [...code.matchAll(/^import \{([^}]+)\}/gm)].flatMap(([, list]) => list.split(',').map((one) => one.trim().split(' as ').pop()));
     const taken = [...code.matchAll(/function \w+\(([^)]*)\)/g)].flatMap(([, list]) => list.match(/\w+/g) ?? []);

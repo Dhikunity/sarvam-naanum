@@ -190,13 +190,13 @@ async def load_samples(client: Sarvam, store: StoryStore, path: Path) -> int:
         voices = await asyncio.gather(*(client.speak(clip["words"][sample["language"]], sample["language"]) for clip in sample["clips"]))
         story = store.add_story(
             nickname=sample["nickname"], language=sample["language"], theme=sample["theme"],
-            title_en=sample["title_en"], summary_en=sample["summary_en"], is_sample=True)
+            title_en=sample["title_en"], summary_en=sample["summary_en"], is_sample=True, answers=sample.get("answers"))
         for clip, voice in zip(sample["clips"], voices, strict=True):
             words = clip["words"]
             # The words in the sample's own language are what is read out. The rest wait for a speaker to check them.
-            captions = {lang: Caption(words[lang], False, lang == sample["language"]) for lang in CAPTIONED}
+            captions = {lang: Caption(words[lang], False, lang == sample["language"]) for lang in {*CAPTIONED, sample["language"]}}
             store.add_clip(story.id, clip["prompt"], voice, words[sample["language"]],
-                           with_prompt(clip["prompt"], words["en-IN"]), captions, computer_voice=True)
+                           with_prompt(clip["prompt"], words["en-IN"], sample.get("answers")), captions, computer_voice=True)
         revision = store.get(story.id).revision
         store.teller_approves(story.id, revision=revision)
         store.publish(story.id, revision=revision)

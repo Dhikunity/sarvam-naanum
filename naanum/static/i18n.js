@@ -1828,6 +1828,156 @@ export const STRINGS = {
     'hi-IN': 'पूछिए',
     'en-IN': 'Ask',
   },
+  side_title: {
+    'ta-IN': 'ஒவ்வொரு இந்திய மொழியிலயும் குட்டி பாட்காஸ்ட்',
+    'hi-IN': 'हर भारतीय भाषा में छोटे-छोटे पॉडकास्ट',
+    'en-IN': 'Tiny podcasts, in every Indian language',
+  },
+  side_say: {
+    'ta-IN': 'மனசுல இருக்கறத சொல்லுங்க',
+    'hi-IN': 'मन की बात कहिए',
+    'en-IN': 'Express yourself',
+  },
+  side_say_more: {
+    'ta-IN': 'உங்க மொழியில, உங்க குரல்ல, 28 செகண்ட் வரைக்கும்.',
+    'hi-IN': 'अपनी भाषा में, अपनी आवाज़ में, 28 सेकंड तक।',
+    'en-IN': 'In your language and your own voice, for up to 28 seconds.',
+  },
+  side_kind: {
+    'ta-IN': 'அன்பான ஃபில்டர்',
+    'hi-IN': 'नरम फ़िल्टर',
+    'en-IN': 'Kind Filter',
+  },
+  side_kind_more: {
+    'ta-IN': 'மத்தவங்கள காயப்படுத்துற வார்த்தைய பீப் பண்ணும், இல்ல மென்மையா மாத்தும். எப்படின்னு நீங்க முடிவு பண்ணுங்க.',
+    'hi-IN': 'दूसरों को चोट पहुँचाने वाले शब्द पर बीप लगता है, या वह नरम हो जाता है। कैसे, यह आप चुनते हैं।',
+    'en-IN': 'Words that hurt others are beeped or made gentler. You choose how.',
+  },
+  side_read: {
+    'ta-IN': 'எல்லாருக்கும் புரியும்',
+    'hi-IN': 'सब समझते हैं',
+    'en-IN': 'Everyone understands',
+  },
+  side_read_more: {
+    'ta-IN': 'Sarvam மொழிபெயர்க்குது. ஒவ்வொருத்தரும் அவங்க மொழியில படிக்கலாம்.',
+    'hi-IN': 'Sarvam अनुवाद करता है। हर कोई अपनी भाषा में पढ़ता है।',
+    'en-IN': 'Sarvam translates it, so people read you in their own language.',
+  },
+  side_talk: {
+    'ta-IN': 'நேரடியா பேசுங்க',
+    'hi-IN': 'सीधे बात कीजिए',
+    'en-IN': 'Talk live',
+  },
+  side_talk_more: {
+    'ta-IN': 'ரெண்டு பேர், ரெண்டு மொழி, ஒரே பேச்சு.',
+    'hi-IN': 'दो लोग, दो भाषाएँ, एक बातचीत।',
+    'en-IN': 'Two people, two languages, one conversation.',
+  },
+  side_yes: {
+    'ta-IN': 'உங்க சம்மதம் தான் முதல்ல',
+    'hi-IN': 'पहले आपकी हाँ',
+    'en-IN': 'Your yes comes first',
+  },
+  side_yes_more: {
+    'ta-IN': 'நீங்க சரின்னு சொல்லாம எதுவும் வெளிய போகாது. ஒவ்வொரு குரலையும் ஒருத்தர் கேட்ட பிறகு தான் வெளியிடுவோம்.',
+    'hi-IN': 'आपकी हाँ के बिना कुछ बाहर नहीं जाता। हर आवाज़ को कोई इंसान सुनता है, तभी वह सबको मिलती है।',
+    'en-IN': 'Nothing goes out without it. A person also listens to every voice before others can.',
+  },
+  flow_title: {
+    'ta-IN': 'உங்க குரல் போற வழி',
+    'hi-IN': 'आपकी आवाज़ का रास्ता',
+    'en-IN': 'Where your voice goes',
+  },
+  flow_example: {
+    'ta-IN': 'உதாரணம்',
+    'hi-IN': 'उदाहरण',
+    'en-IN': 'Example',
+  },
+  flow_live: {
+    'ta-IN': 'உங்க குரல், இப்போ',
+    'hi-IN': 'आपकी आवाज़, अभी',
+    'en-IN': 'Your voice, right now',
+  },
+  flow_hint: {
+    'ta-IN': 'ஃபோன்ல பேசுங்க. உங்க குரல் போற வழிய இங்க பாக்கலாம்.',
+    'hi-IN': 'फ़ोन पर बोलिए, और अपनी आवाज़ का रास्ता यहाँ देखिए।',
+    'en-IN': 'Speak on the phone, and watch your own voice here.',
+  },
+  flow_beep: {
+    'ta-IN': 'பீப்',
+    'hi-IN': 'बीप',
+    'en-IN': 'beep',
+  },
+  step_speak: {
+    'ta-IN': 'நீங்க பேசுறீங்க',
+    'hi-IN': 'आप बोलते हैं',
+    'en-IN': 'You speak',
+  },
+  step_type: {
+    'ta-IN': 'நீங்க எழுதுனீங்க',
+    'hi-IN': 'आपने लिखा',
+    'en-IN': 'You type',
+  },
+  step_held: {
+    'ta-IN': 'உங்க ஃபோன்லயே இருக்கு',
+    'hi-IN': 'अभी आपके फ़ोन पर ही है',
+    'en-IN': 'Still only on your phone',
+  },
+  step_send: {
+    'ta-IN': 'Naanum-க்கு போகுது',
+    'hi-IN': 'Naanum तक पहुँचना',
+    'en-IN': 'Reaching Naanum',
+  },
+  step_writing: {
+    'ta-IN': 'எழுத்தா மாத்துறோம்',
+    'hi-IN': 'शब्दों में लिखना',
+    'en-IN': 'Writing down your words',
+  },
+  step_safety: {
+    'ta-IN': 'நீங்க பாதுகாப்பா இருக்கீங்களான்னு பாக்குறோம்',
+    'hi-IN': 'देखना कि आप सुरक्षित हैं',
+    'en-IN': 'Checking that you’re safe',
+  },
+  step_kindness: {
+    'ta-IN': 'அன்பான ஃபில்டர்',
+    'hi-IN': 'नरम फ़िल्टर',
+    'en-IN': 'Kind Filter',
+  },
+  step_translating: {
+    'ta-IN': 'மொழிபெயர்க்கிறோம்',
+    'hi-IN': 'अनुवाद',
+    'en-IN': 'Translating',
+  },
+  step_voice: {
+    'ta-IN': 'குரல் தயாராகுது',
+    'hi-IN': 'आवाज़ बनाना',
+    'en-IN': 'Making the voice',
+  },
+  step_matching: {
+    'ta-IN': 'இதே மாதிரி அனுபவம் உள்ளவர தேடுறோம்',
+    'hi-IN': 'ऐसा ही अनुभव खोजना',
+    'en-IN': 'Finding a person with the same experience',
+  },
+  step_yes: {
+    'ta-IN': 'உங்க சம்மதத்துக்கு காத்திருக்கோம்',
+    'hi-IN': 'आपकी हाँ का इंतज़ार',
+    'en-IN': 'Waiting for your yes',
+  },
+  step_choose: {
+    'ta-IN': 'ஒரு வார்த்தை காயப்படுத்தலாம். எப்படி மாத்தணும்னு நீங்க சொல்லுங்க',
+    'hi-IN': 'एक शब्द चोट पहुँचा सकता है। क्या करना है, आप चुनिए',
+    'en-IN': 'One word may hurt someone. You choose what happens',
+  },
+  step_ready: {
+    'ta-IN': 'உங்க ஃபோன்ல ரெடி',
+    'hi-IN': 'आपके फ़ोन पर तैयार',
+    'en-IN': 'Ready on your phone',
+  },
+  step_stopped: {
+    'ta-IN': 'இங்கயே நின்னுடுச்சு',
+    'hi-IN': 'यह यहीं रुक गया',
+    'en-IN': 'It stopped here',
+  },
   open_voice: {
     'ta-IN': '{name} கிட்ட கேளுங்க',
     'hi-IN': '{name} से कुछ पूछिए',

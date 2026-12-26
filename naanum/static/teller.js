@@ -1,3 +1,4 @@
+import { createBeside } from './beside.js';
 import { arrive, createKolam, petals } from './motion.js';
 import { connect } from './connection.js';
 import { TOPICS, about, isQuestion, t, translatedNote } from './i18n.js';
@@ -574,6 +575,7 @@ $('agree').addEventListener('change', draw);
 fillLanguages($('agree').elements.language);
 $('agree').elements.language.value = now.language;
 $('agree').elements.nickname.value = keptVoices()[0]?.nickname ?? ''; // only if they chose to keep a voice on this phone
+createBeside();
 $('topic').append(...TOPICS.map((name) => new Option('', name)));
 if (isQuestion(topic)) $('topic').value = topic;
 $('topic').addEventListener('change', (event) => {

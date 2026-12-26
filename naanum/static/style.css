@@ -199,7 +199,7 @@ section:has(#replies:not([hidden])) .slides { top: 12rem; }
 .slides .said { margin-top: .5rem; line-height: 1.32; }
 .slides [data-size="big"] { font-size: clamp(1.7rem, 7.4vw, 2.1rem); }
 .slides [data-size="middle"] { font-size: 1.45rem; }
-.slides [data-size="small"] { font-size: 1.2rem; line-height: 1.45; }
+.slides [data-size="small"] { font-size: 1.12rem; line-height: 1.42; }
 .slides .round-play { background: #fff; color: var(--ink); }
 .slides .round-play:focus-visible { outline-color: #fff; }
 .slides .track { background: rgb(255 255 255 / .35); }
@@ -229,8 +229,8 @@ section:has(#replies:not([hidden])) .slides { top: 12rem; }
 
 /* On a computer it is still a phone app, so it is shown in a phone. Fixed parts stay inside it, because of the transform. */
 @media (min-width: 48rem) {
-  html:has(.phone) { height: 100%; background: #dfe3f5; }
-  .phone { position: relative; width: 24.375rem; height: min(52.75rem, 100dvh / var(--size) - 3.4rem); min-height: 0; margin: max(1.7rem, (100dvh / var(--size) - 52.75rem) / 2) auto 0; zoom: var(--size); --size: 1; padding-top: 3.125rem; overflow: hidden; transform: translateZ(0); border-radius: 3.4rem; box-shadow: 0 0 0 .7rem #08090f, 0 0 0 .82rem #6d728c, 0 1.6rem 3.5rem .6rem rgb(20 26 80 / .35); }
+  html:has(.phone) { --tall: 1; --broad: 1; --size: min(var(--tall), var(--broad)); height: 100%; background: #dfe3f5; }
+  .phone { position: relative; width: 24.375rem; height: min(52.75rem, 100dvh / var(--size) - 3.4rem); min-height: 0; margin: max(1.7rem, (100dvh / var(--size) - 52.75rem) / 2) auto 0; zoom: var(--size); padding-top: 3.125rem; overflow: hidden; transform: translateZ(0); border-radius: 3.4rem; box-shadow: 0 0 0 .7rem #08090f, 0 0 0 .82rem #6d728c, 0 1.6rem 3.5rem .6rem rgb(20 26 80 / .35); }
   body.phone[data-sky="feed"] { height: min(52.75rem, 100dvh / var(--size) - 3.4rem); }
   .phone::before { content: ""; position: absolute; z-index: 4; inset: 0 0 auto; height: 3.125rem; background: url('/static/phone-status.svg') center / 100% 100% no-repeat; pointer-events: none; }
   .phone[data-sky="morning"]::before { filter: invert(1); }
@@ -249,9 +249,59 @@ section:has(#replies:not([hidden])) .slides { top: 12rem; }
 }
 
 /* In a short window the whole phone gets smaller, instead of losing its lower half */
-@media (min-width: 48rem) and (max-height: 56rem) { .phone { --size: .88; } }
-@media (min-width: 48rem) and (max-height: 50rem) { .phone { --size: .78; } }
-@media (min-width: 48rem) and (max-height: 45rem) { .phone { --size: .7; } }
+@media (min-width: 48rem) and (max-height: 56rem) { html:has(.phone) { --tall: .88; } }
+@media (min-width: 48rem) and (max-height: 50rem) { html:has(.phone) { --tall: .78; } }
+@media (min-width: 48rem) and (max-height: 45rem) { html:has(.phone) { --tall: .7; } }
+@media (min-width: 52rem) and (max-width: 68rem) { html:has(.app) { --broad: .86; } } /* leaves room for the cards */
+
+/* Beside the phone: what Naanum does, and the way a voice goes. They are outside the body, which is the phone. */
+.beside { display: none; }
+@media (min-width: 52rem) {
+  .beside { position: fixed; top: 0; bottom: 0; width: calc(50vw - 13rem * var(--size)); padding: calc(max(1.7rem, (100dvh / var(--size) - 52.75rem) / 2) * var(--size)) clamp(.7rem, 3vw, 3.5rem) .8rem; display: grid; align-items: start; pointer-events: none; font: 400 1rem/1.45 var(--face); color: var(--ink); }
+  .beside.left { left: 0; justify-items: end; }
+  .beside.right { right: 0; justify-items: start; }
+  html:has([data-screen="help"]:not([hidden])) .beside { display: none; } /* nothing stands beside someone who needs help */
+}
+@media (min-width: 52rem) and (max-width: 68rem) {
+  .beside { padding-inline: .7rem; }
+  .sheet { --near: .84; }
+  .sheet .features { gap: .9rem; }
+  .sheet .features div { display: contents; }
+  .sheet .features li { grid-template-columns: 2.1rem 1fr; align-items: center; gap: .35rem .6rem; }
+  .sheet .features svg { width: 2.1rem; height: 2.1rem; padding: .42rem; }
+  .sheet .features p { grid-column: 1 / -1; }
+}
+.sheet { zoom: calc(var(--tall) * var(--near, 1)); width: 100%; max-width: 21rem; max-height: 100%; overflow-y: auto; scrollbar-width: none; pointer-events: auto; padding: 1.5rem 1.3rem; border-radius: 1.8rem; background: var(--paper); }
+.sheet h2 { font-size: 1.3rem; line-height: 1.25; text-wrap: balance; }
+.features { margin: 1.3rem 0 0; padding: 0; list-style: none; display: grid; gap: 1.1rem; }
+.features li { display: grid; grid-template-columns: 2.4rem 1fr; gap: .75rem; }
+.features svg { box-sizing: border-box; width: 2.4rem; height: 2.4rem; padding: .5rem; border-radius: 50%; background: var(--on, var(--rani)); fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.features li:nth-child(2) { --on: #b3400f; }
+.features li:nth-child(3) { --on: var(--leaf); }
+.features li:nth-child(4) { --on: #1f5fa8; }
+.features li:nth-child(5) { --on: #5a2a8c; }
+.features b { font-weight: 700; line-height: 1.3; }
+.features p, .hint { font-size: .92rem; line-height: 1.4; }
+.mark { width: fit-content; margin-bottom: .7rem; padding: .4rem .7rem; border-radius: 1rem; border: 1.5px dashed currentColor; font-size: .8rem; font-weight: 600; line-height: 1.3; }
+.mark.live { border: 1.5px solid var(--rani); background: var(--rani); color: #fff; }
+.way { margin: 1.2rem 0 0; padding: 0; list-style: none; }
+.way li { position: relative; display: grid; gap: .15rem; padding: 0 0 1.05rem 2rem; animation: arrive .45s var(--wait) both; }
+.way li::before { content: ""; position: absolute; left: 0; top: .1rem; width: 1.3rem; height: 1.3rem; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--marigold); background: var(--marigold) url('/static/tick.svg') center / .9rem no-repeat; }
+.way li:not(:last-child)::after { content: ""; position: absolute; left: .58rem; top: 1.55rem; bottom: .05rem; width: .15rem; border-radius: 1rem; background: var(--marigold); transform-origin: top; animation: reach .35s var(--wait) both; }
+.way [data-state="doing"]::before { border-color: var(--rani); background: var(--paper); animation: ring 1.1s infinite ease-out; }
+.way [data-state="waiting"]::before { border: 2px dashed var(--rani); background: var(--paper); }
+.way [data-state="stopped"]::before { border-color: #6d728c; background: #6d728c; }
+.way b { font-size: .98rem; font-weight: 600; line-height: 1.5; }
+.way [data-state="doing"] b, .way [data-state="waiting"] b { color: var(--rani); }
+.way small { font-size: .8rem; line-height: 1.3; }
+.way small:empty { display: none; }
+.way p { margin-top: .3rem; padding: .55rem .75rem; border-radius: .25rem 1rem 1rem 1rem; background: #eef0fa; font-size: .9rem; line-height: 1.4; unicode-bidi: plaintext; }
+.way s { text-decoration-thickness: 2px; text-decoration-color: var(--rani); }
+.way p mark { font-weight: 600; }
+.hint { margin-top: .2rem; }
+@keyframes arrive { from { opacity: 0; transform: translateY(.7rem); } }
+@keyframes reach { from { transform: scaleY(0); } }
+@keyframes ring { from { box-shadow: 0 0 0 0 rgb(196 23 95 / .5); } to { box-shadow: 0 0 0 .6rem rgb(196 23 95 / 0); } }
 
 /* The button sits in the middle of a kolam */
 .stage { position: relative; }
@@ -401,4 +451,4 @@ mark { padding: 0 .3rem; border-radius: .3rem; background: var(--me); color: var
 .practice { padding: .45rem 1.25rem; background: var(--paper); color: var(--ink); font-size: .8rem; line-height: 1.35; text-align: center; }
 
 @media (min-width: 60rem) { body:not(.phone) main { padding-top: 3rem; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

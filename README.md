@@ -9,7 +9,8 @@ own language, in up to 28 seconds. Someone who doesn't speak your language opens
 theirs. If they have lived it too, they say **Naanum**. They can save it, repost it, answer the question themselves, ask you
 something, or talk with you live while Sarvam translates.
 
-It works like any phone app, with four icons at the bottom: **Feed**, **Find**, **Record** and **Timeline**. On a computer it is shown inside a phone. One topic is always
+It works like any phone app, with four icons at the bottom: **Feed**, **Find**, **Record** and **Timeline**. On a computer it is shown inside a phone, with a card on each side: what Naanum does,
+and the way your voice goes, step by step, while it happens. One topic is always
 open: **Sarvam Hackathon**, where everyone taking part can say what it has been like for them.
 
 > Everyone shares their success. Naanum shares how they got there.
@@ -76,6 +77,11 @@ and English only.
 4. **It spreads.** People save it to their own timeline, repost it, or send it as a link on WhatsApp. Nobody needs an account.
    A shared timeline shows only reposts, and doesn't say whose it is.
 5. **You find others.** After sharing, you hear people who answered the same question or spoke on the same topic.
+
+On a computer, the card beside the phone shows each of these steps as the server really takes it: which Sarvam model is at work, how long it
+took, and where it waits for your yes. Until you speak it plays an example, marked as one, with what the Kind Filter and Mayura really
+answered to that sentence on 26 December 2026. The server keeps only the names and times of the steps, in memory, and starts clearing them
+after a minute. It never keeps the words. If someone may be in danger, the card shows nothing about them.
 
 On the real service, one spoken Tamil answer was written down, checked, translated into two languages and ready to share in 3.1
 seconds, and in Telugu 1.4 seconds after the first Telugu reader opened it. That was one try, with a computer-made voice.
@@ -154,7 +160,8 @@ uv run python -m checks.practice
 uv run --env-file .env uvicorn --factory naanum.web.app:production --no-proxy-headers
 ```
 
-Open http://localhost:8000/admin and press "Load the samples" to add 14 written sample stories, read by a computer voice.
+Open http://localhost:8000/admin and press "Load the samples" to add 17 written sample stories, read by a computer voice.
+Three of them answer the Sarvam Hackathon topic, so that nobody arrives at an empty page. They are made up, and labelled as samples.
 
 **Online.** The `Dockerfile` builds the whole app. Run exactly one instance, because live talks are kept in its memory.
 Attach a disk at `/data`, and set `PROXY_HOPS` to the number of proxies in front of the app, usually 1. Daily spending
