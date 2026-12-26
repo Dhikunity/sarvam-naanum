@@ -22,7 +22,7 @@ One topic is always open: **Sarvam Hackathon**, where everyone taking part can s
 
 > Everyone shares their success. Naanum shares how they got there.
 
-Built for the Sarvam Year-End Hackathon 2026. **Live link:** not online yet.
+Built for the Sarvam Year-End Hackathon 2026. **Live link:** https://naanum.development.catalystappsail.in
 
 ## Sarvam is the heart of it
 
