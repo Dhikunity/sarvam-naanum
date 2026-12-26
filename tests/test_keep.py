@@ -352,3 +352,14 @@ def test_a_recording_that_is_too_big_is_still_refused_plainly(server):
             yield bytes(1_000_000)
 
     assert server().post("/admin/api/invites", auth=WHO, headers=PAGE, content=parts()).status_code == 413
+
+
+def test_waiting_for_news_never_touches_the_bucket(server, shelf):
+    web = server()
+    seats = web.post("/api/live/both", json={"language": "ta-IN", "other": "hi-IN"}).json()
+    line = {"X-Naanum-Line": web.post("/api/live/join", json={"as": "seat", "seat": seats["seeker"]}).json()["line"]}
+    opened = len(shelf.opened_with)
+    for _ in range(3):
+        assert web.get("/api/live/next", headers=line).json()["messages"]
+        assert web.post("/api/live/say", headers=line, json={"type": "typing"}).status_code == 204
+    assert len(shelf.opened_with) == opened

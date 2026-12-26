@@ -328,14 +328,9 @@ async function loadTalks() {
 }
 $('talks').addEventListener('toggle', () => { if ($('talks').open) loadTalks().catch((error) => tell(error.message, true)); });
 
-/** Whether live talk could connect here. The server says something within 5 seconds. */
-const canConnect = () => new Promise((resolve) => {
-  const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/live/socket`);
-  const done = (works) => { clearTimeout(waiting); socket.close(); resolve(works); };
-  const waiting = setTimeout(() => done(false), 9000);
-  socket.onmessage = () => done(true);
-  socket.onerror = () => done(false);
-});
+/** Whether live talk could connect here. A stranger who tries to join is answered, but gets no line. */
+const canConnect = () => fetch('/api/live/join', { method: 'POST', body: '{}' })
+  .then((reply) => reply.json()).then(({ messages }) => messages[0].message.type === 'refused').catch(() => false);
 $('check-host').addEventListener('click', () => act($('check-host'), 'Checking. This takes a few seconds…', async () => {
   const [{ sound, bucket, proxies, believed }, live] = await Promise.all([call('/host'), canConnect()]);
   const found = [

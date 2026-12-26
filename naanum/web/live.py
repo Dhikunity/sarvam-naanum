@@ -1,17 +1,19 @@
 """Connects two people's pages to the lobby.
 
-Events travel over a WebSocket. Turns are uploaded and heard over ordinary requests. A seat, a story key and a
-room code are secrets, so they are only ever sent in a header or a message, never in an address.
+Everything travels over ordinary requests, because some hosts allow nothing else. A page asks for what is new, and
+asks again as soon as it is answered. A seat, a line, a story key and a room code are secrets, so they are only ever
+sent in a header or a message, never in an address.
 """
 
 import asyncio
 import json
 import logging
-import time
+from collections.abc import Callable
 from datetime import datetime, timezone
 from typing import Annotated
 
-from fastapi import APIRouter, Form, Header, Request, Response, UploadFile, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Form, Header, Query, Request, Response, UploadFile
+from fastapi.exceptions import RequestValidationError
 from pydantic import BaseModel
 
 from naanum.budget import speech_paise, text_paise, turn_paise
@@ -19,15 +21,16 @@ from naanum.config import MAX_TYPED_CHARS
 from naanum.kindness import Choice
 from naanum.lobby import Lobby, Refused
 from naanum.web.errors import ApiError
+from naanum.web.lines import Line, Lines
 from naanum.web.uploads import read_recording
 
 router = APIRouter(prefix="/api/live")
 
-PING_EVERY = 5  # the page answers each one. Its own timers stop when a phone sleeps or a tab is hidden.
+HOLD = 5  # seconds an answer waits for news. Well under the lobby's SILENT_AFTER, because asking is how a page says it is there.
 MAX_MESSAGE = 2000
-LAST = {"refused", "moved", "declined", "seat", "unavailable", "dropped"}  # nothing follows these
 
 Seat = Annotated[str, Header(alias="X-Naanum-Seat")]
+OnLine = Annotated[str, Header(alias="X-Naanum-Line")]
 
 
 class Room(BaseModel):
@@ -48,11 +51,12 @@ class Report(BaseModel):
     reason: str
 
 
-async def keep_time(lobby: Lobby) -> None:
+async def keep_time(lobby: Lobby, tidy: Callable[[], None] = lambda: None) -> None:
     while True:
         await asyncio.sleep(1)
         try:
             lobby.tick()
+            tidy()
         except Exception:  # one failure must not stop every talk's time limit
             logging.getLogger("naanum").exception("Live talk timekeeping failed")
 
@@ -123,60 +127,61 @@ async def voice(request: Request, turn_id: int, seat: Seat = ""):
         return Response(made, media_type="audio/mpeg")
 
 
-@router.websocket("/socket")
-async def socket(ws: WebSocket):
-    await ws.accept()
-    outbox: asyncio.Queue[dict] = asyncio.Queue()
-    sending = asyncio.create_task(_send_all(ws, outbox))
-    session = None
+@router.post("/join")
+async def join(request: Request):
+    """The first message says who this page is. The answer has its line, or says why there is none."""
+    lines, (token, line) = _lines(request), _lines(request).open()
     try:
-        hello = await asyncio.wait_for(_read(ws), 10)
-        session = ws.app.state.lobby.join(hello, outbox.put_nowait)
-        while session.open:
-            session.message(await _read(ws))
-        await asyncio.wait({sending}, timeout=5)  # the last message is on its way
+        line.session = _lobby(request).join(await _message(request), line.send)
     except Refused as refused:
-        outbox.put_nowait({"type": "refused", "code": refused.code})
-        await asyncio.wait({sending}, timeout=5)
-    except (WebSocketDisconnect, TimeoutError, ValueError, RuntimeError):
-        pass  # they left, said nothing, or sent something that isn't a message
-    finally:
-        if session:
-            session.close()
-        sending.cancel()
-        await _close(ws)
+        lines.drop(token)
+        return {"line": None, "messages": [{"n": 1, "message": {"type": "refused", "code": refused.code}}]}
+    except BaseException:
+        lines.drop(token)
+        raise
+    return {"line": token, "messages": line.waiting()}
 
 
-async def _read(ws: WebSocket) -> dict:
-    text = await ws.receive_text()
+@router.get("/next")
+async def news(request: Request, after: Annotated[int, Query(ge=0)] = 0, line: OnLine = ""):
+    """What happened after that message. Waits a few seconds when nothing has. Asking also says that the page is still there."""
+    mine = _line(request, line)
+    mine.session.message({"type": "here"})
+    return {"messages": await mine.after(after, HOLD)}
+
+
+@router.post("/say", status_code=204)
+async def say(request: Request, line: OnLine = ""):
+    mine, message = _line(request, line), await _message(request)
+    if message.get("type") == "bye":
+        mine.session.close()
+        _lines(request).drop(line)
+    else:
+        mine.session.message(message)
+    return Response(status_code=204)
+
+
+async def _message(request: Request) -> dict:
+    text = await request.body()
     if len(text) > MAX_MESSAGE:
-        raise ValueError("too long")
-    message = json.loads(text)
-    return message if isinstance(message, dict) else {}
-
-
-async def _send_all(ws: WebSocket, outbox: asyncio.Queue) -> None:
-    """Sends what the lobby says, and asks the page every few seconds whether it is still there."""
-    next_ping = time.monotonic() + PING_EVERY
+        raise ApiError("too_long")
     try:
-        while True:
-            try:
-                message = await asyncio.wait_for(outbox.get(), max(0.01, next_ping - time.monotonic()))
-            except TimeoutError:
-                message = {"type": "ping"}
-                next_ping = time.monotonic() + PING_EVERY
-            await ws.send_json(message)
-            if message["type"] in LAST:
-                return await _close(ws)
-    except (WebSocketDisconnect, RuntimeError):
-        pass
+        message = json.loads(text)
+    except ValueError:
+        message = None
+    if not isinstance(message, dict):
+        raise RequestValidationError([])
+    return message
 
 
-async def _close(ws: WebSocket) -> None:
-    try:
-        await ws.close()
-    except (WebSocketDisconnect, RuntimeError):
-        pass  # already closed
+def _line(request: Request, token: str) -> Line:
+    if (line := _lines(request).find(token)) is None:
+        raise ApiError("over")
+    return line
+
+
+def _lines(request: Request) -> Lines:
+    return request.app.state.lines
 
 
 class _plainly:

@@ -32,6 +32,7 @@ from naanum.stories import StoryStore
 from naanum.stratus import opener
 from naanum.web import admin, live, seeker, teller
 from naanum.web.errors import ApiError
+from naanum.web.lines import Lines
 from naanum.web.limits import BodyLimit, Guesses, visitor_address
 
 BROWSER_COOKIE = "naanum_browser"
@@ -53,7 +54,7 @@ _HEADERS = {
 def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection, keeper: Keeper | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        ticking = asyncio.create_task(live.keep_time(app.state.lobby))
+        ticking = asyncio.create_task(live.keep_time(app.state.lobby, app.state.lines.tidy))
         yield
         ticking.cancel()
         if keeper:
@@ -67,6 +68,7 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection, kee
     app.state.questions = QuestionStore(conn, app.state.stories)
     app.state.budget = Budget(conn, settings)
     app.state.lobby = Lobby(client, app.state.stories, settings)
+    app.state.lines = Lines()
     app.state.samples_lock = asyncio.Lock()
     app.state.guesses = Guesses()
     app.state.finishing = set()  # waiting answers being turned into clips right now
@@ -111,6 +113,11 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection, kee
         """Answers once everything is here, and after a change only once the change is kept."""
         if keeper is None or not request.url.path.startswith(("/api", "/admin")) or request.url.path.startswith("/api/steps"):
             return await call_next(request)
+        if request.url.path in ("/api/live/next", "/api/live/say"):  # asked for every few seconds, and only about talks held in memory
+            reply = await call_next(request)
+            if keeper.changed:
+                keeper.save_soon()
+            return reply
         writing = request.method not in ("GET", "HEAD")
         try:
             if writing:  # read first, so that a slow upload is never a change in progress

@@ -7,6 +7,7 @@ from naanum.config import Settings
 from naanum.sarvam import Word
 from naanum.web import live
 from naanum.web.app import create_app, production
+from naanum.web.lines import Lines
 from tests.helpers import FINE, add, rough_if, rough_word, wav
 
 CODE = "tea-and-letter"
@@ -14,7 +15,8 @@ PASSWORD = "a long test password"
 
 
 @pytest.fixture
-def make(settings, fake, conn):
+def make(settings, fake, conn, monkeypatch):
+    monkeypatch.setattr(live, "HOLD", 0.2)
     fake.scores, fake.transcript, fake.language = FINE, "नमस्ते दोस्त", "hi-IN"
     fake.words = (Word("नमस्ते", 0.1, 0.5), Word("दोस्त", 0.6, 1.0))
     opened = []
@@ -44,6 +46,42 @@ def seat(token):
     return {"X-Naanum-Seat": token}
 
 
+class Page:
+    """One open page: it joins with its first message, then keeps asking for what is new."""
+
+    def __init__(self, web):
+        self._web, self.line, self._got, self._after = web, None, [], 0
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        if self.line:
+            self.send_json({"type": "bye"})
+
+    def _take(self, body):
+        for one in body["messages"]:
+            self._after = one["n"]
+            self._got.append(one["message"])
+
+    def send_json(self, message):
+        if self.line is None:
+            body = self._web.post("/api/live/join", json=message).json()
+            self.line = body["line"]
+            return self._take(body)
+        assert self._web.post("/api/live/say", headers={"X-Naanum-Line": self.line}, json=message).status_code in (204, 409)
+
+    def ask(self, after=None):
+        return self._web.get("/api/live/next", params={"after": self._after if after is None else after}, headers={"X-Naanum-Line": self.line or ""})
+
+    def receive_json(self):
+        while not self._got:
+            reply = self.ask()
+            assert reply.status_code == 200, reply.text
+            self._take(reply.json())
+        return self._got.pop(0)
+
+
 def read(socket, kind):
     """The next message of this kind."""
     while (message := socket.receive_json())["type"] != kind:
@@ -57,11 +95,11 @@ def spent(conn, who="%"):
 
 def meet(web, story):
     """Seats for two people who have found each other."""
-    with web.websocket_connect("/api/live/socket") as teller:
+    with Page(web) as teller:
         teller.send_json({"as": "teller", "key": story.token})
         read(teller, "available")
         assert web.post("/api/live/available", json={"code": CODE, "story": story.id}).json() == {"available": True}
-        with web.websocket_connect("/api/live/socket") as seeker:
+        with Page(web) as seeker:
             seeker.send_json({"as": "seeker", "code": CODE, "story": story.id, "language": "ta-IN", "adult": True})
             read(teller, "request")
             teller.send_json({"type": "accept"})
@@ -70,7 +108,7 @@ def meet(web, story):
 
 def test_two_people_meet_and_talk(web, conn, story):
     seats = meet(web, story)
-    with web.websocket_connect("/api/live/socket") as seeker:
+    with Page(web) as seeker:
         seeker.send_json({"as": "seat", "seat": seats["seeker"]})
         read(seeker, "state")
         sent = web.post("/api/live/turn", headers=seat(seats["teller"]), files={"audio": ("a.wav", wav(), "audio/wav")})
@@ -95,7 +133,7 @@ def test_talks_with_a_room_code_have_their_own_limit(make, fake, story):
 
 def test_someone_can_report_after_the_other_person_left(web, conn, story):
     seats = meet(web, story)
-    with web.websocket_connect("/api/live/socket") as teller:
+    with Page(web) as teller:
         teller.send_json({"as": "seat", "seat": seats["teller"]})
         read(teller, "state")
         teller.send_json({"type": "leave"})
@@ -106,19 +144,52 @@ def test_someone_can_report_after_the_other_person_left(web, conn, story):
     assert tuple(conn.execute("SELECT reason, seeker_report FROM talk").fetchone()) == ("left", "unkind")
 
 
-@pytest.mark.parametrize("hello", [{}, [], {"as": "seat", "seat": "wrong"}, {"as": "seeker", "code": "wrong", "story": 1, "language": "ta-IN", "adult": True}])
-def test_a_stranger_is_refused_and_disconnected(web, story, hello):
-    with web.websocket_connect("/api/live/socket") as socket:
-        socket.send_json(hello)
-        assert socket.receive_json()["type"] == "refused"
-        assert socket.receive()["type"] == "websocket.close"
+@pytest.mark.parametrize("hello", [{}, {"as": "seat", "seat": "wrong"}, {"as": "seat", "seat": ["x"]},
+                                   {"as": "seeker", "code": "wrong", "story": 1, "language": "ta-IN", "adult": True}])
+def test_a_stranger_is_refused_and_given_no_line(web, story, hello):
+    body = web.post("/api/live/join", json=hello).json()
+    assert body["line"] is None and [one["message"]["type"] for one in body["messages"]] == ["refused"]
+    for line in ("", "wrong"):
+        assert web.get("/api/live/next", headers={"X-Naanum-Line": line}).status_code == 409
+        assert web.post("/api/live/say", headers={"X-Naanum-Line": line}, json={"type": "leave"}).status_code == 409
 
 
-@pytest.mark.parametrize("sent", ["not json", "x" * 5000])
-def test_nonsense_closes_the_connection(web, sent):
-    with web.websocket_connect("/api/live/socket") as socket:
-        socket.send_text(sent)
-        assert socket.receive()["type"] == "websocket.close"
+@pytest.mark.parametrize("sent", [b"not json", b"[]", b'"x"', b'{"as": "' + b"x" * 5000 + b'"}'])
+def test_nonsense_is_refused_plainly(web, sent):
+    assert web.post("/api/live/join", content=sent, headers={"Content-Type": "application/json"}).status_code in (413, 422)
+
+
+def test_a_lost_answer_can_be_asked_for_again(web):
+    with Page(web) as page:
+        page.send_json({"as": "seat", "seat": both(web)["seeker"]})
+        web.post("/api/live/turn", headers=seat("wrong"), data={"text": "x"})
+        page.send_json({"type": "hold"})
+        first, again = page.ask(after=1).json(), page.ask(after=1).json()
+        assert first == again and first["messages"][0]["n"] == 2
+        assert page.ask(after=first["messages"][-1]["n"]).json() == {"messages": []}
+
+
+def test_a_page_that_says_goodbye_is_gone_at_once(web):
+    seats = both(web)
+    with Page(web) as teller, Page(web) as seeker:
+        teller.send_json({"as": "seat", "seat": seats["teller"]})
+        seeker.send_json({"as": "seat", "seat": seats["seeker"]})
+        assert not read(seeker, "state")["ended"]
+        teller.send_json({"type": "bye"})
+        while read(seeker, "state")["other"]["here"]:
+            pass
+
+
+def test_words_nobody_came_back_for_are_forgotten():
+    now = [0.0]
+    lines = Lines(clock=lambda: now[0])
+    token, line = lines.open()
+    line.send({"type": "state", "turns": ["something private"]})
+    line.session = type("Closed", (), {"open": False})
+    lines.tidy()
+    now[0] = 61
+    lines.tidy()
+    assert lines.find(token) is None
 
 
 def test_a_wrong_code_learns_nothing(web, story):
@@ -212,14 +283,14 @@ def test_the_administrator_sees_reports_and_room_links_but_no_words(web, story, 
 
 
 def test_a_page_is_disconnected_after_its_last_message(web, story):
-    with web.websocket_connect("/api/live/socket") as first:
+    with Page(web) as first:
         first.send_json({"as": "teller", "key": story.token})
         read(first, "available")
-        with web.websocket_connect("/api/live/socket") as second:
+        with Page(web) as second:
             second.send_json({"as": "teller", "key": story.token})
             read(second, "available")
             read(first, "moved")
-            assert first.receive()["type"] == "websocket.close"
+            first.send_json({"type": "accept"})  # it has no say any more
             assert web.post("/api/live/available", json={"code": CODE, "story": story.id}).json() == {"available": True}
 
 

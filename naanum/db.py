@@ -118,6 +118,10 @@ CREATE TABLE IF NOT EXISTS talk (  -- live talks: when and why they ended, never
     seeker_report TEXT,
     teller_report TEXT
 );
+CREATE TABLE IF NOT EXISTS pass_key (  -- one random value that signs the administrator's pass, kept so that it outlives a server
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    value TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS spending (
     day TEXT NOT NULL,
     browser_id TEXT NOT NULL,

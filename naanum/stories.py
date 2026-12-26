@@ -353,6 +353,13 @@ class StoryStore:
     def feelings(self) -> dict[Feeling, int]:
         return {"yes": 0, "little": 0, "no": 0} | dict(self._conn.execute("SELECT answer, total FROM feeling").fetchall())
 
+    def pass_key(self, *, make: bool = True) -> str | None:
+        if make:
+            with self._conn:
+                self._conn.execute("INSERT OR IGNORE INTO pass_key VALUES (1, ?)", (secrets.token_hex(32),))
+        row = self._conn.execute("SELECT value FROM pass_key").fetchone()
+        return row["value"] if row else None
+
     def record_talk(self, room: str, started: str, ended: str, reason: str) -> None:
         with self._conn:
             self._conn.execute("INSERT INTO talk (room, started, ended, reason) VALUES (?, ?, ?, ?)", (room, started, ended, reason))

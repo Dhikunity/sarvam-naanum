@@ -52,7 +52,7 @@ Press **Deploy** and open the address Catalyst shows.
 3. Press **Check the hosting**. If it asks for another `PROXY_HOPS`, change it in Catalyst and deploy again.
 4. Record a voice, approve it, and close the page. After 15 minutes open the address again. The voice should still be there.
 
-If live talk can't connect on Catalyst, add `LIVE_TALK` with the value `false`. Everything else still works.
+If live talk can't connect, add `LIVE_TALK` with the value `false`. Everything else still works.
 
 ## A later version
 

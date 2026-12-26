@@ -73,6 +73,15 @@ def test_the_password_cannot_be_guessed_again_and_again(admin, way):
     assert admin.get("/admin/api/stories", headers={"Cookie": f"naanum_admin={inside}"}).status_code == 200, "who is inside stays inside"
 
 
+def test_the_password_cannot_be_guessed_by_making_up_a_pass(admin, conn):
+    from naanum.web.admin import _mark
+    admin.auth = None
+    assert admin.post("/admin/enter", data={"password": PASSWORD}, follow_redirects=False).status_code == 303
+    admin.cookies.clear()
+    made_up = f"9999999999.{_mark('9999999999', PASSWORD, '')}"  # the right password, without the part only the server knows
+    assert admin.get("/admin/api/stories", headers={"Cookie": f"naanum_admin={made_up}"}).status_code == 401
+
+
 def test_the_password_page_says_what_went_wrong(admin):
     admin.auth = None
     assert "right password" not in admin.get("/admin").text

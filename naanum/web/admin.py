@@ -58,12 +58,17 @@ def _known(request: Request, password: str = "") -> bool:
         guesses.wrong(network)
         return False
     ends, _, mark = request.cookies.get(PASS, "").partition(".")
-    return ends.isdecimal() and int(ends) > time.time() and hmac.compare_digest(mark.encode(), _mark(ends, right).encode())
+    return ends.isdecimal() and int(ends) > time.time() and _made_here(request, ends, mark, right)
 
 
-def _mark(ends: str, password: str) -> str:
-    """Made from the password, so it still works after the server is replaced, and stops working when the password changes."""
-    return hmac.new(password.encode(), f"naanum administrator until {ends}".encode(), hashlib.sha256).hexdigest()
+def _made_here(request: Request, ends: str, mark: str, password: str) -> bool:
+    ours = request.app.state.stories.pass_key(make=False)
+    return ours is not None and hmac.compare_digest(mark.encode(), _mark(ends, password, ours).encode())
+
+
+def _mark(ends: str, password: str, key: str) -> str:
+    """Stops working when the password changes. The key is ours alone, so making up passes is no way to guess the password."""
+    return hmac.new(key.encode(), f"naanum administrator until {ends} {password}".encode(), hashlib.sha256).hexdigest()
 
 
 PASS, PASS_SECONDS = "naanum_admin", 12 * 60 * 60
@@ -88,7 +93,7 @@ async def enter(request: Request, password: Annotated[str, Form()] = ""):
         return _asked_again(error.detail, error.status_code)
     ends = str(int(time.time()) + PASS_SECONDS)
     reply = RedirectResponse("/admin", 303)
-    reply.set_cookie(PASS, f"{ends}.{_mark(ends, password)}", max_age=PASS_SECONDS, path="/admin", httponly=True, secure=True, samesite="strict")
+    reply.set_cookie(PASS, f"{ends}.{_mark(ends, password, request.app.state.stories.pass_key())}", max_age=PASS_SECONDS, path="/admin", httponly=True, secure=True, samesite="strict")
     return reply
 
 
