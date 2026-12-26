@@ -1869,9 +1869,9 @@ export const STRINGS = {
     'en-IN': 'Talk live',
   },
   side_talk_more: {
-    'ta-IN': 'ரெண்டு பேர், ரெண்டு மொழி, ஒரே பேச்சு.',
-    'hi-IN': 'दो लोग, दो भाषाएँ, एक बातचीत।',
-    'en-IN': 'Two people, two languages, one conversation.',
+    'ta-IN': 'நீங்க கேட்ட குரலுக்கு சொந்தக்காரர் கூட நேரடியா பேசுங்க. ரெண்டு பேரும் அவங்கவங்க மொழியில பேசலாம்.',
+    'hi-IN': 'जिसकी आवाज़ आपने सुनी, उससे सीधे बात कीजिए। दोनों अपनी-अपनी भाषा में।',
+    'en-IN': 'Talk one-to-one with someone whose voice you heard, each in your own language.',
   },
   side_yes: {
     'ta-IN': 'உங்க சம்மதம் தான் முதல்ல',
