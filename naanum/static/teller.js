@@ -2,7 +2,7 @@ import { arrive, createKolam, petals } from './motion.js';
 import { connect } from './connection.js';
 import { TOPICS, about, isQuestion, t, translatedNote } from './i18n.js';
 import { fillLanguages, hasVoice, htmlLang } from './languages.js';
-import { call, callSound, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, follow, forgetVoice, keepLanguage, keepNickname, keepVoice, keptNickname, keptVoices } from './page.js';
+import { call, callSound, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, follow, forgetVoice, keepLanguage, keepVoice, keptVoices } from './page.js';
 
 const $ = (id) => document.getElementById(id);
 let topic = new URLSearchParams(location.search).get('q'); // a question everybody gets, answered in one go
@@ -149,7 +149,6 @@ $('agree').addEventListener('submit', (event) => {
     history.replaceState({ screen: 'answer', prompt: 1 }, '', `#${now.key}`);
     await look();
   }, () => {
-    keepNickname(agreed.nickname);
     go('answer', { prompt: 1, remember: false });
     if (now.held) send(now.held.form);
   });
@@ -200,19 +199,15 @@ function choose(choice) {
   work('making', async () => { await post(`/waiting/${waiting.id}/choice`, { choice }); await look(); }, () => go('answer', place));
 }
 
-function approve() {
-  const { key, story } = now;
-  // A quick voice goes straight into the timeline on this phone. The page says so, and they can take it off again.
-  shareIt('/approve', story.revision, () => { if (quick()) keepVoice({ key, nickname: story.nickname, answers: story.answers }); });
-}
+function approve() { shareIt('/approve', now.story.revision); }
 function shareReply() { shareIt(`/questions/${now.asked}/approve`, questionOf(now.asked).reply.revision); }
-function shareIt(path, revision, then = () => {}) {
+function shareIt(path, revision) {
   work('sending', async () => {
     let problem = null;
     try { await post(path, { revision }); } catch (error) { problem = error; }
     await look(); // if something had changed on another phone, show it before saying so
     if (problem) throw problem;
-  }, () => { then(); go('story'); petals($('story-title')); });
+  }, () => { go('story'); petals($('story-title')); });
 }
 
 function changeOwnVoice() {
@@ -578,7 +573,7 @@ addEventListener('hashchange', () => { if (location.hash.slice(1) !== now.key) b
 $('agree').addEventListener('change', draw);
 fillLanguages($('agree').elements.language);
 $('agree').elements.language.value = now.language;
-$('agree').elements.nickname.value = keptNickname();
+$('agree').elements.nickname.value = keptVoices()[0]?.nickname ?? ''; // only if they chose to keep a voice on this phone
 $('topic').append(...TOPICS.map((name) => new Option('', name)));
 if (isQuestion(topic)) $('topic').value = topic;
 $('topic').addEventListener('change', (event) => {

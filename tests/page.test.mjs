@@ -45,6 +45,13 @@ test('the pages people move between have the same icons at the bottom', () => {
   assert.deepEqual([...bars[0].matchAll(/data-tab="(\w+)"/g)].map(([, name]) => name), ['feed', 'find', 'record', 'timeline']);
 });
 
+test('the key to a voice is kept on a phone only when its owner taps the button for it, since phones are shared', () => {
+  const code = readFileSync(new URL('../naanum/static/teller.js', import.meta.url), 'utf8');
+  const calls = code.split('\n').filter((line) => line.includes('keepVoice('));
+  assert.equal(calls.length, 1);
+  assert.match(code, /on\('keep-here', [^]{0,300}keepVoice\(/);
+});
+
 test('a private sound comes back as something to play, or as a reason the pages can say', async () => {
   const answers = [new Response('sound'), Response.json({ code: 'gone' }, { status: 404 }), new Response('?', { status: 500 }), null];
   globalThis.fetch = async () => { const next = answers.shift(); if (!next) throw new Error('offline'); return next; };

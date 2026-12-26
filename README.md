@@ -67,7 +67,8 @@ and English only.
 1. **Record.** Pick a topic, or answer today's question, and speak. You can also type, and a computer voice reads it. The recording
    stays on your phone until you have given a nickname, said you are 18 or older, and agreed.
 2. **Read it, then post.** Sarvam writes down what you said and checks it. You read and hear it before you post it, and the
-   administrator listens once before it goes out. Your timeline shows how it is doing.
+   administrator listens once before it goes out. If you choose to keep it in the timeline on your phone, you can see there how it is doing.
+   Phones are often shared, so nothing is kept without asking.
 3. **People listen and read** in the feed. The words of each post turn into the reader's own language as it comes into view, and the
    original is one tap away. Each language is translated once and kept. A person counts once as a listener and once as
    Naanum, per browser.
