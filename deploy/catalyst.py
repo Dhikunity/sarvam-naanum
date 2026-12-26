@@ -1,0 +1,57 @@
+"""Builds the file to upload to Zoho Catalyst AppSail: build/naanum-catalyst.zip.
+
+Run: uv run python deploy/catalyst.py
+
+It holds only the app, its libraries for Linux, and ffmpeg. No key, password, recording or note goes in.
+"""
+
+import shutil
+import subprocess
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BUILD = ROOT / "build"
+FOLDER, FILE = BUILD / "catalyst", BUILD / "naanum-catalyst.zip"
+LINUX = ["--python-platform", "x86_64-manylinux2014", "--python-version", "3.13", "--only-binary", ":all:"]
+FFMPEG = "imageio-ffmpeg==0.7.0"  # a package that carries ffmpeg for Linux as one file
+
+
+def run(*command) -> str:
+    return subprocess.run([*map(str, command)], cwd=ROOT, check=True, capture_output=True, text=True).stdout
+
+
+def build(platform=LINUX) -> Path:
+    shutil.rmtree(FOLDER, ignore_errors=True)
+    FOLDER.mkdir(parents=True)
+    needed = BUILD / "requirements.txt"
+    needed.write_text(run("uv", "export", "--frozen", "--no-default-groups", "--group", "catalyst", "--no-emit-project", "--no-hashes"))
+    run("uv", "pip", "install", "--quiet", "--target", FOLDER / "lib", "-r", needed, *platform)
+    shutil.rmtree(FOLDER / "lib" / "bin", ignore_errors=True)  # commands nobody runs there, and they name this computer's folders
+    if platform:
+        run("uv", "pip", "install", "--quiet", "--target", BUILD / "ffmpeg", "--no-deps", FFMPEG, *platform)
+        (FOLDER / "bin").mkdir()
+        [program] = (BUILD / "ffmpeg").glob("imageio_ffmpeg/binaries/ffmpeg-linux*")
+        shutil.copy(program, FOLDER / "bin" / "ffmpeg")
+    ignored = shutil.ignore_patterns("__pycache__", ".DS_Store")
+    shutil.copytree(ROOT / "naanum", FOLDER / "naanum", ignore=ignored)
+    shutil.copytree(ROOT / "samples", FOLDER / "samples", ignore=ignored)
+    shutil.copy(ROOT / "deploy" / "main.py", FOLDER)
+    return FOLDER
+
+
+def pack() -> Path:
+    FILE.unlink(missing_ok=True)
+    with zipfile.ZipFile(FILE, "w", zipfile.ZIP_DEFLATED) as out:
+        for path in sorted(FOLDER.rglob("*")):
+            if path.is_file() and "__pycache__" not in path.parts:
+                out.write(path, path.relative_to(FOLDER))
+    return FILE
+
+
+if __name__ == "__main__":
+    build()
+    made = pack()
+    size = sum(path.stat().st_size for path in FOLDER.rglob("*") if path.is_file())
+    print(f"{made.relative_to(ROOT)}: {made.stat().st_size / 1e6:.0f} MB to upload, {size / 1e6:.0f} MB once unpacked", file=sys.stdout)

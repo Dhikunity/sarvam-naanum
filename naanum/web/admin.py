@@ -1,17 +1,22 @@
 """The administrator's private page: add stories by hand, check captions, publish, decline and remove."""
 
 import asyncio
+import hashlib
+import hmac
+import json
 import secrets
+import time
 from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from pydantic import BaseModel, Field, StringConstraints
 
+from naanum.audio import can_convert
 from naanum.budget import IST
 from naanum.config import VOICES, Language
 from naanum.kindness import Choice
@@ -31,16 +36,59 @@ _basic = HTTPBasic(auto_error=False)
 
 
 async def admin_only(request: Request, given: Annotated[HTTPBasicCredentials | None, Depends(_basic)]) -> None:
-    password = request.app.state.settings.admin_password
-    if password is None or given is None or not secrets.compare_digest(given.password.encode(), password.encode()):
-        raise HTTPException(401, "The administrator password is needed.", {"WWW-Authenticate": 'Basic realm="Naanum"'})
-    # Browsers send the password by themselves, even when another website presses the button. This header
+    if not _known(request, given.password if given else ""):
+        raise HTTPException(401, "The administrator password is needed.")
+    # Browsers send the pass by themselves, even when another website presses the button. This header
     # is something another website cannot add.
     if request.method != "GET" and request.headers.get("x-naanum") != "admin":
         raise HTTPException(403, "Please use the administrator page.")
 
 
+def _known(request: Request, password: str = "") -> bool:
+    """By the password itself, or by the pass this browser was given for it."""
+    right = request.app.state.settings.admin_password
+    if right is None:
+        return False
+    if password:
+        return secrets.compare_digest(password.encode(), right.encode())
+    ends, _, mark = request.cookies.get(PASS, "").partition(".")
+    return ends.isdecimal() and int(ends) > time.time() and hmac.compare_digest(mark.encode(), _mark(ends, right).encode())
+
+
+def _mark(ends: str, password: str) -> str:
+    """Made from the password, so it still works after the server is replaced, and stops working when the password changes."""
+    return hmac.new(password.encode(), f"naanum administrator until {ends}".encode(), hashlib.sha256).hexdigest()
+
+
+PASS, PASS_SECONDS = "naanum_admin", 12 * 60 * 60
+door = APIRouter(prefix="/admin")
 router = APIRouter(prefix="/admin", dependencies=[Depends(admin_only)])
+
+
+@door.get("")
+async def page(request: Request, given: Annotated[HTTPBasicCredentials | None, Depends(_basic)]):
+    if _known(request, given.password if given else ""):
+        return FileResponse(ROOT / "static" / "admin.html")
+    return FileResponse(ROOT / "static" / "enter.html", 401)
+
+
+@door.post("/enter")
+async def enter(request: Request, password: Annotated[str, Form()] = ""):
+    """Some hosts, such as Zoho Catalyst, use the usual sign-in header themselves, so the page asks for the password."""
+    if not password or not _known(request, password):
+        return FileResponse(ROOT / "static" / "enter.html", 401)
+    ends = str(int(time.time()) + PASS_SECONDS)
+    reply = RedirectResponse("/admin", 303)
+    reply.set_cookie(PASS, f"{ends}.{_mark(ends, password)}", max_age=PASS_SECONDS, path="/admin", httponly=True, secure=True, samesite="strict")
+    return reply
+
+
+@router.get("/api/host")
+async def host(request: Request):
+    """What a new host does and doesn't do. The page adds whether live talk can connect."""
+    settings = request.app.state.settings
+    forwarded = [entry for header in request.headers.getlist("x-forwarded-for") for entry in header.split(",") if entry.strip()]
+    return {"sound": await asyncio.to_thread(can_convert), "bucket": bool(settings.bucket), "proxies": len(forwarded), "believed": settings.proxy_hops or 0}
 
 Words = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
 Short = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
@@ -82,11 +130,6 @@ class Chosen(BaseModel):
 class CaptionEdit(BaseModel):
     text: Words
     checked: bool
-
-
-@router.get("")
-async def page():
-    return FileResponse(ROOT / "static" / "admin.html")
 
 
 @router.get("/api/stories")
@@ -225,9 +268,11 @@ async def samples(request: Request):
     state = request.app.state
     async with state.samples_lock:  # pressing twice must not make two of each
         try:
-            return {"added": await load_samples(state.client, state.stories, SAMPLES)}
+            await load_samples(state.client, state.stories, SAMPLES, most=4)
         except SarvamError:
             raise ApiError("unavailable") from None
+    here = sum(story.is_sample and story.status == "published" for story in state.stories.all())
+    return {"left": max(0, len(json.loads(SAMPLES.read_text("utf-8"))) - here)}
 
 
 def _ours(request: Request, story_id: int) -> None:

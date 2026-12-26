@@ -43,7 +43,33 @@ def test_nothing_opens_without_the_password(admin, story, auth):
     admin.auth = None
     for method, path in paths:
         reply = admin.request(method, path, auth=auth)
-        assert reply.status_code == 401 and "Basic" in reply.headers["www-authenticate"], path
+        assert reply.status_code == 401 and (auth == ("admin", "пароль") or "www-authenticate" not in reply.headers), path  # some hosts drop that sign-in, so the page asks itself
+
+
+def test_the_password_opens_the_page_without_the_sign_in_header_some_hosts_drop(admin):
+    admin.auth = None
+    asked = admin.get("/admin")
+    assert asked.status_code == 401 and 'type="password"' in asked.text
+    assert admin.post("/admin/enter", data={"password": "wrong"}).status_code == 401 and not admin.cookies.get("naanum_admin")
+    entered = admin.post("/admin/enter", data={"password": PASSWORD}, follow_redirects=False)
+    cookie = entered.headers["set-cookie"].lower()
+    assert entered.status_code == 303 and entered.headers["location"] == "/admin"
+    assert "httponly" in cookie and "secure" in cookie and "samesite=strict" in cookie and PASSWORD not in cookie
+    assert admin.get("/admin/api/stories").status_code == 200 and 'type="password"' not in admin.get("/admin").text
+
+
+def test_an_old_or_changed_pass_opens_nothing(admin):
+    admin.auth = None
+    admin.post("/admin/enter", data={"password": PASSWORD})
+    ends, mark = admin.cookies["naanum_admin"].split(".")
+    for made_up in (f"{int(ends) + 9999}.{mark}", f"{ends}.", "", "x.y", f"1.{mark}"):
+        admin.cookies.clear()
+        assert admin.get("/admin/api/stories", headers={"Cookie": f"naanum_admin={made_up}"}).status_code == 401
+
+
+def test_the_hosting_check_says_what_works(admin):
+    found = admin.get("/admin/api/host", headers={"X-Forwarded-For": "1.1.1.1, 2.2.2.2"}).json()
+    assert found == {"sound": True, "bucket": False, "proxies": 2, "believed": 0}
 
 
 def test_no_password_set_means_nobody_gets_in(api):
@@ -161,8 +187,11 @@ def test_declining_and_removing(admin, store, settings):
 
 
 def test_samples_load_once(admin, store):
-    assert admin.post("/admin/api/samples").json() == {"added": 19}
-    assert admin.post("/admin/api/samples").json() == {"added": 0} and len(store.published()) == 17
+    left = []  # a few at a time, because a host may stop any request after 30 seconds
+    while not left or left[-1]:
+        left.append(admin.post("/admin/api/samples").json()["left"])
+    assert left == [15, 11, 7, 3, 0]
+    assert admin.post("/admin/api/samples").json() == {"left": 0} and len(store.published()) == 17
 
 
 def test_private_links_are_not_shown(admin, store, story):

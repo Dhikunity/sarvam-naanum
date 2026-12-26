@@ -6,6 +6,7 @@ The app reads the proxy header itself, using PROXY_HOPS, so uvicorn must not cha
 
 import asyncio
 import logging
+import os
 import re
 import secrets
 import sqlite3
@@ -21,11 +22,13 @@ from fastapi.staticfiles import StaticFiles
 from naanum.budget import Budget, network_of
 from naanum.config import Settings
 from naanum.db import connect
+from naanum.keep import Keeper, NotKept
 from naanum.lobby import Lobby
 from naanum.progress import HEADER, Progress, Watched
 from naanum.questions import QuestionStore
 from naanum.sarvam import Sarvam
 from naanum.stories import StoryStore
+from naanum.stratus import opener
 from naanum.web import admin, live, seeker, teller
 from naanum.web.errors import ApiError
 from naanum.web.limits import BodyLimit, visitor_address
@@ -45,12 +48,14 @@ _HEADERS = {
 }
 
 
-def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> FastAPI:
+def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection, keeper: Keeper | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         ticking = asyncio.create_task(live.keep_time(app.state.lobby))
         yield
         ticking.cancel()
+        if keeper:
+            await keeper.close()
 
     client, progress = Watched(client), Progress()
     app = FastAPI(title="Naanum", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
@@ -65,6 +70,7 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
     app.include_router(seeker.router)
     app.include_router(teller.router)
     app.include_router(live.router)
+    app.include_router(admin.door)
     app.include_router(admin.router)
     app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
@@ -98,6 +104,22 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
         # The usual reply repeats what was sent. Ours never does.
         return JSONResponse({"code": "invalid", "message": "That request wasn't complete."}, 422)
 
+    async def kept(request: Request, call_next):
+        """Answers once everything is here, and after a change only once the change is kept."""
+        if keeper is None or not request.url.path.startswith(("/api", "/admin")) or request.url.path.startswith("/api/steps"):
+            return await call_next(request)
+        writing = request.method not in ("GET", "HEAD")
+        try:
+            await keeper.ready(request.headers, writing=writing)
+            reply = await call_next(request)
+            if keeper.changed and writing:
+                await keeper.save()
+            elif keeper.changed:
+                keeper.save_soon()
+            return reply
+        except NotKept:
+            return await plain_error(request, ApiError("unavailable"))
+
     @app.middleware("http")
     async def remember_browser(request: Request, call_next):
         browser = request.cookies.get(BROWSER_COOKIE, "")
@@ -107,7 +129,7 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
         forwarded = request.headers.getlist("x-forwarded-for")
         request.state.network = network_of(visitor_address(connected, forwarded, settings.proxy_hops or 0))
         with progress.follow(request.headers.get(HEADER, "")):
-            reply = await call_next(request)
+            reply = await kept(request, call_next)
         reply.headers.update(_HEADERS)
         reply.headers.setdefault("Cache-Control", "no-store" if request.url.path.startswith(("/admin", "/api/teller", "/api/live")) else "no-cache")
         if not known or request.url.path == "/":  # opening the app again keeps someone's timeline for longer
@@ -122,12 +144,16 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection) -> 
 async def clear_old_recordings(stories: StoryStore, questions: QuestionStore) -> None:
     """Nobody's unfinished recording is kept for more than about a day, and no unanswered question for more than a month."""
     while True:
-        for clear in (stories.clear_unfinished, questions.clear_old):
-            try:
-                clear(datetime.now(timezone.utc))
-            except Exception:  # one failure must not stop everything after it from being cleared
-                logging.getLogger("naanum").exception("Clearing old recordings failed")
+        clear_old_recordings_once(stories, questions)
         await asyncio.sleep(60 * 60)
+
+
+def clear_old_recordings_once(stories: StoryStore, questions: QuestionStore) -> None:
+    for clear in (stories.clear_unfinished, questions.clear_old):
+        try:
+            clear(datetime.now(timezone.utc))
+        except Exception:  # one failure must not stop everything after it from being cleared
+            logging.getLogger("naanum").exception("Clearing old recordings failed")
 
 
 def production() -> FastAPI:
@@ -138,8 +164,12 @@ def production() -> FastAPI:
         raise SystemExit("ADMIN_PASSWORD must be at least 12 characters. Anyone on the internet can try to guess it.")
     if any(len(code) < 12 for code in settings.room_codes):
         raise SystemExit("Every code in ROOM_CODES must be at least 12 characters, so nobody can guess one.")
-    client = Sarvam(settings.sarvam_api_key)
-    app = create_app(settings, client, connect(settings.data_dir))
+    if os.environ.get("X_ZOHO_CATALYST_LISTEN_PORT") and not settings.bucket:
+        raise SystemExit("Set BUCKET to the name of your Stratus bucket. Without it Catalyst deletes every voice after a few minutes.")
+    client, conn = Sarvam(settings.sarvam_api_key), connect(settings.data_dir)
+    keeper = Keeper(conn, settings.data_dir, opener(settings.bucket),
+                    after=lambda: clear_old_recordings_once(app.state.stories, app.state.questions)) if settings.bucket else None
+    app = create_app(settings, client, conn, keeper)
 
     keep_time = app.router.lifespan_context
 

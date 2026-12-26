@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS story (
     described INTEGER,  -- the revision the administrator wrote the title and summary for; empty if they were drafted
     other_voice INTEGER NOT NULL DEFAULT 0,  -- a computer voice reads their words, and their recordings are never kept
     own_voice TEXT,  -- the day they agreed that a copy of their voice may read their translations; empty means no
-    answers TEXT  -- the shared question this is a quick answer to; empty for a whole story
+    answers TEXT,  -- the shared question this is a quick answer to; empty for a whole story
     replies_to INTEGER  -- the voice this responds to. It stays when that voice is removed, so that the response is never mistaken for one
 );
 CREATE TABLE IF NOT EXISTS clip (
@@ -133,6 +133,12 @@ def connect(data_dir: Path) -> sqlite3.Connection:
     # Routes and dependencies must therefore be `async def`. tests/test_limits.py checks that.
     conn = sqlite3.connect(data_dir / "naanum.db", check_same_thread=False)
     conn.row_factory = sqlite3.Row
+    prepare(conn)
+    return conn
+
+
+def prepare(conn: sqlite3.Connection) -> None:
+    """Makes the tables, and brings a database from an earlier version up to date."""
     conn.execute("PRAGMA foreign_keys = ON")
     # Removed words are overwritten in the file, not just hidden.
     conn.execute("PRAGMA secure_delete = ON")
@@ -141,4 +147,3 @@ def connect(data_dir: Path) -> sqlite3.Connection:
                                 ("story", "replies_to", "INTEGER")):  # added on 26 December
         if column not in {known["name"] for known in conn.execute(f"PRAGMA table_info({table})")}:
             conn.execute(f"ALTER TABLE {table} ADD COLUMN {column} {kind}")
-    return conn

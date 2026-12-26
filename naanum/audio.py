@@ -42,6 +42,18 @@ def to_mp3(wav: bytes) -> bytes:
     return done.stdout
 
 
+def can_convert() -> bool:
+    """Whether ffmpeg works on this computer."""
+    silence = io.BytesIO()
+    with wave.open(silence, "wb") as sound:
+        sound.setnchannels(1), sound.setsampwidth(2), sound.setframerate(16000)
+        sound.writeframes(bytes(3200))
+    try:
+        return bool(to_mp3(silence.getvalue())) and bool(to_wav(silence.getvalue()))
+    except (BadAudio, OSError, subprocess.SubprocessError):
+        return False
+
+
 def beginning(mp3: bytes) -> bytes:
     """The first 14 seconds of a kept copy: enough to copy a voice from, and under Sarvam's limit of 15."""
     done = subprocess.run(["ffmpeg", "-v", "error", "-f", "mp3", "-i", "pipe:0", "-t", "14", "-c", "copy", "-f", "mp3", "pipe:1"],

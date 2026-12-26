@@ -7,6 +7,10 @@ dependencies = ["fastapi", "httpx", "python-multipart", "uvicorn[standard]"]
 
 [dependency-groups]
 dev = ["pytest", "pytest-asyncio"]
+catalyst = ["zcatalyst-sdk==1.6.0"]  # only used when Naanum is hosted there
+
+[tool.uv]
+default-groups = ["dev", "catalyst"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

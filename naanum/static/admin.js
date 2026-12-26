@@ -293,7 +293,10 @@ const drawAdding = () => {
 };
 adding.language.addEventListener('change', drawAdding);
 $('load-samples').addEventListener('click', (event) => act(event.target, 'Creating the voices. This can take a minute…', async () => {
-  await send('POST', '/samples');
+  for (let left = 1; left;) { // a few at a time, because a host may stop any request after 30 seconds
+    ({ left } = await send('POST', '/samples'));
+    if (left) tell(`Creating the voices. ${left} left…`);
+  }
   await load();
 }, 'The samples are on the public site.'));
 addEventListener('beforeunload', (event) => { if (document.querySelector('.caption.unsaved')) event.preventDefault(); });
@@ -324,6 +327,29 @@ async function loadTalks() {
   if (!talks.length) $('talk-list').textContent = 'No live talks yet.';
 }
 $('talks').addEventListener('toggle', () => { if ($('talks').open) loadTalks().catch((error) => tell(error.message, true)); });
+
+/** Whether live talk could connect here. The server says something within 5 seconds. */
+const canConnect = () => new Promise((resolve) => {
+  const socket = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/api/live/socket`);
+  const done = (works) => { clearTimeout(waiting); socket.close(); resolve(works); };
+  const waiting = setTimeout(() => done(false), 9000);
+  socket.onmessage = () => done(true);
+  socket.onerror = () => done(false);
+});
+$('check-host').addEventListener('click', () => act($('check-host'), 'Checking. This takes a few seconds…', async () => {
+  const [{ sound, bucket, proxies, believed }, live] = await Promise.all([call('/host'), canConnect()]);
+  const found = [
+    [sound, 'Recordings can be converted.', 'Recordings can’t be converted: ffmpeg doesn’t run here.'],
+    [bucket, 'Voices are kept in the bucket.', 'Voices are kept on this computer’s disk. That’s fine at home, but a host may delete them. Set BUCKET there.'],
+    [proxies === believed, 'Each visitor has their own daily limit.', `Set PROXY_HOPS to ${proxies}. Until then all visitors may share one daily limit.`],
+    [live, 'Live talk can connect.', 'Live talk can’t connect here. Everything else still works.'],
+  ];
+  $('host').replaceChildren(...found.map(([good, yes, no]) => {
+    const item = document.createElement('li');
+    item.textContent = good ? `✓ ${yes}` : `✗ ${no}`;
+    return item;
+  }));
+}, 'Checked. The result is below the button.'));
 
 $('invite').addEventListener('click', () => act($('invite'), 'Making a link…', async () => {
   const { path } = await call('/invites', { method: 'POST' });

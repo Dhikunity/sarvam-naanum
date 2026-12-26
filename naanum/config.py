@@ -44,6 +44,8 @@ class Settings:
     # None means nobody can use the admin page. It is never compared as an empty password.
     admin_password: str | None = field(default=None, repr=False)
     data_dir: Path = Path("data")
+    # On a host that empties the disk, such as Zoho Catalyst: the bucket everything is kept in.
+    bucket: str = ""
     room_codes: frozenset[str] = field(default=frozenset(), repr=False)
     daily_limit_paise: int = 5000
     browser_limit_paise: int = 1000
@@ -63,6 +65,7 @@ class Settings:
             sarvam_api_key=env.get("SARVAM_API_KEY", ""),
             admin_password=env.get("ADMIN_PASSWORD", "").strip() or None,
             data_dir=Path(env.get("DATA_DIR") or "data"),
+            bucket=env.get("BUCKET", "").strip(),
             room_codes=_codes(env.get("ROOM_CODES", "")),
             daily_limit_paise=int(env.get("DAILY_LIMIT_PAISE") or 5000),
             browser_limit_paise=int(env.get("BROWSER_LIMIT_PAISE") or 1000),

@@ -179,13 +179,15 @@ def describe(clips: list[Clip], question: str | None = None) -> dict[str, str]:
     return {"title_en": first[:200], "summary_en": " ".join(clip.gist_en for clip in clips[1:])[:600] or first[:600]}
 
 
-async def load_samples(client: Sarvam, store: StoryStore, path: Path) -> int:
+async def load_samples(client: Sarvam, store: StoryStore, path: Path, most: int = 1000) -> int:
     """Publishes the written samples, read by a computer voice. Skips any that are already there."""
     present = {story.nickname for story in store.all() if story.is_sample and story.status == "published"}
     added = 0
     for sample in json.loads(path.read_text("utf-8")):
         if sample["nickname"] in present:
             continue
+        if added == most:
+            break
         # Every voice comes first, so a failure leaves nothing half made.
         voices = await asyncio.gather(*(client.speak(clip["words"][sample["language"]], sample["language"]) for clip in sample["clips"]))
         story = store.add_story(

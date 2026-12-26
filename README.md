@@ -178,6 +178,9 @@ Three of them answer the Sarvam Hackathon topic, and two respond to those, so th
 Attach a disk at `/data`, and set `PROXY_HOPS` to the number of proxies in front of the app, usually 1. Daily spending
 limits are explained in `.env.example`.
 
+**On Zoho Catalyst.** Its servers lose their files after a few quiet minutes, so Naanum keeps everything in a private
+Stratus bucket there. [The steps are here](deploy/README.md).
+
 ## Tests and checks
 
 ```bash
