@@ -3,6 +3,7 @@
 import httpx
 import pytest
 
+from naanum.letters import pieces
 from naanum.sarvam import Sarvam, SarvamError
 
 JPEG = b"\xff\xd8\xff\xe0 a photo"
@@ -46,6 +47,31 @@ def test_danger_in_the_letter_shows_help_and_goes_no_further(api, fake):
     assert show(api, safe_once="true").json()["result"] == "letter"
 
 
+def test_in_the_languages_tested_least_the_whole_letter_is_also_checked_in_english(api, fake):
+    """The original words alone can hide danger there, and the translator takes only 1,000 letters at once."""
+    fake.page = "ఇది ఒక నోటీసు. " * 100 + "చివరి మాట"
+
+    async def judge(text, _):
+        return 0.9 if text.startswith("[en-IN]") and "చివరి మాట" in text else 0.0
+    fake.yes_probability = judge
+    assert show(api, written="te-IN").json() == {"result": "help"} and "complete_json" not in fake.called()
+    sent = [args[0] for name, args in fake.calls if name == "translate"]
+    assert len(sent) == 2 and max(map(len, sent)) <= 1000 and " ".join(sent).split() == fake.page.split()
+    assert show(api, written="te-IN", safe_once="true").json()["result"] == "letter"
+
+
+def test_when_the_english_cannot_be_made_the_letter_goes_no_further(api, fake):
+    fake.page, fake.fail_on = "ఇది ఒక నోటీసు", {"translate"}
+    assert show(api, written="te-IN").json()["code"] == "unavailable" and "complete_json" not in fake.called()
+
+
+@pytest.mark.parametrize("words", ["a" * 2500, "word " * 500, "line\n" * 500, "short", "అ" * 1001])
+def test_pieces_are_short_enough_and_lose_nothing(words):
+    cut = pieces(words)
+    assert all(0 < len(piece) <= 1000 for piece in cut)
+    assert "".join("".join(cut).split()) == "".join(words.split())
+
+
 def test_when_danger_cannot_be_checked_nothing_is_shown(api, fake):
     fake.fail_on = {"yes_probability"}
     reply = show(api)
@@ -83,8 +109,14 @@ def test_a_png_is_a_photo_too(api, fake):
 def test_a_very_long_letter_is_cut_and_the_explanation_stays_short(api, fake):
     fake.page, fake.json["about"] = "a" * 9000, "b" * 900
     shown = show(api).json()
-    assert len(shown["words"]) == 4000 and len(shown["about"]) == 200
+    assert len(shown["words"]) == 4000 and len(shown["about"]) <= 300
     assert all(len(args[0]) <= 4000 for name, args in fake.calls if name == "yes_probability")
+
+
+def test_a_long_explanation_ends_at_a_whole_word(api, fake):
+    fake.json["about"] = "I got a notice about " + "something " * 40
+    about = show(api).json()["about"]
+    assert about.endswith("something…") and len(about) <= 300
 
 
 def test_naanum_keeps_nothing_of_the_letter(api, settings, conn):
@@ -146,6 +178,11 @@ async def test_a_strange_job_name_is_never_put_in_an_address(job):
     with pytest.raises(SarvamError):
         await document_ai(["completed"], sent=sent, job=job).read_page(JPEG, "image/jpeg", "en-IN")
     assert len(sent) == 1
+
+
+async def test_a_table_is_read_as_plain_words():
+    table = "<table>\n  <tr>\n    <td>Rent &amp; water</td>\n    <td>Rs. 500</td>\n  </tr>\n  <tr><td>If a < b</td></tr>\n</table>"
+    assert await document_ai(["completed"], pages("Bill", table)).read_page(JPEG, "image/jpeg", "en-IN") == "Bill\nRent & water Rs. 500\nIf a < b"
 
 
 @pytest.mark.parametrize("results", [{"documents": []}, {"documents": [{"pages": []}]}])

@@ -62,7 +62,7 @@ def turn_paise(chars: int, language: str) -> float:
 
 def letter_paise() -> float:
     """One photographed page: reading it, one short explanation from GLM, and translating that sentence."""
-    return 50 + (400 + 4000 * 2) * 0.00135 + 800 * 0.0045 + text_paise(200)
+    return 50 + (400 + 4000 * 2) * 0.00135 + 800 * 0.0045 + text_paise(300)
 
 
 def network_of(address: str | None) -> str:

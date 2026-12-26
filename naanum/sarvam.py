@@ -2,6 +2,7 @@
 
 import asyncio
 import base64
+import html
 import json
 import re
 from dataclasses import dataclass
@@ -121,7 +122,7 @@ class Sarvam:
         with _reading("page"):
             blocks = [block for document in read["documents"] for page in document["pages"]
                       for block in sorted(page.get("blocks") or (), key=lambda one: one["reading_order"])]
-            return "\n".join(block["text"].strip() for block in blocks if block.get("text"))
+            return "\n".join(_plain(block["text"]) for block in blocks if block.get("text"))
 
     async def choose(self, state: str, instructions: str, options: dict[str, str]) -> dict[str, float]:
         answer = await self._decide(state, {"type": "choice", "instructions": instructions, "criteria": options})
@@ -204,3 +205,12 @@ class _reading:
         if kind and issubclass(kind, (KeyError, IndexError, TypeError, ValueError, AttributeError)):
             raise SarvamError(f"{self._what}: unexpected reply") from None
         return False
+
+
+def _plain(text: str) -> str:
+    """Tables come as HTML. This keeps their words, with one line for each row."""
+    if "</table>" in text:
+        text = " ".join(text.split()).replace("</tr>", "\n")
+        text = html.unescape(re.sub(r"</?[a-z][^<>]*>", " ", text))
+        text = "\n".join(line for row in text.split("\n") if (line := " ".join(row.split())))
+    return text.strip()

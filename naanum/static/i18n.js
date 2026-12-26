@@ -224,9 +224,9 @@ export const STRINGS = {
     'en-IN': 'We’ll tell you what it’s about, then look for someone who has been through the same.',
   },
   letter_privacy: {
-    'ta-IN': 'Naanum போட்டோவ வெச்சுக்காது. ஆனா அத படிக்கிற Sarvam 45 நாள் வரைக்கும் வெச்சிருக்கும், Naanum நடத்துறவங்க அங்க பாக்க முடியும். பேரு, முகவரி, நம்பர மறைச்சுட்டு போட்டோ எடுங்க.',
-    'hi-IN': 'Naanum फ़ोटो नहीं रखता। पर उसे पढ़ने वाली सेवा Sarvam उसे 45 दिन तक रखती है, और Naanum चलाने वाले वहाँ उसे देख सकते हैं। फ़ोटो लेने से पहले नाम, पता और नंबर ढक दीजिए।',
-    'en-IN': 'Naanum doesn’t keep the photo. Sarvam, which reads it, keeps it for up to 45 days, and the people who run Naanum could see it there. Cover names, addresses and numbers before you take it.',
+    'ta-IN': 'Naanum போட்டோவ வெச்சுக்காது. ஆனா அத படிக்கிற Sarvam 45 நாள் வரைக்கும் வெச்சிருக்கும், Naanum நடத்துறவங்க அங்க பாக்க முடியும். பேரு, முகவரி, போன் நம்பர், அக்கவுண்ட் நம்பர மறைச்சுட்டு போட்டோ எடுங்க.',
+    'hi-IN': 'Naanum फ़ोटो नहीं रखता। पर उसे पढ़ने वाली सेवा Sarvam उसे 45 दिन तक रखती है, और Naanum चलाने वाले वहाँ उसे देख सकते हैं। फ़ोटो लेने से पहले नाम, पता, फ़ोन और खाता नंबर ढक दीजिए।',
+    'en-IN': 'Naanum doesn’t keep the photo. Sarvam, which reads it, keeps it for up to 45 days, and the people who run Naanum could see it there. Cover names, addresses, and phone and account numbers before you take it.',
   },
   letter_language: {
     'ta-IN': 'லெட்டர் எந்த மொழில இருக்கு?',

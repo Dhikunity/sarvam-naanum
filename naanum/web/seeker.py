@@ -86,8 +86,13 @@ async def letter(request: Request, photo: UploadFile, written: Annotated[str, Fo
         words = (await client.read_page(data, kind, written))[:letters.MOST_LETTERS].strip()
         if not words:
             raise ApiError("unreadable")
-        if not safe_once and await _worrying(request, words, written_in(words, written)):
-            return {"result": "help"}
+        language = written_in(words, written)
+        if not safe_once:
+            if await _worrying(request, words, language):
+                return {"result": "help"}
+            for piece in letters.pieces(words) if language not in CAPTIONED else ():
+                if await _second_look(request, piece, language) is None:
+                    return {"result": "help"}
         read = await letters.understand(client, words)
         if read is None:
             raise ApiError("unreadable")

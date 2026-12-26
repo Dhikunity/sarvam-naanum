@@ -7,7 +7,8 @@ from naanum.kindness import SECOND_JUDGE
 from naanum.sarvam import Sarvam
 
 MOST_LETTERS = 4000  # of one page. More is cut, so that a letter never costs more than expected.
-ABOUT_LETTERS, FACT_LETTERS, MOST_FACTS = 200, 80, 6
+AT_ONCE = 1000  # what Mayura translates in one go
+ABOUT_LETTERS, FACT_LETTERS, MOST_FACTS = 299, 80, 6
 
 _TASK = (
     "The user message is what a computer read in a photo of a letter, notice or form that somebody received and may not understand. "
@@ -42,7 +43,15 @@ async def understand(client: Sarvam, words: str) -> Letter | None:
         fact = _spaced(fact) if isinstance(fact, str) else ""
         if fact and len(fact) <= FACT_LETTERS and fact in said and fact not in found:
             found.append(fact)
-    return Letter(about.strip()[:ABOUT_LETTERS], tuple(found[:MOST_FACTS]))
+    about = about.strip()
+    if len(about) > ABOUT_LETTERS:
+        about = about[:ABOUT_LETTERS].rpartition(" ")[0].rstrip(",;") + "…"
+    return Letter(about, tuple(found[:MOST_FACTS]))
+
+
+def pieces(words: str) -> list[str]:
+    """The whole text in parts that the translator accepts, cut between lines or words where possible."""
+    return [piece.strip() for piece in re.findall(rf"\S.{{0,{AT_ONCE - 2}}}(?!\S)|\S{{1,{AT_ONCE}}}", words, re.DOTALL)]
 
 
 def _numbers(text: str) -> set[int]:

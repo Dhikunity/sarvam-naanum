@@ -77,7 +77,7 @@ National Legal Services Authority. Stories about life abroad point to the neares
 - **Speak or type** what you're facing, and hear the closest story. If nothing fits, Naanum says so.
 - **Ask a follow-up question.** Only that person's own recordings answer it. If they haven't answered it yet, you can
   send them the question and come back for their reply.
-- **Show a letter you don't understand.** Naanum says in one plain sentence what it's about and lists its dates and amounts.
+- **Show a letter you don't understand.** Naanum says in one plain sentence what it's about and lists dates and amounts it can find word for word.
   It gives no advice. Then it looks for someone who has been through the same.
 - **Hear a storyteller in your language, in their own voice,** if they have allowed it.
 - **Leave your own story** with a private link. You approve every word before anyone hears it, you can let a computer
@@ -175,7 +175,7 @@ several times: "pills" became "bullets" or "sweets".
 The `matching` miss is "I moved to a new city and I have no friends here". We wanted "none", and it found the story of someone who
 moved abroad and knew nobody.
 
-`filter_second` is the fairest test, because we wrote it before adding the second judge and never tuned anything to it. These are
+`filter_second` is the fairest test, because we wrote it before adding the second judge. These are
 small sets that we wrote ourselves, and results move a little between runs: an earlier run that day gave 39. In both unsure cases a
 friend's rude but loving greeting, in Hindi and in Marathi, looked like an insult to the first judge. The second judge
 may raise a doubt about that but never overrule it, because a message could be written to talk a language model round. Nothing is
@@ -200,10 +200,12 @@ again. The rough word was gone and the other words were still there.
   live talk the speaker then has to say it another way. In the 20 languages other than Tamil, Hindi and English it also reads the English
   translation. In a trial there it let 1 of 20 insults through and stopped all 20 threats, and 1 of 66 harmless sentences
   brought up the help screen. We had seen most of these sentences before making that change.
-- A letter was tried with seven pages that we typed and turned into pictures, in English, Hindi and Tamil, not with real
-  photos. Four notices were explained correctly, a shopping list was turned away, a threat brought up the help screen, and a page that
-  tried to give the AI orders was described as "claiming I've won something". A number that isn't in the letter is never shown in the
-  English explanation, but its translation can still be wrong. Only one page at a time, in the 23 languages.
+- A letter was tried with ten pages that we typed and turned into pictures, in English, Hindi, Tamil and Telugu, not with real
+  photos. Sarvam's Document AI says it reads all 23 languages; we haven't tried the other 19. The seven notices were explained correctly,
+  a shopping list was turned away, a threat brought up the help screen, and a page that tried to give the AI orders never got its way:
+  once it was described as "claiming I've won something", and later it was turned away. A number that isn't in the letter is never shown in the English explanation, but its translation can still
+  be wrong. The list of dates and amounts shows only what is in the letter word for word, and for Tamil and Telugu it was empty. The
+  explanation still named them. One page at a time, and anything after the first 4,000 letters is left out.
 - The copied voice was tried with computer-made voices only. Whether it sounds like a real person is for that person to judge: they can
   listen before they share.
 - Dictate can drop words that matter. It once turned "I want to end my life. No sorry, I mean, um, I want to change my life" into
