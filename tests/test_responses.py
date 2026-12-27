@@ -98,3 +98,9 @@ def test_a_database_from_before_responses_still_opens(tmp_path):
     old.execute("ALTER TABLE story DROP COLUMN replies_to")
     old.commit(), old.close()
     assert "replies_to" in {row["name"] for row in connect(tmp_path).execute("PRAGMA table_info(story)")}
+
+
+def test_the_storytellers_page_can_open_their_own_voice(api, store):
+    """Its link to the responses needs the number, and once opened /?voice=undefined."""
+    mine = add(store)
+    assert api.get("/api/teller", headers={"X-Naanum-Story": mine.token}).json()["id"] == mine.id

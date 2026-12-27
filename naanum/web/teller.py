@@ -107,7 +107,7 @@ async def look(request: Request, key: Key = ""):
     story = await _mine(request, key)
     answered = questions.answered(story.id)
     return {
-        "nickname": story.nickname, "language": story.language, "status": story.status, "revision": story.revision,
+        "id": story.id, "nickname": story.nickname, "language": story.language, "status": story.status, "revision": story.revision,
         "other_voice": story.other_voice, "own_voice": bool(story.own_voice),
         "answers": story.answers, "reach": store.reach(story.id), "heard_in": store.heard_in(story.id), "naanum": store.marks(story.id, "naanum"),
         "reposted": store.marks(story.id, "reposted"), "responded": len(store.responses(story.id)), "to": voices.to(store, story),

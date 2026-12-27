@@ -237,7 +237,9 @@ async def approve(request: Request, story_id: int, seen: Seen):
 
 @router.post("/api/stories/{story_id}/publish")
 async def publish(request: Request, story_id: int, seen: Publish):
-    return _step(request, story_id, lambda store: store.publish(story_id, revision=seen.revision, show_help=seen.show_help))
+    done = _step(request, story_id, lambda store: store.publish(story_id, revision=seen.revision, show_help=seen.show_help))
+    request.app.state.notices.published(story_id)
+    return done
 
 
 @router.post("/api/stories/{story_id}/decline")
@@ -274,7 +276,9 @@ async def reply_audio(request: Request, question_id: int):
 
 @router.post("/api/replies/{question_id}/publish")
 async def publish_reply(request: Request, question_id: int, seen: Seen):
-    return _reply_step(lambda: request.app.state.questions.publish(question_id, revision=seen.revision))
+    done = _reply_step(lambda: request.app.state.questions.publish(question_id, revision=seen.revision))
+    request.app.state.notices.reply(request.app.state.questions.get(question_id))
+    return done
 
 
 @router.post("/api/replies/{question_id}/return")

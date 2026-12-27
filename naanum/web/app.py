@@ -25,15 +25,17 @@ from naanum.config import Settings
 from naanum.db import connect
 from naanum.keep import Keeper, NotKept
 from naanum.lobby import Lobby
+from naanum.notices import Notices
 from naanum.progress import HEADER, Progress, Watched
 from naanum.questions import QuestionStore
 from naanum.sarvam import Sarvam
 from naanum.stories import StoryStore
 from naanum.stratus import opener
-from naanum.web import admin, live, seeker, teller
+from naanum.web import admin, live, notices, seeker, teller
 from naanum.web.errors import ApiError
 from naanum.web.lines import Lines
 from naanum.web.limits import BodyLimit, Guesses, visitor_address
+from naanum.webpush import Post
 
 BROWSER_COOKIE = "naanum_browser"
 UPLOAD_SECONDS = 20  # a recording is small, so a slower upload has stalled
@@ -51,12 +53,13 @@ _HEADERS = {
 }
 
 
-def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection, keeper: Keeper | None = None) -> FastAPI:
+def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection, keeper: Keeper | None = None, post: Post | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
         ticking = asyncio.create_task(live.keep_time(app.state.lobby, app.state.lines.tidy))
         yield
         ticking.cancel()
+        await app.state.notices.close()
         if keeper:
             await keeper.close()
 
@@ -69,11 +72,13 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection, kee
     app.state.budget = Budget(conn, settings)
     app.state.lobby = Lobby(client, app.state.stories, settings)
     app.state.lines = Lines()
+    app.state.notices = Notices(conn, app.state.stories, post or Post(), changed=keeper.save_soon if keeper else lambda: None)
     app.state.samples_lock = asyncio.Lock()
     app.state.guesses = Guesses()
     app.state.finishing = set()  # waiting answers being turned into clips right now
     app.include_router(seeker.router)
     app.include_router(teller.router)
+    app.include_router(notices.router)
     app.include_router(live.router)
     app.include_router(admin.door)
     app.include_router(admin.router)
@@ -94,6 +99,10 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection, kee
     @app.get("/both")
     async def both_sides():
         return FileResponse(STATIC / "both.html")
+
+    @app.get("/sw.js")  # at the top, because a worker looks after only the pages below its own address
+    async def worker():
+        return FileResponse(STATIC / "sw.js", media_type="text/javascript")
 
     @app.get("/api/steps/{name}")
     async def steps(name: str):

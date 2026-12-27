@@ -174,6 +174,7 @@ async def send_question(request: Request, story_id: int, asked: NewQuestion):
         _published(request, story_id)  # it may have been removed meanwhile
         _network_room(request, story_id)  # or others may have asked. Nothing waits from here on, so the count holds.
         questions.ask(story_id, request.state.browser_id, text, language, heard=heard, text_en=text_en)
+        state.notices.question(story_id)
         state.budget.count_question(request.state.network, story_id, datetime.now(timezone.utc))
     except TooMany:
         return {"result": "full"}
@@ -245,6 +246,8 @@ async def reached(request: Request, story_id: int, lang: str | None = None):
 async def mark(request: Request, story_id: int, kind: Mark):
     _published(request, story_id)
     request.app.state.stories.mark(story_id, request.state.browser_id, kind)
+    if kind == "naanum":
+        request.app.state.notices.naanum(story_id, request.state.browser_id)
     return _marks(request, story_id)
 
 

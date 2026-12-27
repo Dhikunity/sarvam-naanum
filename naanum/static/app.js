@@ -4,6 +4,7 @@ import { createFeed, nameIcons } from './feed.js';
 import { about, isQuestion, shownIn, t, translatedNote } from './i18n.js';
 import { fillLanguages, languageOf, htmlLang, nameOf } from './languages.js';
 import { arrive, createBridge, createDance, createKolam, createLooking, createTurning, petals } from './motion.js';
+import { createNotices } from './notices.js';
 import { smaller } from './photo.js';
 import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, forgetVoice, keepLanguage, keptVoices, sendLink, stillWaiting, whenTextsArrive, scrollPage } from './page.js';
 
@@ -81,7 +82,7 @@ function go(screen, { remember = true } = {}) {
   arrive(section);
   if (screen === 'home') lookForVoices();
   if (screen === 'find') pattern.begin();
-  if (screen === 'timeline') lookAtTimeline();
+  if (screen === 'timeline') { lookAtTimeline(); notices.look(); }
   section.querySelector('h1').focus({ preventScroll: true });
 }
 
@@ -292,7 +293,10 @@ function ownCard({ key, nickname, answers, to, story }) {
   return item;
 }
 
+const notices = createNotices($('notices'), { say, language: () => now.language, voices: () => keptVoices().map(({ key }) => key) });
+
 function drawTimeline() {
+  notices.draw();
   const { saved, reposted, mine } = now.timeline ?? { saved: [], reposted: [], mine: [] };
   $('timeline-empty').hidden = !now.timeline || Boolean(saved.length || reposted.length || mine.length);
   $('timeline-saved').hidden = !saved.length;

@@ -3,7 +3,13 @@ name = "naanum"
 version = "0.1.0"
 description = "Hear from a real person who has been through the same thing, in your own language."
 requires-python = ">=3.13,<3.14"
-dependencies = ["fastapi", "httpx", "python-multipart", "uvicorn[standard]"]
+dependencies = [
+    "cryptography>=45",
+    "fastapi",
+    "httpx",
+    "python-multipart",
+    "uvicorn[standard]",
+]
 
 [dependency-groups]
 dev = ["pytest", "pytest-asyncio"]

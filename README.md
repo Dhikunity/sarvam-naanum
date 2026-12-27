@@ -124,6 +124,8 @@ National Legal Services Authority. Stories about life abroad point to the neares
 - **Hear a storyteller in your language, in their own voice,** if they have allowed it.
 - **Leave your own story** with a private link. You approve every word before anyone hears it, you can let a computer
   voice read your words instead of yours, and you can remove everything at any time.
+- **Know when someone answers.** If you turn it on, your phone tells you when someone says Naanum to your voice, answers you, or shares something
+  you have lived too. It never shows anyone's words, name or topic.
 - **Try both sides** of a live talk on your own, at `/both`.
 
 ## Rules the app keeps
@@ -149,6 +151,10 @@ Python with FastAPI, SQLite, ffmpeg and plain JavaScript, around the Sarvam mode
 
 Live talk needs no special connection: each page asks for what is new, and the answer waits until something happens. So it also
 suits hosts that allow only ordinary requests.
+
+Notifications use the browser's own push service (Google's, Apple's, Mozilla's or Microsoft's). Each message is encrypted for that one phone, so
+the service can't read it. Naanum links a browser to a voice only while its owner has notifications on, and never sends a message anywhere else.
+Someone hears about a new voice on a subject they know at most once a day, and never at night.
 
 Recordings from strangers are opened with care: ffmpeg accepts only the kinds of sound that phones record, and it is given none of
 the app's keys. Ten wrong administrator passwords stop that network for 15 minutes.
@@ -272,6 +278,8 @@ again. The rough word was gone and the other words were still there.
   suggests can also shift the meaning, so the speaker reads it before choosing it.
 - Live talk is by turns, not a phone call. Real people can only meet through a link with a room code.
 - A question's reply is shown only in the browser that sent it.
+- On an iPhone, notifications work only after adding Naanum to the home screen, and only for voices recorded there. A real message reached Chrome on a
+  Mac. Phones are not tested yet.
 - Tamil and Hindi interface text still needs checking by more native speakers. Nobody has checked the eight automatic ones.
 
 ## What comes next

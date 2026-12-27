@@ -3,6 +3,7 @@ import { arrive, createKolam, petals } from './motion.js';
 import { connect } from './connection.js';
 import { TOPICS, about, isQuestion, t, translatedNote } from './i18n.js';
 import { fillLanguages, hasVoice, htmlLang } from './languages.js';
+import { createNotices } from './notices.js';
 import { call, callSound, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, follow, forgetVoice, keepLanguage, keepVoice, keptVoices, scrollPage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
@@ -93,6 +94,7 @@ function go(screen, { prompt = now.prompt, asked = null, redo = false, remember 
   const section = document.querySelector(`[data-screen="${screen}"]`);
   if (!same) arrive(section);
   if (screen === 'answer') pattern.begin();
+  if (screen === 'story') notices.look();
   section.querySelector('h1').focus({ preventScroll: true });
 }
 
@@ -443,7 +445,10 @@ function drawQuestion(question) {
   return item;
 }
 
+const notices = createNotices($('notices'), { say, language: () => now.language, voice: () => now.key, voices: () => keptVoices().map(({ key }) => key) });
+
 function drawStory() {
+  notices.draw();
   const { story } = now, { status, reach } = story;
   drawTalking();
   const out = status === 'published';
@@ -490,7 +495,7 @@ function drawStory() {
   $('own-voice-change').disabled = Boolean(now.busy);
   $('approving').hidden = status !== 'draft';
   // Once it is shared, the link is the only way back, so it comes straight after the thank-you.
-  const keeping = document.querySelector('.keeping'), before = status === 'draft' ? $('remove') : $('alike');
+  const keeping = document.querySelector('.keeping'), before = status === 'draft' ? $('remove') : $('notices');
   if (keeping.nextElementSibling !== before) before.before(keeping);
   const missing = story.waiting.some((one) => !one.question) ? say('approve_choose') : !clipOf(1) ? say('approve_first') : null;
   text('approve-missing', missing);

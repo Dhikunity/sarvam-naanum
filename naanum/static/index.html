@@ -7,6 +7,8 @@
 <meta name="description" content="Say what you feel. Find who feels it too. Speak in your own language, find people who have lived the same, and be heard across India.">
 <meta name="theme-color" content="#1a2360">
 <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/static/icons/apple-180.png">
+<link rel="manifest" href="/static/manifest.json">
 <link rel="stylesheet" href="/static/style.css">
 <script defer src="/static/vendor/gsap.min.js"></script>
 <script type="module" src="/static/app.js"></script>
@@ -243,6 +245,7 @@
       <button class="plain" id="send-timeline" data-t="timeline_send"></button>
       <p class="note" data-t="timeline_send_note"></p>
     </div>
+    <div class="telling" id="notices" hidden></div>
     <button class="link" id="timeline-home" data-t="to_listening"></button>
   </section>
 

@@ -122,6 +122,25 @@ CREATE TABLE IF NOT EXISTS pass_key (  -- one random value that signs the admini
     id INTEGER PRIMARY KEY CHECK (id = 1),
     value TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS push_key (  -- the key phones know Naanum's notifications by. A new one would silence them all.
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS phone (  -- where notifications go, only while someone wants them
+    browser_id TEXT PRIMARY KEY,
+    endpoint TEXT NOT NULL UNIQUE,
+    p256dh TEXT NOT NULL,
+    auth TEXT NOT NULL,
+    language TEXT NOT NULL,
+    site TEXT NOT NULL,  -- Naanum's own address, as this phone knows it
+    asked TEXT  -- the last day it was told about someone new
+);
+CREATE TABLE IF NOT EXISTS follow (  -- which voices are theirs. Nothing else connects a browser with a story, so it goes when they turn this off.
+    browser_id TEXT NOT NULL REFERENCES phone ON DELETE CASCADE,
+    story_id INTEGER NOT NULL REFERENCES story ON DELETE CASCADE,
+    told INTEGER NOT NULL DEFAULT 0,  -- how many people had said Naanum when they last heard about it
+    PRIMARY KEY (browser_id, story_id)
+);
 CREATE TABLE IF NOT EXISTS spending (
     day TEXT NOT NULL,
     browser_id TEXT NOT NULL,
