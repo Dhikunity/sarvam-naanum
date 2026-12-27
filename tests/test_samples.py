@@ -20,8 +20,14 @@ def store(tmp_path):
     return StoryStore(connect(tmp_path), tmp_path)
 
 
-async def test_samples_are_published_and_always_labelled(fake, store):
-    count = await load_samples(fake, store, SAMPLES)
+@pytest.fixture
+def unrecorded(tmp_path):
+    """The samples as they are before anybody has recorded them."""
+    return Path(shutil.copy(SAMPLES, tmp_path / "stories.json"))
+
+
+async def test_samples_are_published_and_always_labelled(fake, store, unrecorded):
+    count = await load_samples(fake, store, unrecorded)
     stories = store.published()
     responses = [r for s in stories for r in store.responses(s.id)]
     assert (count, len(stories), [store.answered_voice(r).nickname for r in responses]) == (23, 20, ["Mizhi", "Sagar", "Kaveri"])
@@ -41,12 +47,12 @@ async def test_loading_twice_adds_nothing_and_costs_nothing(fake, store):
     assert await load_samples(fake, store, SAMPLES) == 0 and len(fake.calls) == before
 
 
-async def test_a_half_loaded_sample_is_never_left_behind(fake, store):
+async def test_a_half_loaded_sample_is_never_left_behind(fake, store, unrecorded):
     fake.fail_on = {"speak"}
     with pytest.raises(SarvamError):
-        await load_samples(fake, store, SAMPLES)
+        await load_samples(fake, store, unrecorded)
     fake.fail_on = set()
-    assert await load_samples(fake, store, SAMPLES) == 23 and len(store.published()) == 20
+    assert await load_samples(fake, store, unrecorded) == 23 and len(store.published()) == 20
 
 
 def test_samples_do_not_borrow_the_storyboard_people_and_stay_short():
@@ -67,10 +73,17 @@ def names(store):
     return [s.nickname for s in store.all() if s.is_sample]
 
 
-def test_the_hackathon_topic_is_full_from_the_start_and_costs_nothing(store):
+def test_everything_is_full_from_the_start_and_costs_nothing(store):
     """There is no Sarvam here to call: the recordings come with the app."""
-    assert preload(store, SAMPLES) == 9
+    assert preload(store, SAMPLES) == 23
     stories = store.published()
+    others = [s for s in stories if s.answers != "hackathon"]
+    assert len(others) == 14 and {s.theme for s in others} == {"exam", "job", "money", "confidence", "legal", "motivation", "abroad"}
+    for story in others:
+        assert len(store.clips(story.id)) == 6
+        for clip in store.clips(story.id):
+            assert clip.computer_voice and 1 < length(clip.audio) <= 28
+    stories = [s for s in stories if s not in others]
     assert [(s.nickname, s.is_sample, s.answers) for s in stories] == [(name, True, "hackathon") for name in HACKATHON]
     assert {s.nickname: [r.nickname for r in store.responses(s.id)] for s in stories if store.responses(s.id)} == {"Mizhi": ["Disha"], "Sagar": ["Nila"], "Kaveri": ["Meher"]}
     for story in stories:
@@ -92,12 +105,10 @@ async def test_samples_the_administrator_loaded_are_not_added_again(fake, store)
 
 async def test_loading_the_rest_never_pays_for_a_voice_that_comes_with_the_app(fake, store):
     preload(store, SAMPLES)
-    assert await load_samples(fake, store, SAMPLES) == 14
-    fake.calls.clear()
+    assert await load_samples(fake, store, SAMPLES) == 0
     for story in store.all():
         store.remove(story.id)
-    await load_samples(fake, store, SAMPLES)
-    assert len(fake.calls) == 14 * 6
+    assert await load_samples(fake, store, SAMPLES) == 23 and fake.calls == []  # the administrator can bring them back for nothing
 
 
 def test_changed_words_are_never_said_by_the_old_recording(store, tmp_path):
@@ -122,4 +133,4 @@ def test_the_real_app_starts_with_them(monkeypatch, tmp_path, bucket):
         assert [v["nickname"] for v in voices] == HACKATHON[::-1]
         assert web.get(voices[0]["clip"]["audio"]).status_code == 200
     if bucket:  # they are kept like everything else, and a new server finds them there
-        assert len([name for name in shelf.files if name.startswith("audio/")]) == 9
+        assert len([name for name in shelf.files if name.startswith("audio/")]) == 9 + 14 * 6

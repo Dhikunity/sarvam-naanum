@@ -11,7 +11,7 @@ Use your own Zoho account, not a work one. Type the secrets into Catalyst yourse
 uv run python deploy/catalyst.py
 ```
 
-This makes `build/naanum-catalyst.zip`, about 79 MB. It holds the app, its Linux libraries and ffmpeg, with no key and no recordings.
+This makes `build/naanum-catalyst.zip`, about 90 MB. It holds the app, its Linux libraries and ffmpeg, with no key and nobody's recordings, only the samples.
 
 ## 2. Make a project and a bucket
 
@@ -48,7 +48,7 @@ Press **Deploy** and open the address Catalyst shows.
 ## 4. Check it
 
 1. Open the address with `/admin` at the end and type your administrator password.
-2. Press **Load the samples**. It takes about half a minute.
+2. Check that the 23 samples are there. They come with the app, and cost nothing.
 3. Press **Check the hosting**. If it asks for another `PROXY_HOPS`, change it in Catalyst and deploy again.
 4. Record a voice, approve it, and close the page. After 15 minutes open the address again. The voice should still be there.
 
