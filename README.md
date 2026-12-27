@@ -19,14 +19,25 @@ theirs. If they have lived it too, they say **Naanum**. They can save it, repost
 something, or talk with you live while Sarvam translates.
 
 In the feed every voice is a flower. Tap one, and it opens petal by petal while they speak and their words light up. Then the next voice begins.
-Under it all is one round button to hold and speak, on every main screen. Beside it are **Feed**, **Find**, **Timeline** and **Settings**, where you choose your language and turn notifications on. On a computer it is
+Under it all is one round button with two linked rings, the Naanum sign. Hold it to speak, on every main screen. Beside it are **Feed**, **Find**, **Timeline** and **Settings**, where you choose your language and turn notifications on. On a computer it is
 shown inside a phone, with a card on each side: what Naanum does, and the way your voice goes, step by step, while it happens.
 You can speak about anything, answer the question of the day, or pick a topic such as **Sarvam Hackathon**, where everyone taking part can say
 what it has been like for them.
 
 > Everyone shares their success. Naanum shares how they got there.
 
-Built for the Sarvam Year-End Hackathon 2026. **Live link:** https://naanum.development.catalystappsail.in
+Built for the Sarvam Year-End Hackathon 2026. **Live link:** https://naanum.development.catalystappsail.in (the public beta opens on 28 December 2026)
+
+![Three phone screens. The feed, where every voice is a flower. A voice playing, with its flower opening and its words lighting up. The same feed in Tamil.](pictures/feed.png)
+
+*The feed in English, a voice playing, and the same feed in Tamil. These are samples, and the app says so on each one.*
+
+## Try it in two minutes
+
+1. Open the [live link](https://naanum.development.catalystappsail.in) and choose your language with the icon at the top.
+2. **Listen.** Tap a flower. Someone speaks Malayalam, Bengali or Kannada, and you read it in your language.
+3. **Find.** Tap Find and say, or type, "I failed two college papers and I'm scared to tell my family". Try it in Tamil or Hindi too.
+4. **Share.** Hold the round button, say what you feel, let go, and post. A person listens to it once before it goes out.
 
 ## Sarvam is the heart of it
 
@@ -113,7 +124,7 @@ National Legal Services Authority. Stories about life abroad point to the neares
 
 - **Hold, speak and post** a short voice about anything, or on a topic, and send the topic to friends.
 - **Find people who have been there.** Speak or type what you're facing, and see up to five people who have lived it, the closest first. If nobody has,
-  Naanum says so.
+  Naanum says so. On 27 December 2026, three typed searches in English, Tamil and Hindi took between 0.3 and 1.1 seconds on the real service.
 - **Respond with your own voice.** Under every voice anyone can leave theirs, in their own language. A response goes through the same checks, and the
   same two approvals, as every other voice.
 - **Listen, and watch it bloom.** Tap a flower to listen, and the words light up in your language. One voice follows another until you pause. After a topic it goes on with everyone else. Icons show how many
@@ -163,8 +174,8 @@ Someone hears about a new voice on a subject they know at most once a day, and n
 Recordings from strangers are opened with care: ffmpeg accepts only the kinds of sound that phones record, and it is given none of
 the app's keys. Ten wrong administrator passwords stop that network for 15 minutes.
 
-The pattern around the microphone is a kolam, drawn at doorsteps to welcome people: one line that goes around every dot.
-It swells with your voice. Animations use [GSAP](https://gsap.com), served from this app under its
+The pattern you see while you speak is a kolam, drawn at doorsteps to welcome people: one line that goes around every dot.
+It swells with your voice. Each voice's flower is drawn by the app too, and a voice always keeps the same one. Animations use [GSAP](https://gsap.com), served from this app under its
 [standard licence](https://gsap.com/standard-license). If your device asks for less motion, or GSAP can't load, nothing moves
 and everything still works. The help screen never moves.
 
