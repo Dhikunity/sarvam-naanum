@@ -135,8 +135,8 @@ class StoryStore:
             raise NotApproved("the answers have changed")
 
     def add_clip(self, story_id: int, prompt: int, audio: bytes, transcript: str, gist_en: str,
-                 captions: dict[str, Caption], *, computer_voice: bool = False, unsure: bool = False) -> Clip:
-        """Adds an answer, replacing any earlier answer to the same prompt."""
+                 captions: dict[str, Caption], *, computer_voice: bool = False, unsure: bool = False, language: str | None = None) -> Clip:
+        """Adds an answer, replacing any earlier answer to the same prompt. `language` is what it turned out to be spoken in."""
         story = self.get(story_id)
         if story is None or story.status in ("published", "declined"):
             raise NotApproved("this story can no longer be changed")
@@ -152,7 +152,7 @@ class StoryStore:
             if not old:  # a new answer takes nothing out, so a description that was up to date still is
                 self._conn.execute("UPDATE story SET described = described + 1 WHERE id = ? AND described = revision", (story_id,))
             # Whatever was approved before has now changed.
-            self._conn.execute("UPDATE story SET status = 'draft', revision = revision + 1 WHERE id = ?", (story_id,))
+            self._conn.execute("UPDATE story SET status = 'draft', revision = revision + 1, language = ? WHERE id = ?", (language or story.language, story_id))
         for clip in old:
             clip.audio.unlink(missing_ok=True)
         return self.clip(added)
@@ -180,11 +180,6 @@ class StoryStore:
 
     def by_token(self, token: str) -> Story | None:
         return _story(self._conn.execute("SELECT * FROM story WHERE token = ?", (token,)).fetchone())
-
-    def speaks(self, story_id: int, language: str) -> None:
-        """What their recording turned out to be in."""
-        with self._conn:
-            self._conn.execute("UPDATE story SET language = ? WHERE id = ?", (language, story_id))
 
     def published(self) -> list[Story]:
         """Every voice people can find. A response is heard only under the voice it answers."""

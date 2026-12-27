@@ -263,7 +263,11 @@ body[data-sky="feed"] .notices { margin-inline: 1rem; }
 .held { flex: none; align-items: flex-start; border-radius: 1.2rem; min-height: 9.5rem; cursor: default; }
 .held .play { background: #fff; color: var(--ink); }
 .held .said:empty { display: none; }
-.posting { position: sticky; bottom: 0; z-index: 1; margin: 0 -1.25rem; padding: .7rem 1.25rem max(.9rem, env(safe-area-inset-bottom)); display: grid; background: #fff; }
+.posting { position: sticky; bottom: 0; z-index: 1; margin: 0 -1.25rem; padding: .7rem 1.25rem max(.9rem, env(safe-area-inset-bottom)); display: grid; gap: .35rem; background: #fff; border-top: 1px solid rgb(26 31 77 / .12); }
+@media (max-height: 700px) { .posting { position: static; } } /* on a small phone it would cover the nickname */
+.posting .note { font-size: .85rem; line-height: 1.35; }
+.posting .tick { padding: 0; font-weight: 500; line-height: 1.7; }
+.posting .main { margin-top: .3rem; }
 section:has(#held:not([hidden])) h1 { font-size: 1.5rem; }
 section:has(#held:not([hidden])) { gap: .8rem; }
 
@@ -413,7 +417,7 @@ html:is([lang|="ta"], [lang|="hi"]) .only-en { display: none; }
 #agree details:not(.knowing)[open] { display: grid; gap: .6rem; }
 .tick { display: flex; gap: .85rem; align-items: flex-start; padding: .35rem 0; cursor: pointer; }
 .tick input { appearance: none; flex: none; color: inherit; width: 1.65rem; height: 1.65rem; margin: .05rem 0 0; border: 2px solid currentColor; border-radius: .5rem; cursor: pointer; }
-.tick input { scroll-margin: 6rem; } /* clear of the Post button when one was missed */
+.tick input { scroll-margin: 12rem; } /* clear of the Post button when one was missed */
 .tick input:checked { border-color: var(--marigold); background: var(--marigold) url('/static/tick.svg') center / 1.25rem no-repeat; }
 .answer .play, .answer details { align-self: flex-start; }
 summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; text-decoration: underline; text-underline-offset: .25em; }

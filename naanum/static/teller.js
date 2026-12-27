@@ -439,7 +439,7 @@ function drawChoose() {
   const details = waiting.kind === 'details', possible = waiting.choices.length;
   $('choose-title').textContent = details ? say('choose_details') : say('choose_hurt');
   $('choose-why').textContent = !possible ? say('choose_cannot') : details ? say('choose_details_why') : say('choose_hurt_why');
-  $('choose-words').lang = htmlLang(now.story.language);
+  $('choose-words').lang = htmlLang(waiting.language);
   $('choose-words').replaceChildren(...waiting.words.flatMap((word) => [element(word.flagged ? 'mark' : 'span', '', word.text), ' ']));
   for (const [id, path, shown] of [
     ['as-recorded', `/waiting/${waiting.id}/audio`, !waiting.typed],
@@ -456,7 +456,7 @@ function drawChoose() {
   $('choose-beep').textContent = waiting.typed ? say('leave_out') : say('beep_it');
   $('choose-kinder').hidden = !waiting.choices.includes('kinder');
   $('kinder').textContent = waiting.kinder ?? '';
-  $('kinder').lang = htmlLang(now.story.language);
+  $('kinder').lang = htmlLang(waiting.language);
 }
 
 /** A question in the inbox, and how far its reply has come. */
@@ -564,7 +564,10 @@ function draw() {
   if (agree.other_voice.checked) agree.own_voice.checked = false;
   agree.own_voice.closest('label').hidden = agree.other_voice.checked;
   $('agree-again').hidden = !again();
-  $('agreeing').hidden = $('keeping').hidden = again();
+  $('agreeing').hidden = again();
+  // One recording tells its language by itself, so then it is only an extra choice.
+  const place = now.held ? $('extras') : $('spoken-in');
+  if ($('language-field').parentElement !== place) place.append($('language-field'));
   agree.adult.required = agree.consent.required = !again();
   $('topic-field').hidden = !now.held || !quick();
   agree.theme.closest('label').hidden = agree.video_ok.closest('label').hidden = single();

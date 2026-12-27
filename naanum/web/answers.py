@@ -3,6 +3,8 @@
 The storyteller's page and the administrator's page both use this, so both follow the same rules.
 """
 
+from collections.abc import Callable
+
 from fastapi import HTTPException, Request
 
 from naanum.kindness import Choice
@@ -15,19 +17,18 @@ from naanum.web.errors import ApiError
 
 
 async def take(request: Request, story_id: int, prompt: int = FIRST_PROMPT, *, wav: bytes = b"", typed: str = "",
-               question_id: int | None = None) -> dict:
+               question_id: int | None = None, heard_in: Callable[[str], None] | None = None) -> dict:
     """Checks an answer. It becomes a clip, waits for the speaker's choice, or is refused.
 
+    With `heard_in`, which is told and may refuse, the recording says which language it is in.
     With `question_id` it is a reply to that question instead, and is kept apart from the story.
     """
     state, store = request.app.state, request.app.state.stories
     story = _open(request, story_id, question_id)
     language = story.language
-    # Nobody is asked what they speak: their first recording tells. The administrator's own choice stands, and so does a story's language once it has begun.
-    first = question_id is None and story.source != "admin" and all(clip.prompt == prompt for clip in store.clips(story_id))
     try:
         prepared = await (prepare_typed(state.client, typed, language, state.settings) if typed
-                          else prepare_clip(state.client, wav, language, state.settings, other_voice=story.other_voice, as_heard=first))
+                          else prepare_clip(state.client, wav, language, state.settings, other_voice=story.other_voice, heard_in=heard_in))
     except OtherLanguage:
         raise ApiError("language") from None
     except (SarvamError, SafetyUnavailable):
@@ -35,8 +36,6 @@ async def take(request: Request, story_id: int, prompt: int = FIRST_PROMPT, *, w
     if prepared is None:
         raise ApiError("silent")
     story = _open(request, story_id, question_id)  # it may have been removed or published while we were listening
-    if prepared.language != story.language:
-        store.speaks(story_id, prepared.language)
     if story.other_voice:
         wav = b""  # only the words are used, so the recording goes no further
     if prepared.danger and question_id is None:
@@ -102,7 +101,7 @@ def waiting_view(held: Waiting) -> dict:
     verdict = prepared.verdict
     return {
         "id": held.id, "prompt": held.prompt, "question": held.question_id, "kind": verdict.kind, "choices": prepared.choices,
-        "kinder": verdict.kinder, "typed": prepared.typed, "text": prepared.transcript,
+        "kinder": verdict.kinder, "typed": prepared.typed, "language": prepared.language, "text": prepared.transcript,
         "words": [{"text": word.text, "flagged": i in verdict.word_indexes} for i, word in enumerate(prepared.words)],
     }
 
@@ -128,6 +127,6 @@ async def _finish(request: Request, story_id: int, prompt: int, wav: bytes, prep
         return
     try:
         store.add_clip(story_id, prompt, ready.audio, ready.transcript, with_prompt(prompt, ready.gist_en, story.answers), ready.captions,
-                       computer_voice=prepared.typed, unsure=unsure)
+                       computer_voice=prepared.typed, unsure=unsure, language=prepared.language)
     except NotApproved:
         raise ApiError("closed") from None

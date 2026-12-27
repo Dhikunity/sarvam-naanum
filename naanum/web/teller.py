@@ -160,8 +160,17 @@ async def _answer(request: Request, story: Story, audio: UploadFile | None, text
         raise ApiError("silent")
     wav, length = await read_recording(audio)
     # Everything is paid for at once, so a story never stops half way. People say about 15 letters a second.
-    _spend(request, story, speech_paise(length) + answer_paise(round(length * 15), story.language, typed=story.other_voice))
-    return await answers.take(request, story.id, wav=wav, **where)
+    def price(language: str) -> float:
+        return answer_paise(round(length * 15), language, typed=story.other_voice)
+
+    def heard_in(language: str) -> None:  # some languages need more translations, which are paid for before they are made
+        if (more := price(language) - price(story.language)) > 0:
+            _spend(request, story, more)
+
+    _spend(request, story, speech_paise(length) + price(story.language))
+    # Nobody has to say what they speak when one recording is all there is. A longer story stays in the language it was begun in.
+    single = story.answers or story.replies_to
+    return await answers.take(request, story.id, wav=wav, heard_in=heard_in if single and "prompt" in where else None, **where)
 
 
 @router.post("/waiting/{waiting_id}/choice")

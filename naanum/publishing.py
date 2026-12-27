@@ -88,20 +88,21 @@ class ReadyClip:
 
 
 async def prepare_clip(client: Sarvam, wav: bytes, language: str, settings: Settings, *, other_voice: bool = False,
-                       as_heard: bool = False) -> Prepared | None:
+                       heard_in: Callable[[str], None] | None = None) -> Prepared | None:
     """Writes a recording down and checks it. Returns None when nothing was said.
 
     With another voice, only the words are used from here on, just as if they had been typed.
-    `as_heard` lets the recording itself say which language it is in. `language` still wins where Saaras is often wrong:
-    it hears mixed Tamil as English, and smaller languages as a bigger neighbour.
+    With `heard_in` the recording itself says which language it is in, and `heard_in` is told before anything else is done with it.
+    `language` still wins where Saaras is often wrong: it hears mixed Tamil as English, and smaller languages as a bigger neighbour.
     """
     heard = await client.transcribe(wav, words=True, expected=language)
     if not heard.text:
         return None
     if heard.language and heard.language not in LANGUAGES:
         raise OtherLanguage(heard.language)
-    if as_heard and language in VOICES and heard.language in VOICES and heard.language != "en-IN":
+    if heard_in and language in VOICES and heard.language in VOICES and heard.language not in ("en-IN", language):
         language = heard.language
+        heard_in(language)
     return await _checked(client, heard.text, heard.words, language, settings, None if other_voice else seconds(wav))
 
 

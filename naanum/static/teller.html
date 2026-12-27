@@ -56,6 +56,7 @@
           <option value="other" data-t="theme_other"></option>
         </select>
       </label>
+      <div id="spoken-in"><label class="field" id="language-field"><span data-t="tell_language"></span><select name="language"></select></label></div>
       <details class="knowing" id="knowing" open>
         <summary data-t="know_title"></summary>
         <ul>
@@ -69,22 +70,19 @@
         <label class="tick"><input type="checkbox" name="adult" required> <span data-t="agree_adult"></span></label>
         <label class="tick"><input type="checkbox" name="consent" required> <span data-t="agree_story"></span></label>
       </div>
-      <div id="keeping">
-        <label class="tick"><input type="checkbox" name="keep" checked> <span data-t="keep_here"></span></label>
-        <p class="note" data-t="keep_here_note"></p>
-      </div>
-      <p class="note" id="agree-again" data-t="agree_again" hidden></p>
       <button class="link" type="button" id="held-again" data-t="say_again" hidden></button>
-      <details>
+      <details id="extras">
         <summary data-t="more_choices"></summary>
-        <label class="field"><span data-t="tell_language"></span>
-          <select name="language"></select>
-        </label>
         <label class="tick"><input type="checkbox" name="other_voice"> <span data-t="other_voice"></span></label>
         <label class="tick"><input type="checkbox" name="own_voice"> <span data-t="agree_own_voice"></span></label>
         <label class="tick"><input type="checkbox" name="video_ok"> <span data-t="agree_video"></span></label>
       </details>
-      <div class="posting"><button class="main" id="agree-go"></button></div>
+      <div class="posting">
+        <label class="tick"><input type="checkbox" name="keep" checked> <span data-t="keep_here"></span></label>
+        <p class="note" data-t="keep_here_note"></p>
+        <p class="note" id="agree-again" data-t="agree_again" hidden></p>
+        <button class="main" id="agree-go"></button>
+      </div>
     </form>
   </section>
 

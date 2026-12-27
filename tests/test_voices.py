@@ -11,7 +11,8 @@ from naanum.publishing import describe, load_samples, with_prompt
 from naanum.stories import Caption
 from naanum.voices import QUESTIONS, todays
 from naanum.web.admin import SAMPLES
-from tests.helpers import FINE, wav
+from naanum.sarvam import Word
+from tests.helpers import FINE, rough_if, rough_word, wav
 
 AGREED = {"nickname": "Selvi", "language": "ta-IN", "answers": "first_job", "adult": True, "consent": True}
 
@@ -98,6 +99,53 @@ def test_nobody_has_to_say_which_language_they_speak(api, store, fake, chosen, h
     story = store.by_token(token)
     [clip] = store.clips(story.id)
     assert story.language == kept and clip.captions[kept].text == fake.transcript and clip.captions[kept].checked
+
+
+def approve(api, token):
+    return api.post("/api/teller/approve", headers={"X-Naanum-Story": token}, json={"revision": look(api, token)["revision"]})
+
+
+def test_a_recording_that_is_refused_changes_nothing_that_was_approved(api, store, fake):
+    token = begin(api).json()["token"]
+    record(api, token)
+    assert approve(api, token).status_code == 200
+    before = look(api, token)
+    fake.language, fake.scores = "te-IN", FINE | {"fine": 0.01, "hate": 0.95}
+    assert record(api, token).json()["result"] == "refused"
+    assert look(api, token) == before and (before["status"], before["language"]) == ("review", "ta-IN")
+
+
+def test_the_language_changes_only_together_with_the_recording(api, store, fake):
+    token = begin(api).json()["token"]
+    record(api, token)
+    approve(api, token)
+    fake.language, fake.transcript, fake.scores = "te-IN", "ఆ మూర్ఖుడు వెళ్ళాడు", rough_if("మూర్ఖుడు")
+    fake.words = tuple(Word(text, i * 0.3, i * 0.3 + 0.2) for i, text in enumerate(fake.transcript.split()))
+    fake.json = rough_word("మూర్ఖుడు", gist="He left.")
+    assert record(api, token).json()["result"] == "choose"
+    held = look(api, token)
+    assert (held["status"], held["language"]) == ("review", "ta-IN") and held["waiting"][0]["language"] == "te-IN"
+    choice = api.post(f"/api/teller/waiting/{held['waiting'][0]['id']}/choice", headers={"X-Naanum-Story": token}, json={"choice": "beep"})
+    after = look(api, token)
+    assert choice.status_code == 200 and (after["status"], after["language"]) == ("draft", "te-IN")
+    assert after["revision"] > held["revision"] and "te-IN" in after["clips"][0]["captions"]
+
+
+def test_a_language_that_costs_more_is_paid_for_before_the_work_is_done(api, fake, monkeypatch):
+    paid, budget = [], api.app.state.budget
+    allow = budget.allow
+    monkeypatch.setattr(budget, "allow", lambda browser, network, paise, now: paid.append(paise) or allow(browser, network, paise, now))
+    fake.language = "te-IN"
+    record(api, begin(api, language="en-IN").json()["token"])
+    changed = sum(paid)
+    paid.clear()
+    record(api, begin(api, language="te-IN").json()["token"])
+    assert changed == pytest.approx(sum(paid)) and changed > 0
+    fake.calls.clear()
+    monkeypatch.setattr(budget, "allow", lambda browser, network, paise, now: paid.append(paise) or len(paid) == 1)
+    paid.clear()
+    stopped = record(api, begin(api, language="en-IN").json()["token"])
+    assert (stopped.status_code, stopped.json()["code"]) == (429, "daily_limit") and fake.called() == ["transcribe"]
 
 
 def test_a_longer_story_stays_in_the_language_it_began_in(api, store, fake):
