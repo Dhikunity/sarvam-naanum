@@ -29,19 +29,21 @@
 <main>
   <noscript><p class="note">Naanum needs JavaScript. If you need someone now, call <a href="tel:14416">14416</a>.</p></noscript>
 
-  <section data-screen="agree" data-sky="night" hidden>
+  <section data-screen="agree" data-sky="paper" hidden>
     <h1 tabindex="-1" id="agree-title"></h1>
-    <p class="lead" id="agree-lead"></p>
-    <div class="held" id="held" hidden><p class="words" id="held-words"></p></div>
+    <div class="tile held" id="held" hidden>
+      <svg class="ring" id="held-ring" viewBox="-40 -40 80 80" aria-hidden="true"></svg>
+      <p class="answered" id="held-asked"></p>
+      <p class="said" id="held-words"></p>
+    </div>
+    <p id="agree-lead"></p>
     <p class="note" id="screen-note" hidden></p>
     <form id="agree">
       <label class="field"><span data-t="tell_name"></span>
         <input name="nickname" required maxlength="40" autocomplete="off">
         <span class="note" data-t="tell_name_hint"></span>
       </label>
-      <label class="field"><span data-t="tell_language"></span>
-        <select name="language"></select>
-      </label>
+      <label class="field" id="topic-field"><span data-t="tell_theme"></span><select id="topic"></select></label>
       <label class="field"><span data-t="tell_theme"></span>
         <select name="theme" required>
           <option value="exam" data-t="theme_exam"></option>
@@ -54,26 +56,39 @@
           <option value="other" data-t="theme_other"></option>
         </select>
       </label>
-      <label class="tick"><input type="checkbox" name="other_voice"> <span data-t="other_voice"></span></label>
-      <div class="knowing">
-        <h2 data-t="know_title"></h2>
+      <details class="knowing" id="knowing" open>
+        <summary data-t="know_title"></summary>
         <ul>
           <li data-t="know_public"></li>
           <li id="know-voice"></li>
           <li data-t="know_sarvam"></li>
           <li data-t="know_remove"></li>
         </ul>
+      </details>
+      <div id="agreeing">
+        <label class="tick"><input type="checkbox" name="adult" required> <span data-t="agree_adult"></span></label>
+        <label class="tick"><input type="checkbox" name="consent" required> <span data-t="agree_story"></span></label>
       </div>
-      <label class="tick"><input type="checkbox" name="adult" required> <span data-t="agree_adult"></span></label>
-      <label class="tick"><input type="checkbox" name="consent" required> <span data-t="agree_story"></span></label>
-      <label class="tick"><input type="checkbox" name="own_voice"> <span data-t="agree_own_voice"></span></label>
-      <label class="tick"><input type="checkbox" name="video_ok"> <span data-t="agree_video"></span></label>
-      <button class="main" id="agree-go"></button>
+      <div id="keeping">
+        <label class="tick"><input type="checkbox" name="keep" checked> <span data-t="keep_here"></span></label>
+        <p class="note" data-t="keep_here_note"></p>
+      </div>
+      <p class="note" id="agree-again" data-t="agree_again" hidden></p>
+      <button class="link" type="button" id="held-again" data-t="say_again" hidden></button>
+      <details>
+        <summary data-t="more_choices"></summary>
+        <label class="field"><span data-t="tell_language"></span>
+          <select name="language"></select>
+        </label>
+        <label class="tick"><input type="checkbox" name="other_voice"> <span data-t="other_voice"></span></label>
+        <label class="tick"><input type="checkbox" name="own_voice"> <span data-t="agree_own_voice"></span></label>
+        <label class="tick"><input type="checkbox" name="video_ok"> <span data-t="agree_video"></span></label>
+      </details>
+      <div class="posting"><button class="main" id="agree-go"></button></div>
     </form>
   </section>
 
   <section data-screen="answer" data-sky="rani" hidden>
-    <label class="field" id="topic-field"><span data-t="record_topic"></span><select id="topic"></select></label>
     <p class="note" id="count"></p>
     <h1 tabindex="-1" id="prompt"></h1>
     <blockquote class="answering" id="theirs" hidden><p id="theirs-words"></p><p class="note" id="theirs-note"></p></blockquote>
@@ -89,11 +104,10 @@
       <button class="plain" id="again" data-t="record_again"></button>
       <button class="link" id="skip"></button>
       <button class="link" id="see-all"></button>
-      <a class="link" id="longer" href="/tell" data-t="longer_story"></a>
     </div>
   </section>
 
-  <section data-screen="choose" data-sky="night" hidden>
+  <section data-screen="choose" data-sky="paper" hidden>
     <h1 tabindex="-1" id="choose-title"></h1>
     <p id="choose-why"></p>
     <p class="words" id="choose-words"></p>
@@ -109,7 +123,7 @@
     </div>
   </section>
 
-  <section data-screen="story" data-sky="night" hidden>
+  <section data-screen="story" data-sky="paper" hidden>
     <h1 tabindex="-1" id="story-title"></h1>
     <p id="story-note"></p>
     <div class="free" id="talking" hidden>
@@ -130,6 +144,7 @@
     </div>
     <p class="note" id="counts" hidden></p>
     <a class="main" id="hear-responses" hidden></a>
+    <a class="main" id="to-feed" href="/" data-t="to_listening" hidden></a>
     <div class="asked" id="asked" hidden>
       <h2 data-t="asked_title"></h2>
       <ul class="answers" id="questions"></ul>
@@ -141,15 +156,17 @@
     </div>
     <ol class="answers" id="answers"></ol>
     <p class="note" data-t="captions_note"></p>
+    <div class="actions" id="approving">
+      <p class="note" id="approve-missing"></p>
+      <button class="main" id="approve"></button>
+    </div>
+    <details id="more">
+      <summary data-t="more_choices"></summary>
     <div class="own-voice" id="own-voice">
       <h2 data-t="own_voice_title"></h2>
       <p data-t="own_voice_note"></p>
       <p class="note" id="own-voice-is-on" data-t="own_voice_is_on" role="status" hidden></p>
       <button class="plain" id="own-voice-change"></button>
-    </div>
-    <div class="actions" id="approving">
-      <p class="note" id="approve-missing"></p>
-      <button class="main" id="approve"></button>
     </div>
     <div class="keeping">
       <h2 data-t="link_title"></h2>
@@ -160,9 +177,10 @@
       <p class="note" id="keep-here-note" role="status"></p>
     </div>
     <button class="link" id="remove" data-t="remove"></button>
+    </details>
   </section>
 
-  <section data-screen="end" data-sky="night" hidden>
+  <section data-screen="end" data-sky="paper" hidden>
     <h1 tabindex="-1" id="end-title"></h1>
     <p id="end-note"></p>
     <div class="actions"><a class="main" href="/" data-t="to_listening"></a></div>
@@ -197,8 +215,8 @@
 <nav class="tabs" id="tabs">
   <a href="/" data-tab="feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5H14.5V15h-5v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></svg><span data-t="tab_feed"></span></a>
   <a href="/?go=find" data-tab="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.2 16.2L20.5 20.5"/></svg><span data-t="tab_find"></span></a>
-  <a href="/tell?q=hackathon" data-tab="record"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.8"/></svg><span data-t="tab_record"></span></a>
-  <a href="/?go=timeline" data-tab="timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.2V12l3.2 2"/></svg><span data-t="tab_timeline"></span></a>
+  <button class="speak-out holds" id="speak-out" data-t-label="hold_to_speak"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.8"/></svg></button>
+  <a href="/?go=timeline" data-tab="timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span data-t="tab_timeline"></span></a>
 </nav>
 
 <template id="speaker">

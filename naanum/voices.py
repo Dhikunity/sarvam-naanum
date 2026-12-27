@@ -10,6 +10,7 @@ from naanum.budget import IST
 from naanum.stories import Story, StoryStore, Theme
 
 SHOWN = 12
+MORE = 40
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,7 @@ QUESTIONS = {
     "change": Question("What would you like to change around you?", "other"),
     "proud": Question("What are you quietly proud of?", "confidence"),
     "hackathon": Question("What has the Sarvam Hackathon been like for you?", "other", daily=False),
+    "open": Question("What is on your mind?", "other", daily=False),
 }
 _FIRST_DAY = date(2026, 12, 27)
 
@@ -52,6 +54,12 @@ def about(store: StoryStore, question: str | None, theme: str, *, but: int | Non
     """
     found = [s for s in store.published() if s.id != but and ((question and s.answers == question) or (s.theme == theme and theme != "other"))]
     return sorted(found, key=lambda s: (s.is_sample, not question or s.answers != question, -s.id))[:SHOWN]
+
+
+def others(store: StoryStore, shown: list[Story]) -> list[Story]:
+    """Everyone else, so that the feed goes on after a topic's own voices."""
+    ids = {story.id for story in shown}
+    return sorted((s for s in store.published() if s.id not in ids), key=lambda s: (s.is_sample, -s.id))[:MORE]
 
 
 def row(store: StoryStore, story: Story, lang: str | None = None) -> dict:

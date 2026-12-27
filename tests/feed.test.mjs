@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { createListening, sizeOf, underIcon, wordsSaid } from '../naanum/static/feed.js';
+import { createListening, createTaps, sizeOf, underIcon, wordsSaid } from '../naanum/static/feed.js';
 
 const css = readFileSync(new URL('../naanum/static/style.css', import.meta.url), 'utf8');
 
@@ -44,7 +44,7 @@ test('white words can be read on every colour a voice can have', () => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
-  const tones = [...css.matchAll(/\.slides \[data-colour="(\d)"\] \{ --tone: (#\w{6}); \}/g)];
+  const tones = [...css.matchAll(/\.tile\[data-colour="(\d)"\] \{ --tone: (#\w{6}); \}/g)];
   assert.deepEqual(tones.map(([, n]) => n), ['0', '1', '2', '3', '4']);
   for (const [, n, hex] of tones) assert.ok(1.05 / (light(hex) + 0.05) >= 4.5, `colour ${n}`);
 });
@@ -58,4 +58,20 @@ test('every icon beside a voice says what it does, and how many people did it', 
 test('a card in a timeline has less room, so its icons show only the counts', () => {
   const say = (key) => ({ naanum_word: 'Naanum' }[key] ?? 'word');
   assert.deepEqual(['naanum', 'reposted', 'saved'].map((kind) => underIcon(kind, { naanum: 0, reposted: 2 }, say, true)), ['Naanum', '2', '']);
+});
+
+test('one tap plays or pauses, and a second quick one says Naanum instead', () => {
+  const tap = createTaps(300);
+  assert.equal(tap(1000), 'play');
+  assert.equal(tap(1200), 'naanum');
+  assert.equal(tap(1350), 'play'); // a third tap begins again
+  assert.equal(tap(5000), 'play');
+});
+
+test('a post has a place for everything the feed writes, above all that it is only a sample', () => {
+  const read = (name) => readFileSync(new URL(`../naanum/static/${name}`, import.meta.url), 'utf8');
+  const post = read('index.html').match(/<template id="post">[^]*?<\/template>/)[0], code = read('feed.js');
+  const parts = [...code.matchAll(/(?:part|text)\('\.([\w-]+)/g)].map(([, name]) => name);
+  assert.ok(parts.includes('sampled') && parts.length > 10);
+  for (const name of parts) assert.match(post, new RegExp(`class="[^"]*\\b${name}\\b`), name);
 });

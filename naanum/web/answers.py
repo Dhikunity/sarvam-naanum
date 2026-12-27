@@ -23,9 +23,11 @@ async def take(request: Request, story_id: int, prompt: int = FIRST_PROMPT, *, w
     state, store = request.app.state, request.app.state.stories
     story = _open(request, story_id, question_id)
     language = story.language
+    # Nobody is asked what they speak: their first recording tells. The administrator's own choice stands, and so does a story's language once it has begun.
+    first = question_id is None and story.source != "admin" and all(clip.prompt == prompt for clip in store.clips(story_id))
     try:
         prepared = await (prepare_typed(state.client, typed, language, state.settings) if typed
-                          else prepare_clip(state.client, wav, language, state.settings, other_voice=story.other_voice))
+                          else prepare_clip(state.client, wav, language, state.settings, other_voice=story.other_voice, as_heard=first))
     except OtherLanguage:
         raise ApiError("language") from None
     except (SarvamError, SafetyUnavailable):
@@ -33,6 +35,8 @@ async def take(request: Request, story_id: int, prompt: int = FIRST_PROMPT, *, w
     if prepared is None:
         raise ApiError("silent")
     story = _open(request, story_id, question_id)  # it may have been removed or published while we were listening
+    if prepared.language != story.language:
+        store.speaks(story_id, prepared.language)
     if story.other_voice:
         wav = b""  # only the words are used, so the recording goes no further
     if prepared.danger and question_id is None:

@@ -125,5 +125,5 @@ export function createRecorder({
     release();
   });
 
-  return { cancel };
+  return { cancel, stop() { if (phase === 'recording') finish(); } };
 }

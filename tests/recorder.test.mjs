@@ -133,3 +133,13 @@ test('the sound is offered for drawing only while it is being recorded', async (
   recorder.cancel();
   assert.deepEqual(seen.streams, [stream, null], 'it is not ended twice');
 });
+
+test('a tap anywhere on the recording screen can finish it too, and does nothing at other times', async (t) => {
+  const { seen, recorder, send, wait } = setup(t);
+  recorder.stop();
+  assert.equal(seen.done.length, 0);
+  send('pointerdown'); await settle(); wait(100); send('pointerup'); wait(3000);
+  recorder.stop();
+  assert.equal(seen.done.length, 1);
+  assert.equal(seen.stopped, 1);
+});

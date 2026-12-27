@@ -1,4 +1,4 @@
-// The feed: one voice at a time fills the screen, and its words light up as it is heard. Timelines show the same posts as cards.
+// The feed: a post for each voice, and its words light up as it is heard. Timelines and answers show the same posts.
 
 import { about, isQuestion, t, translatedNote } from './i18n.js';
 import { htmlLang } from './languages.js';
@@ -41,6 +41,16 @@ export function createListening() {
     stopped() { on = false; },
     /** The voice to play now that this one is in front, if any. */
     swipe(id) { const next = on && id !== at ? id : null; at = id; return next; },
+  };
+}
+
+/** One tap plays or pauses. A second quick one says Naanum, and the voice goes on. */
+export function createTaps(quick = 300) {
+  let before = -Infinity;
+  return (at) => {
+    const second = at - before < quick;
+    before = second ? -Infinity : at;
+    return second ? 'naanum' : 'play';
   };
 }
 
@@ -88,11 +98,10 @@ export function createFeed({ audio, language, call, busy, topic, under, copied, 
   const inFront = (holder) => new IntersectionObserver((entries) => {
     const entry = entries.find(({ isIntersecting }) => isIntersecting);
     if (!entry) return;
-    document.body.style.setProperty('--tone', getComputedStyle(entry.target).getPropertyValue('--tone'));
     const post = posts().find(({ item }) => item === entry.target), next = listening.swipe(post?.voice.id ?? null);
     if (next) play(post.voice);
     else if (!post) audio.pause(); // the last screen asks for their own voice, so it is quiet
-  }, { root: holder, rootMargin: '-50% 0px -50% 0px' });
+  }, { root: holder.closest('main'), rootMargin: '-50% 0px -50% 0px' });
 
   function play(voice) {
     if (playing === voice.id && !audio.paused) return pause();
@@ -115,6 +124,7 @@ export function createFeed({ audio, language, call, busy, topic, under, copied, 
   audio.addEventListener('error', () => { if (audio.getAttribute('src')) onProblem({ code: 'gone' }); });
 
   function make(voice, rows, place) {
+    const taps = createTaps();
     const item = document.getElementById('post').content.firstElementChild.cloneNode(true);
     const part = (name) => item.querySelector(name);
     const text = (name, words, lang) => {
@@ -134,10 +144,14 @@ export function createFeed({ audio, language, call, busy, topic, under, copied, 
       place.dataset.size = sizeOf(said);
       place.replaceChildren(...words.flatMap((word) => [Object.assign(document.createElement('span'), { textContent: word }), ' ']));
     };
-    item.dataset.colour = part('.face').dataset.colour = (place ?? voice.id) % FACES;
-    // Anywhere on a full-screen voice plays or pauses it. The round button does the same for a keyboard or a screen reader.
-    if (place !== null) item.addEventListener('click', (event) => { if (!event.target.closest('button, a') && !getSelection().toString()) play(post.voice); });
-    part('.next').addEventListener('click', () => item.nextElementSibling?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
+    part('.tile').dataset.colour = part('.face').dataset.colour = place % FACES;
+    // Anywhere on the picture plays or pauses it. The round button does the same for a keyboard or a screen reader.
+    part('.tile').addEventListener('click', (event) => {
+      if (event.target.closest('button')) return;
+      if (taps(event.timeStamp) === 'play') return play(post.voice);
+      if (audio.paused) play(post.voice);
+      if (!post.voice.mine.includes('naanum')) onTap(post.voice, 'naanum', part('[data-do="naanum"]'));
+    });
     part('.face').textContent = [...voice.nickname][0].toUpperCase();
     part('.round-play').addEventListener('click', () => play(post.voice));
     part('.show').addEventListener('click', () => { if (post.voice.clip.caption) { post.original = !post.original; post.draw(); } else translate(post.voice); });
@@ -160,7 +174,7 @@ export function createFeed({ audio, language, call, busy, topic, under, copied, 
       text('.speaks', about('speaks', now.language, reader));
       text('.sampled', now.is_sample && say('sample'));
       part('[data-do="responded"]').hidden = Boolean(now.to); // people respond to the first voice, not to each other's responses
-      text('.answered', now.to ? now.to.id !== under() && say('response_to', { name: now.to.nickname }) : (place !== null || now.answers !== topic()) && isQuestion(now.answers) && say(`q_${now.answers}`));
+      text('.answered', now.to ? now.to.id !== under() && say('response_to', { name: now.to.nickname }) : now.answers !== topic() && isQuestion(now.answers) && say(`q_${now.answers}`));
       const shown = clip.caption ?? clip.original;
       write(shown?.text ?? '', clip.caption ? reader : now.language);
       turn(on);
@@ -168,7 +182,7 @@ export function createFeed({ audio, language, call, busy, topic, under, copied, 
         clip.computer_voice && say(now.is_sample ? 'computer_voice' : 'computer_voice_real'),
         clip.caption?.automatic && !own && translatedNote(now.language, reader, reader),
         clip.beeped && say(clip.computer_voice ? 'left_out' : 'beeped'), clip.caption?.softened && say('softened'),
-        clip.untranslated && say('no_caption'),
+        clip.untranslated && say('no_caption'), say('feed_note').replace(/[.।]$/, ''),
       ].filter(Boolean).join('. '));
       text('.show', !own && !clip.untranslated && (clip.caption ? (original ? say('hide_original') : about('show', now.language, reader)) : about('show', reader, reader)));
       part('.show').disabled = fetching.has(now.id);
@@ -177,12 +191,10 @@ export function createFeed({ audio, language, call, busy, topic, under, copied, 
       part('.law-call').hidden = now.theme !== 'legal';
       part('.law-call').textContent = say('legal_help');
       text('.post-help', now.show_help && say('help'));
-      part('.next').setAttribute('aria-label', say('next_voice'));
-      text('.advice', place !== null && say('feed_note'));
       part('.round-play path').setAttribute('d', on ? PAUSE : PLAY);
       part('.round-play').setAttribute('aria-label', `${on ? say('pause') : say('listen')}: ${now.nickname}`);
       text('.heard', copied() === now.id ? say('link_ready') : now.heard ? say('heard_by', { count: now.heard }) : !now.naanum && !now.reposted && say('first_listener'));
-      nameIcons(item, now, say, { few: place === null, busy: busy() });
+      nameIcons(item, now, say, { few: true, busy: busy() });
       post.progress();
     };
     return post;
@@ -192,17 +204,17 @@ export function createFeed({ audio, language, call, busy, topic, under, copied, 
     draw,
     pause,
     /** Posts are made again only when the list itself changes, so nobody loses their place or the voice they are hearing.
-     * With a `last` screen after them, each post is a screen of its own. `first` is a screen before them, which may be hidden. */
+     * With a `last` part after them this is the main feed, which goes on playing as someone scrolls. `first` comes before them. */
     list(holder, rows, last = null, first = null) {
       const key = rows.map((voice) => voice.id).join();
       let list = lists.get(holder);
       if (list?.key !== key) {
-        list = { key, posts: rows.map((voice, i) => make(voice, () => rows, last ? i : null)) };
+        list = { key, posts: rows.map((voice, i) => make(voice, () => rows, i)) };
         lists.get(holder)?.posts.forEach(({ item }) => { clearTimeout(seen.get(item)); watcher.unobserve(item); });
         lists.set(holder, list);
         holder.replaceChildren(...(first ? [first] : []), ...list.posts.map((post) => post.item), ...(last ? [last] : []));
         if (last) {
-          holder.scrollTop = 0;
+          holder.closest('main').scrollTop = 0;
           fronts.get(holder)?.disconnect();
           fronts.set(holder, inFront(holder));
           for (const item of holder.children) fronts.get(holder).observe(item);

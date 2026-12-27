@@ -11,17 +11,18 @@ It does two things:
 
 - **Find.** Say what you're going through, out loud, in your own language. Naanum finds the voices of people who have lived it, and you read them in
   your language while you hear them.
-- **Share.** Say what you feel in your own voice, in up to 28 seconds. Everyone understands it in their own language, and anyone can respond with
+- **Share.** Hold the button, say what you feel, let go, and post. Everyone understands it in their own language, and anyone can respond with
   their own voice.
 
-Every day everyone gets the same question, such as "What did your first job teach you?". You answer in your own voice and your
-own language, in up to 28 seconds. Someone who doesn't speak your language opens it, hears your real voice and reads it in
+You speak in your own voice and your own language, in up to 28 seconds, and Sarvam works out which language it is. Someone who doesn't speak your language opens it, hears your real voice and reads it in
 theirs. If they have lived it too, they say **Naanum**. They can save it, repost it, respond with their own voice, ask you
 something, or talk with you live while Sarvam translates.
 
-It works like any phone app, with four icons at the bottom: **Feed**, **Find**, **Share** and **Timeline**. On a computer it is
+It works like any phone app: a feed of voices to scroll, topics as circles above it, and one round button to hold and speak, on
+every main screen. Beside it are **Feed**, **Find** and **Timeline**. On a computer it is
 shown inside a phone, with a card on each side: what Naanum does, and the way your voice goes, step by step, while it happens.
-One topic is always open: **Sarvam Hackathon**, where everyone taking part can say what it has been like for them.
+You can speak about anything, answer the question of the day, or pick a topic such as **Sarvam Hackathon**, where everyone taking part can say
+what it has been like for them.
 
 > Everyone shares their success. Naanum shares how they got there.
 
@@ -75,10 +76,11 @@ and English only.
 
 ## How a voice travels
 
-1. **Share.** Pick a topic, or answer today's question, and speak. You can also type, and a computer voice reads it. The recording
-   stays on your phone until you have given a nickname, said you are 18 or older, and agreed.
-2. **Read it, then post.** Sarvam writes down what you said and checks it. You read and hear it before you post it, and the
-   administrator listens once before it goes out. If you choose to keep it in the timeline on your phone, you can see there how it is doing.
+1. **Hold and speak.** On any main screen. You can also type, and a computer voice reads it. The recording stays on your phone until you
+   have listened to it if you like, given a nickname, said you are 18 or older, and agreed.
+2. **Post.** Sarvam hears which language you spoke, writes it down and checks it. If something could hurt someone or give away private details, you
+   choose what happens to it first. You see the words right away and can change or remove them, and the administrator listens once before it goes out.
+   If you choose to keep it in the timeline on your phone, you can see there how it is doing.
    Your answer also comes first in your own feed while it waits, and only you see it there. Phones are often shared, so nothing is kept
    without asking.
 3. **People listen and read** in the feed. The words of each post turn into the reader's own language as it comes into view, and the
@@ -109,12 +111,12 @@ National Legal Services Authority. Stories about life abroad point to the neares
 
 ## What you can do
 
-- **Record and post** a short voice on a topic, and send the topic to friends.
+- **Hold, speak and post** a short voice about anything, or on a topic, and send the topic to friends.
 - **Find people who have been there.** Speak or type what you're facing, and see up to five people who have lived it, the closest first. If nobody has,
   Naanum says so.
 - **Respond with your own voice.** Under every voice anyone can leave theirs, in their own language. A response goes through the same checks, and the
   same two approvals, as every other voice.
-- **Swipe through the feed.** Each voice fills the screen, and its words light up in your language while you listen. Say Naanum, save them, repost them, and send them on.
+- **Scroll through the feed.** Each voice is a post, and its words light up in your language while you listen. After a topic it goes on with everyone else. Tap twice to say Naanum, save them, repost them, and send them on.
 - **Talk live**, one turn at a time, in two different languages. Each turn is checked and translated as soon as you finish
   speaking. You can also type and read.
 - **Ask a follow-up question.** Only that person's own recordings answer it. If they haven't answered it yet, you can
@@ -271,7 +273,7 @@ again. The rough word was gone and the other words were still there.
   be wrong. The list of dates and amounts shows only what is in the letter word for word, and for Tamil and Telugu it was empty. The
   explanation still named them. One page at a time, and anything after the first 4,000 letters is left out.
 - The copied voice was tried with computer-made voices only. Whether it sounds like a real person is for that person to judge: they can
-  listen before they share.
+  listen to it on their own page, and turn it off.
 - Dictate can drop words that matter. It once turned "I want to end my life. No sorry, I mean, um, I want to change my life" into
   just the last part. That's why Naanum checks the exact words for danger first.
 - The Kind Filter can miss a rough word, beep one too many, or take a friend's teasing for an insult. The gentler word it

@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from naanum.audio import beep, seconds, to_mp3
-from naanum.config import CAPTIONED, LANGUAGES, Settings
+from naanum.config import CAPTIONED, LANGUAGES, VOICES, Settings
 from naanum.kindness import MASK, Choice, Verdict, beep_spans, check, choices, classify_twice, masked, without
 from naanum.safety import read_twice
 from naanum.sarvam import Sarvam, Word
@@ -87,16 +87,21 @@ class ReadyClip:
     gist_en: str
 
 
-async def prepare_clip(client: Sarvam, wav: bytes, language: str, settings: Settings, *, other_voice: bool = False) -> Prepared | None:
+async def prepare_clip(client: Sarvam, wav: bytes, language: str, settings: Settings, *, other_voice: bool = False,
+                       as_heard: bool = False) -> Prepared | None:
     """Writes a recording down and checks it. Returns None when nothing was said.
 
     With another voice, only the words are used from here on, just as if they had been typed.
+    `as_heard` lets the recording itself say which language it is in. `language` still wins where Saaras is often wrong:
+    it hears mixed Tamil as English, and smaller languages as a bigger neighbour.
     """
     heard = await client.transcribe(wav, words=True, expected=language)
     if not heard.text:
         return None
     if heard.language and heard.language not in LANGUAGES:
         raise OtherLanguage(heard.language)
+    if as_heard and language in VOICES and heard.language in VOICES and heard.language != "en-IN":
+        language = heard.language
     return await _checked(client, heard.text, heard.words, language, settings, None if other_voice else seconds(wav))
 
 

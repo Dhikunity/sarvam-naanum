@@ -2,10 +2,13 @@ import { connect } from './connection.js';
 import { createBeside } from './beside.js';
 import { createFeed, nameIcons } from './feed.js';
 import { about, isQuestion, shownIn, t, translatedNote } from './i18n.js';
+import { forgetCarried } from './held.js';
 import { fillLanguages, languageOf, htmlLang, nameOf } from './languages.js';
 import { arrive, createBridge, createDance, createKolam, createLooking, createTurning, petals } from './motion.js';
 import { createNotices } from './notices.js';
 import { smaller } from './photo.js';
+import { createSpeakOut } from './speakout.js';
+import { drawTopic } from './topics.js';
 import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, forgetVoice, keepLanguage, keptVoices, sendLink, stillWaiting, whenTextsArrive, scrollPage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
@@ -18,6 +21,7 @@ const now = {
   message: null,   // what the person shared, waiting for "Yes, that's it"
   flagged: null,   // the message that brought up the help screen
   letter: null,    // what a photographed letter is about: {about, language, facts, words}
+  picked: null,    // the topic someone chose, which what they say next is about
   results: null,   // everyone Find found, the best first
   story: null, others: [], different: false,
   question: null, questionLanguage: null, clip: null, // clip is null when the question has no answer
@@ -68,6 +72,7 @@ function hush() { // nothing plays, and no microphone stays on behind another sc
   audio.pause();
   feed.pause();
   speakers.forEach((speaker) => speaker.cancel());
+  speakOut.cancel();
 }
 
 // ---------- moving between screens
@@ -234,9 +239,9 @@ async function send(what, path, text) {
 const sendVoice = (voice) => send(voice.id, `/?voice=${voice.id}`, isQuestion(voice.answers) ? say(`q_${voice.answers}`) : 'Naanum');
 
 const waiting = $('waiting'); // before the first voice: their own, while a person still listens to it
-$('waiting-next').addEventListener('click', () => waiting.nextElementSibling?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }));
 const last = $('last'); // after the last voice, it is their turn
 createTurning($('last-ring'));
+createTurning($('my-ring'));
 const feed = createFeed({
   turning: createTurning,
   audio: $('feed-audio'), call,
@@ -258,9 +263,11 @@ function drawTopics() {
   if ($('topics').dataset.shown !== key) {
     $('topics').dataset.shown = key;
     $('topics').replaceChildren(...questions.map((name) => {
-      const button = Object.assign(document.createElement('button'), { className: 'topic', textContent: say(`t_${name}`) });
+      const button = Object.assign(document.createElement('button'), { className: 'topic' }), sign = document.createElement('i');
+      sign.append(drawTopic(name));
+      button.append(sign, Object.assign(document.createElement('span'), { textContent: say(`t_${name}`) }));
       button.dataset.topic = name;
-      button.addEventListener('click', () => { feed.pause(); now.copied = null; now.today.question = name; now.today.voices = null; draw(); lookForVoices(name); });
+      button.addEventListener('click', () => { feed.pause(); now.copied = null; now.picked = now.today.question = name; now.today.voices = null; draw(); lookForVoices(name); });
       return button;
     }));
   }
@@ -268,16 +275,17 @@ function drawTopics() {
 }
 
 function drawToday() {
-  const { question, voices } = now.today;
+  const { question, voices, more = [] } = now.today;
   drawTopics();
   $('today').textContent = $('last-question').textContent = say(`q_${question}`);
-  $('answer-today').href = document.querySelector('[data-tab="record"]').href = `/tell?q=${question}`;
-  const own = voices ? stillWaiting(now.mine, question) : [];
+  const own = voices ? stillWaiting(now.mine) : [];
   $('waiting-voices').replaceChildren(...own.slice(0, 2).map(ownCard));
-  $('feed-lead').textContent = voices && !voices.length && !own.length ? say('feed_empty') : '';
+  $('feed-lead').hidden = !voices || Boolean(voices.length || own.length);
+  $('feed-lead').textContent = say('feed_empty');
   last.hidden = !voices; // so that it isn't the first thing to flash up
   waiting.hidden = !own.length;
-  feed.list($('feed'), voices ?? [], last, waiting);
+  if (voices !== now.drawn) { now.drawn = voices; now.rows = [...(voices ?? []), ...(voices ? more : [])]; } // the same list until the server sends another
+  feed.list($('feed'), now.rows ?? [], last, waiting);
   $('send-today').textContent = now.copied === 'today' ? say('link_ready') : say('send_topic');
 }
 
@@ -302,6 +310,10 @@ function drawTimeline() {
   $('timeline-saved').hidden = !saved.length;
   $('timeline-reposted').hidden = !reposted.length;
   $('timeline-mine').hidden = !mine.length;
+  const sum = (count) => mine.reduce((all, { story }) => all + (story?.[count] ?? 0), 0);
+  $('stat-voices').textContent = mine.length;
+  $('stat-heard').textContent = sum('reach');
+  $('stat-naanum').textContent = sum('naanum');
   feed.list($('saved'), saved);
   feed.list($('reposted'), reposted);
   $('mine').replaceChildren(...mine.map(ownCard));
@@ -476,6 +488,23 @@ function editing(on) {
   if (on) { $('said-edit').value = now.message.text; $('said-edit').focus(); }
 }
 
+// Hold and speak, from any screen. What is said there is about anything, unless they are in a topic they chose.
+// The one thing to know, said once on each phone.
+function rememberCoach() { try { localStorage.setItem('coached', 'yes'); } catch { /* storage can be switched off */ } }
+const coached = () => { try { return localStorage.getItem('coached'); } catch { return null; } };
+$('coach').hidden = Boolean(coached());
+$('coach-close').addEventListener('click', () => { $('coach').hidden = true; rememberCoach(); });
+
+const speakOut = createSpeakOut({
+  say,
+  onStart() { audio.pause(); feed.pause(); now.problem = null; $('coach').hidden = true; rememberCoach(); },
+  onError(code) { now.problem = { code }; draw(); },
+});
+const answering = (question) => ({ href: `/tell?q=${question}`, title: say(`q_${question}`) });
+speakOut.attach($('speak-out'), () => answering((now.screen === 'home' && now.picked) || 'open'));
+speakOut.attach($('answer-today'), () => answering(now.today.question));
+speakOut.attach($('respond'), () => ({ href: `/tell?to=${now.story.id}`, title: say('respond_title', { name: now.story.nickname }) }));
+
 const pattern = createKolam($('kolam'), $('home-speaker'));
 const looking = createLooking($('looking'));
 
@@ -564,7 +593,8 @@ function draw() {
   }
   $('im-safe').hidden = !now.flagged;
   $('tabs').hidden = ['help', 'meet', 'asking'].includes(now.screen);
-  for (const link of $('tabs').children) {
+  $('coach').classList.toggle('away', now.screen !== 'home');
+  for (const link of document.querySelectorAll('[data-tab]')) {
     if (link.dataset.tab === { home: 'feed', find: 'find', said: 'find', results: 'find', letter: 'find', none: 'find', timeline: 'timeline' }[now.screen]) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
@@ -593,7 +623,6 @@ function drawStory() {
   $('responses-title').textContent = story.responses.length ? say('responses') : say('respond_first', { name });
   feed.list($('responses'), story.responses);
   $('respond').textContent = say('respond_voice');
-  $('respond').href = `/tell?to=${story.id}`;
   $('free-now').hidden = now.free !== story.id && !now.declined;
   $('free-now').classList.toggle('declined', now.declined);
   $('free-title').textContent = now.declined ? say('declined', { name }) : say('available_now', { name });
@@ -669,8 +698,6 @@ $('letter-photo').addEventListener('change', (event) => {
 });
 on('none-again', findAgain);
 on('results-again', findAgain);
-on('welcome-find', findAgain);
-on('welcome-listen', startAgain);
 on('story-to', () => openVoice(now.story.to.id));
 on('closest-hear', () => openStory(now.closest, { different: true }));
 on('someone-else', hearSomeoneElse);
@@ -688,9 +715,9 @@ $('language').addEventListener('change', (event) => {
 on('send-today', () => now.today && send('today', `/?q=${now.today.question}`, say(`q_${now.today.question}`)));
 on('send-timeline', () => now.timeline?.link && send('timeline', `/?timeline=${now.timeline.link}`, 'Naanum'));
 const tabs = { feed: startAgain, find: findAgain, timeline: () => { leave(); now.copied = null; go('timeline'); } };
-for (const link of $('tabs').children) {
-  const open = tabs[link.dataset.tab]; // recording is a page of its own
-  if (open) link.addEventListener('click', (event) => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey) { event.preventDefault(); open(); } });
+for (const link of document.querySelectorAll('[data-tab]')) {
+  const open = tabs[link.dataset.tab];
+  link.addEventListener('click', (event) => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey) { event.preventDefault(); open(); } });
 }
 on('timeline-home', startAgain);
 on('theirs-home', startAgain);
@@ -720,10 +747,10 @@ createDance($('wave'), audio);
 createBridge($('bridge'));
 roomCode();
 const opened = new URLSearchParams(location.search); // links people send: a question, one voice, or someone's reposts
-if (isQuestion(opened.get('q'))) now.today = { question: opened.get('q'), questions: [], voices: null };
-// What Naanum is for, once in every tab. Links that lead somewhere go straight there.
-const firstScreen = { find: 'find', timeline: 'timeline' }[opened.get('go')] ?? (location.search || sessionStorage.getItem('welcomed') ? 'home' : 'welcome');
-sessionStorage.setItem('welcomed', 'yes');
+if (isQuestion(opened.get('q'))) now.picked = opened.get('q');
+if (now.picked) now.today = { question: opened.get('q'), questions: [], voices: null };
+const firstScreen = { find: 'find', timeline: 'timeline' }[opened.get('go')] ?? 'home';
+forgetCarried(); // a voice that never reached the next page
 history.replaceState({ screen: firstScreen }, '', location.pathname);
 go(firstScreen, { remember: false });
 lookForReplies();

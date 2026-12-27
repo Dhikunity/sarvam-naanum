@@ -49,14 +49,14 @@ def voice(store, nickname="Rekha", question="first_job", language="gu-IN", publi
 def test_everyone_gets_the_same_question_all_day_in_india_and_another_one_tomorrow():
     morning = datetime(2026, 12, 26, 18, 31, tzinfo=timezone.utc)  # just after midnight on the 27th in India
     assert todays(morning) == todays(morning + timedelta(hours=23)) == "unstuck"
-    daily = [name for name in QUESTIONS if name != "hackathon"]  # that one is always open, so it never takes a day
+    daily = [name for name in QUESTIONS if name not in ("hackathon", "open")]  # those are always open, so they never take a day
     assert [todays(morning + timedelta(days=i)) for i in range(len(daily))] == daily
 
 
-def test_the_topics_start_with_the_hackathon_and_then_todays_question(api):
+def test_the_topics_start_with_the_hackathon_then_anything_at_all_and_then_todays_question(api):
     today = todays(datetime.now(timezone.utc))
     topics = api.get("/api/voices").json()["questions"]
-    assert topics[:2] == ["hackathon", today] and sorted(topics) == sorted(QUESTIONS)
+    assert topics[:3] == ["hackathon", "open", today] and sorted(topics) == sorted(QUESTIONS)
 
 
 def test_a_topic_without_a_theme_shows_only_its_own_voices(api, store):
@@ -70,6 +70,42 @@ def test_the_page_opens_on_the_hackathon(api, store):
     voice(store, "Today", todays(datetime.now(timezone.utc)))
     shown = api.get("/api/voices").json()
     assert shown["question"] == "hackathon" and ids(shown["voices"]) == [mine.id]
+
+
+def test_the_feed_goes_on_with_everyone_else_after_the_topic(api, store):
+    older, newer = voice(store, "Older", "money"), voice(store, "Newer", "proud")
+    sample = voice(store, "Sample", "change", is_sample=True)
+    mine = voice(store, question="hackathon")
+    voice(store, "Waiting", "money", published=False)
+    voice(store, "Response", "change", replies_to=mine.id)
+    shown = api.get("/api/voices?question=hackathon&lang=gu-IN").json()
+    assert ids(shown["voices"]) == [mine.id]
+    assert ids(shown["more"]) == [newer.id, older.id, sample.id] and shown["more"][0]["clip"]["audio"]
+
+
+# ---------- the language someone speaks
+
+@pytest.mark.parametrize("chosen, heard, kept", [
+    ("en-IN", "ta-IN", "ta-IN"), ("hi-IN", "te-IN", "te-IN"),
+    ("ta-IN", "en-IN", "ta-IN"),  # Tamil mixed with English is often heard as English
+    ("kok-IN", "mr-IN", "kok-IN"),  # and Konkani as Marathi, so whoever chose it is right
+    ("en-IN", "ur-IN", "en-IN"),
+])
+def test_nobody_has_to_say_which_language_they_speak(api, store, fake, chosen, heard, kept):
+    fake.language = heard
+    token = begin(api, language=chosen).json()["token"]
+    assert record(api, token).json()["result"] == "added"
+    story = store.by_token(token)
+    [clip] = store.clips(story.id)
+    assert story.language == kept and clip.captions[kept].text == fake.transcript and clip.captions[kept].checked
+
+
+def test_a_longer_story_stays_in_the_language_it_began_in(api, store, fake):
+    token = begin(api, answers=None, theme="job").json()["token"]
+    record(api, token)
+    fake.language = "hi-IN"
+    record(api, token, prompt=2)
+    assert store.by_token(token).language == "ta-IN"
 
 
 def test_the_page_is_told_who_has_answered_todays_question(api, store):

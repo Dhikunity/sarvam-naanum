@@ -40,17 +40,19 @@ test('every page has the same two icons on top, each with a name to read out, an
   assert.match(first, /<button class="icon help" id="get-help" data-t-label="help"><svg[^>]*aria-hidden="true"/);
 });
 
-test('the pages people move between have the same icons at the bottom', () => {
+test('the pages people move between have the same icons at the bottom, around the button to hold', () => {
   const bars = ['index', 'teller'].map((page) => readFileSync(new URL(`../naanum/static/${page}.html`, import.meta.url), 'utf8').match(/<nav class="tabs"[^]*?<\/nav>/)[0]);
   assert.equal(bars[0], bars[1]);
-  assert.deepEqual([...bars[0].matchAll(/data-tab="(\w+)"/g)].map(([, name]) => name), ['feed', 'find', 'record', 'timeline']);
+  assert.deepEqual([...bars[0].matchAll(/data-tab="(\w+)"/g)].map(([, name]) => name), ['feed', 'find', 'timeline']);
+  assert.match(bars[0], /<button class="speak-out holds" id="speak-out" data-t-label="hold_to_speak">/);
 });
 
-test('the key to a voice is kept on a phone only when its owner taps the button for it, since phones are shared', () => {
-  const code = readFileSync(new URL('../naanum/static/teller.js', import.meta.url), 'utf8');
-  const calls = code.split('\n').filter((line) => line.includes('keepVoice('));
-  assert.equal(calls.length, 1);
-  assert.match(code, /on\('keep-here', [^]{0,300}keepVoice\(/);
+test('the key to a voice is kept on a phone only when its owner says so, since phones are shared', () => {
+  const [code, page] = ['teller.js', 'teller.html'].map((name) => readFileSync(new URL(`../naanum/static/${name}`, import.meta.url), 'utf8'));
+  assert.equal(code.split('\n').filter((line) => line.includes('keepVoice(')).length, 1);
+  assert.match(code, /const remember = [^\n]*keepVoice\(/);
+  for (const line of code.split('\n').filter((one) => /\bremember\(\)/.test(one))) assert.match(line, /if \(now\.keeps\) remember\(\)|else remember\(\)/);
+  assert.match(page, /name="keep"[^>]*> <span data-t="keep_here"><\/span><\/label>\s*<p class="note" data-t="keep_here_note">/); // what that means is said right there
 });
 
 test('going to the top works on a phone, where the page scrolls, and in the phone frame, where only its middle does', () => {
@@ -102,10 +104,10 @@ test('one voice on its own has a way back, and the same icons as in the feed', (
   for (const name of ['naanum', 'reposted', 'saved', 'send']) assert.ok(icon(story, name) && icon(story, name) === icon(post, name), name);
 });
 
-test('recording starts with the hackathon topic too, first in its list', () => {
-  assert.equal(TOPICS[0], 'hackathon');
-  for (const page of ['index', 'teller']) assert.match(readFileSync(new URL(`../naanum/static/${page}.html`, import.meta.url), 'utf8'), /href="\/tell\?q=hackathon" data-tab="record"/);
-  assert.match(readFileSync(new URL('../naanum/static/teller.js', import.meta.url), 'utf8'), /isQuestion\(topic\) \? topic : TOPICS\[0\]/);
+test('nobody is asked for a topic before they speak', () => {
+  const [code, page] = ['app.js', 'index.html'].map((name) => readFileSync(new URL(`../naanum/static/${name}`, import.meta.url), 'utf8'));
+  assert.match(code, /speakOut\.attach\(\$\('speak-out'\), \(\) => answering\(\(now\.screen === 'home' && now\.picked\) \|\| 'open'\)\)/);
+  assert.doesNotMatch(page, /href="\/tell\?q=/); // speaking is never a page of its own
 });
 
 test('someone sees their own voice in the feed while a person is still listening to it', () => {
@@ -113,4 +115,5 @@ test('someone sees their own voice in the feed while a person is still listening
   const mine = [voice('hackathon', 'review'), voice('hackathon', 'published'), voice('hackathon', 'draft'), voice('proud', 'review'), voice('hackathon', null),
     voice('hackathon', 'review', { key: 'response', to: { id: 3 } })];
   assert.deepEqual(stillWaiting(mine, 'hackathon').map(({ key }) => key), ['hackathon-review']);
+  assert.deepEqual(stillWaiting(mine).map(({ key }) => key), ['hackathon-review', 'proud-review']); // whatever it was about
 });

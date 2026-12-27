@@ -29,35 +29,22 @@
 <main>
   <noscript><p class="note">Naanum needs JavaScript. If you need someone now, call <a href="tel:14416">14416</a>.</p></noscript>
 
-  <section data-screen="welcome" data-sky="night" hidden>
-    <h1 tabindex="-1" class="motto"><span data-t="motto_say"></span> <span data-t="motto_find"></span></h1>
-    <div class="two">
-      <button class="door find" id="welcome-find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.2 16.2L20.5 20.5"/></svg><b data-t="tab_find"></b><span data-t="find_about"></span></button>
-      <a class="door share" href="/tell?q=hackathon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.8"/></svg><b data-t="tab_record"></b><span data-t="share_about"></span></a>
-    </div>
-    <button class="link" id="welcome-listen" data-t="just_listen"></button>
-  </section>
-
   <section data-screen="home" data-sky="feed" hidden>
-    <div class="over">
-      <h1 class="unseen" tabindex="-1" id="today"></h1>
-      <div class="topics" id="topics" role="group" data-t-label="topics"></div>
-      <div class="actions" id="replies" hidden></div>
-    </div>
-    <ul class="slides" id="feed">
-      <li class="post last" id="waiting" hidden>
-        <p class="turn" data-t="timeline_mine"></p>
+    <h1 class="unseen" tabindex="-1" id="today"></h1>
+    <div class="topics" id="topics" role="group" data-t-label="topics"></div>
+    <div class="actions" id="replies" hidden></div>
+    <p class="note" id="screen-note" hidden></p>
+    <p class="first-voice" id="feed-lead" hidden></p>
+    <ul class="posts" id="feed">
+      <li class="own" id="waiting" hidden>
         <ul class="voice-list" id="waiting-voices"></ul>
-        <button class="next" id="waiting-next" data-t-label="next_voice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
       </li>
-      <li class="post last" id="last">
+      <li class="last" id="last">
         <svg class="ring" id="last-ring" viewBox="-40 -40 80 80" aria-hidden="true"></svg>
-        <p class="turn" data-t="your_turn"></p>
-        <p class="said" data-size="big" id="last-question"></p>
-        <p id="feed-lead"></p>
-        <a class="main" id="answer-today" data-t="answer_today"></a>
-        <button class="plain" id="send-today"></button>
-        <p class="note" id="screen-note" hidden></p>
+        <h2 data-t="your_turn"></h2>
+        <p id="last-question"></p>
+        <button class="main holds" id="answer-today" data-t="answer_today"></button>
+        <button class="link" id="send-today"></button>
       </li>
     </ul>
   </section>
@@ -106,7 +93,7 @@
     </div>
   </section>
 
-  <section data-screen="results" data-sky="leaf" hidden>
+  <section data-screen="results" data-sky="paper" hidden>
     <h1 tabindex="-1" id="results-title"></h1>
     <p id="results-said" hidden></p>
     <ul class="posts" id="results"></ul>
@@ -139,7 +126,7 @@
     <button class="link" id="letter-back" data-t="go_back"></button>
   </section>
 
-  <section data-screen="story" data-sky="night" hidden>
+  <section data-screen="story" data-sky="paper" hidden>
     <div class="who">
       <button class="back" id="story-back" data-t-label="go_back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <span class="face" id="story-face" aria-hidden="true"></span>
@@ -197,7 +184,7 @@
     </div>
     <div class="responses" id="responding">
       <h2 id="responses-title"></h2>
-      <a class="main" id="respond"></a>
+      <button class="main holds" id="respond"></button>
       <p class="note" data-t="respond_note"></p>
       <ul class="posts" id="responses"></ul>
     </div>
@@ -227,8 +214,16 @@
     </div>
   </section>
 
-  <section data-screen="timeline" data-sky="night" hidden>
-    <h1 tabindex="-1" data-t="timeline"></h1>
+  <section data-screen="timeline" data-sky="paper" hidden>
+    <h1 class="unseen" tabindex="-1" data-t="timeline"></h1>
+    <div class="profile">
+      <svg class="ring" id="my-ring" viewBox="-40 -40 80 80" aria-hidden="true"></svg>
+      <dl>
+        <div><dd id="stat-voices"></dd><dt data-t="stat_voices"></dt></div>
+        <div><dd id="stat-heard"></dd><dt data-t="stat_heard"></dt></div>
+        <div><dd id="stat-naanum"></dd><dt data-t="naanum_word"></dt></div>
+      </dl>
+    </div>
     <p id="timeline-empty" data-t="timeline_empty" hidden></p>
     <div class="feed" id="timeline-mine" hidden>
       <h2 data-t="timeline_mine"></h2>
@@ -249,7 +244,7 @@
     <button class="link" id="timeline-home" data-t="to_listening"></button>
   </section>
 
-  <section data-screen="theirs" data-sky="night" hidden>
+  <section data-screen="theirs" data-sky="paper" hidden>
     <h1 tabindex="-1" data-t="timeline_theirs"></h1>
     <p id="theirs-note"></p>
     <ul class="posts" id="theirs"></ul>
@@ -316,43 +311,42 @@
 <nav class="tabs" id="tabs">
   <a href="/" data-tab="feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5H14.5V15h-5v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></svg><span data-t="tab_feed"></span></a>
   <a href="/?go=find" data-tab="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.2 16.2L20.5 20.5"/></svg><span data-t="tab_find"></span></a>
-  <a href="/tell?q=hackathon" data-tab="record"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.8"/></svg><span data-t="tab_record"></span></a>
-  <a href="/?go=timeline" data-tab="timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.2V12l3.2 2"/></svg><span data-t="tab_timeline"></span></a>
+  <button class="speak-out holds" id="speak-out" data-t-label="hold_to_speak"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.8"/></svg></button>
+  <a href="/?go=timeline" data-tab="timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span data-t="tab_timeline"></span></a>
 </nav>
+<div class="coach" id="coach" hidden><p data-t="coach"></p><button id="coach-close" data-t-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 
 <template id="post">
   <li class="post">
-    <svg class="ring" viewBox="-40 -40 80 80" aria-hidden="true"></svg>
     <div class="who">
       <span class="face" aria-hidden="true"></span>
       <p><span class="name"></span> <span class="note speaks"></span></p>
+      <p class="sampled"></p>
     </div>
-    <div class="tells">
+    <div class="tile">
+      <svg class="ring" viewBox="-40 -40 80 80" aria-hidden="true"></svg>
       <p class="answered"></p>
-      <p class="tag sampled"></p>
       <p class="said"></p>
-      <p class="original first-words"></p>
-      <button class="link show"></button>
-      <p class="note law"></p>
-      <a class="link law-call" href="tel:15100"></a>
-      <button class="link post-help"></button>
-    </div>
-    <div class="playing">
-      <button class="round-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>
-      <span class="track"><i></i></span>
-      <button class="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></button>
-    </div>
-    <div class="small">
-      <p class="note labels"></p>
-      <p class="note heard"></p>
-      <p class="note advice"></p>
+      <div class="playing">
+        <button class="round-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></button>
+        <span class="track"><i></i></span>
+      </div>
     </div>
     <div class="does">
       <button data-do="naanum"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg><b></b></button>
-      <button data-do="reposted"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10V8a2 2 0 0 1 2-2h11M15 3l3 3-3 3M19 14v2a2 2 0 0 1-2 2H6M9 21l-3-3 3-3"/></svg><b></b></button>
-      <button data-do="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10v15l-5-4-5 4z"/></svg><b></b></button>
       <button data-do="responded"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.5h16v11h-8.5L7 20.5v-4H4z"/></svg><b></b></button>
+      <button data-do="reposted"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10V8a2 2 0 0 1 2-2h11M15 3l3 3-3 3M19 14v2a2 2 0 0 1-2 2H6M9 21l-3-3 3-3"/></svg><b></b></button>
       <button data-do="send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 3.5L10 14M20.5 3.5l-6.5 17-4-6.5-6.5-4z"/></svg><b></b></button>
+      <button data-do="saved"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10v15l-5-4-5 4z"/></svg><b></b></button>
+    </div>
+    <div class="under">
+      <p class="heard"></p>
+      <p class="original first-words"></p>
+      <button class="link show"></button>
+      <p class="note labels"></p>
+      <p class="note law"></p>
+      <a class="link law-call" href="tel:15100"></a>
+      <button class="link post-help"></button>
     </div>
   </li>
 </template>

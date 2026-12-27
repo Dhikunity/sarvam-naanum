@@ -23,10 +23,10 @@ NAMES = {"bn-IN": "Bengali", "gu-IN": "Gujarati", "kn-IN": "Kannada", "ml-IN": "
          "od-IN": "Odia", "pa-IN": "Punjabi", "te-IN": "Telugu"}
 SCRIPTS = {"bn-IN": "BENGALI", "gu-IN": "GUJARATI", "kn-IN": "KANNADA", "ml-IN": "MALAYALAM", "mr-IN": "DEVANAGARI",
            "od-IN": "ORIYA", "pa-IN": "GURMUKHI", "te-IN": "TELUGU"}
-PAGES = ("beside.js", "flow.js", "feed.js", "index.html", "live.html", "both.html", "app.js", "notices.js", "photo.js", "live.js", "both.js", "page.js")
+PAGES = ("beside.js", "flow.js", "feed.js", "index.html", "live.html", "both.html", "app.js", "notices.js", "photo.js", "speakout.js", "live.js", "both.js", "page.js")
 IN_ENGLISH = {  # a wrong word here could cost someone their safety, privacy or rights
     "help", "legal_help", "legal_note", "abroad_note", "not_advice", "im_safe", "agree_adult", "meet_checked", "live_not_kept",
-    "live_help_note", "live_note", "live_open", "live_closed", "live_on", "live_off", "error_saved_today", "to_start", "report_note", "report_note_after", "send_note", "end_note", "their_voice_note", "timeline_send_note", "feed_note", "respond_note", "side_yes", "side_yes_more", "timeline_saved_note", "notices_note", "letter_privacy", "letter_check", "choose_details", "choose_details_why",
+    "live_help_note", "live_note", "live_open", "live_closed", "live_on", "live_off", "error_saved_today", "to_start", "report_note", "report_note_after", "send_note", "end_note", "their_voice_note", "timeline_send_note", "feed_note", "respond_note", "side_yes", "side_yes_more", "timeline_saved_note", "notices_note", "agree_again", "letter_privacy", "letter_check", "choose_details", "choose_details_why",
 }
 ELSEWHERE = {"count", "checking", "removed", "theme_other", "wants_other", "screen_english"}  # only on the storyteller's page, or shown in English
 TASK = (

@@ -181,6 +181,11 @@ class StoryStore:
     def by_token(self, token: str) -> Story | None:
         return _story(self._conn.execute("SELECT * FROM story WHERE token = ?", (token,)).fetchone())
 
+    def speaks(self, story_id: int, language: str) -> None:
+        """What their recording turned out to be in."""
+        with self._conn:
+            self._conn.execute("UPDATE story SET language = ? WHERE id = ?", (language, story_id))
+
     def published(self) -> list[Story]:
         """Every voice people can find. A response is heard only under the voice it answers."""
         return [_story(row) for row in self._conn.execute("SELECT * FROM story WHERE status = 'published' AND replies_to IS NULL ORDER BY id")]

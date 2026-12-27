@@ -29,8 +29,8 @@ function storeVoices(voices) {
   try { localStorage.setItem('voices', JSON.stringify(voices)); } catch { /* storage can be switched off */ }
 }
 
-/** Someone's own voices about this question that a person is still listening to. Nobody else can see these yet. */
-export const stillWaiting = (mine, question) => mine.filter(({ answers, to, story }) => answers === question && !to && story?.status === 'review');
+/** Someone's own voices, about this question or any, that a person is still listening to. Nobody else can see these yet. */
+export const stillWaiting = (mine, question = null) => mine.filter(({ answers, to, story }) => (!question || answers === question) && !to && story?.status === 'review');
 
 /** On a phone the page scrolls. In the phone frame on a computer only the part between the logo and the icons does. */
 export function scrollPage(top) {
@@ -107,11 +107,11 @@ export function drawProblem(problem, language) {
 }
 
 /** The button to hold, and the box to type in. */
-export function createSpeaker(holder, { say, busy, label, canType = () => true, onStart, onCancel, onBlob, onText, onError, draw }) {
+export function createSpeaker(holder, { say, busy, label, canType = () => true, write = false, onStart, onCancel, onBlob, onText, onError, draw }) {
   holder.append($('speaker').content.cloneNode(true));
   const part = (name) => holder.querySelector(name);
   const mic = part('.mic'), form = part('.typing'), box = part('textarea');
-  let state = { phase: 'idle' }, typing = false;
+  let state = { phase: 'idle' }, typing = write;
   const tell = (phase) => dispatchEvent(new CustomEvent('speaking', { detail: phase }));
   const recorder = createRecorder({
     button: mic, maxSeconds: 28,
