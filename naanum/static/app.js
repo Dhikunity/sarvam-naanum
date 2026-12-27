@@ -87,7 +87,8 @@ function go(screen, { remember = true } = {}) {
   arrive(section);
   if (screen === 'home') lookForVoices();
   if (screen === 'find') pattern.begin();
-  if (screen === 'timeline') { lookAtTimeline(); notices.look(); }
+  if (screen === 'timeline') lookAtTimeline();
+  if (screen === 'settings') notices.look();
   section.querySelector('h1').focus({ preventScroll: true });
 }
 
@@ -308,7 +309,6 @@ function ownCard({ key, nickname, answers, to, story }) {
 const notices = createNotices($('notices'), { say, language: () => now.language, voices: () => keptVoices().map(({ key }) => key) });
 
 function drawTimeline() {
-  notices.draw();
   const { saved, reposted, mine } = now.timeline ?? { saved: [], reposted: [], mine: [] };
   $('timeline-empty').hidden = !now.timeline || Boolean(saved.length || reposted.length || mine.length);
   $('timeline-saved').hidden = !saved.length;
@@ -581,6 +581,8 @@ function draw() {
     feed.list($('results'), now.results);
   }
   if (now.screen === 'timeline') drawTimeline();
+  if (now.screen === 'settings') notices.draw();
+  $('settings-language').value = now.language;
   if (now.passedOn) {
     $('theirs-note').textContent = now.passedOn.length ? say('timeline_theirs_note') : say('timeline_theirs_empty');
     feed.list($('theirs'), now.passedOn);
@@ -589,7 +591,7 @@ function draw() {
   $('tabs').hidden = ['help', 'meet', 'asking'].includes(now.screen);
   $('coach').classList.toggle('away', now.screen !== 'home');
   for (const link of document.querySelectorAll('[data-tab]')) {
-    if (link.dataset.tab === { home: 'feed', find: 'find', said: 'find', results: 'find', letter: 'find', none: 'find', timeline: 'timeline' }[now.screen]) link.setAttribute('aria-current', 'page');
+    if (link.dataset.tab === { home: 'feed', find: 'find', said: 'find', results: 'find', letter: 'find', none: 'find', timeline: 'timeline', settings: 'settings' }[now.screen]) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
   $('home-both').hidden = $('try-both').hidden = !now.both;
@@ -698,7 +700,7 @@ on('show-original', () => { now.showOriginal = !now.showOriginal; draw(); });
 on('play', () => playSound(now.clip.audio));
 on('hear-theirs', hearTheirs);
 whenTextsArrive(draw);
-$('language').addEventListener('change', (event) => {
+for (const list of [$('language'), $('settings-language')]) list.addEventListener('change', (event) => {
   setLanguage(event.target.value);
   refreshCaption();
   if (now.screen === 'home') lookForVoices();
@@ -706,12 +708,13 @@ $('language').addEventListener('change', (event) => {
 });
 on('send-today', () => now.today && send('today', `/?q=${now.today.question}`, say(`q_${now.today.question}`)));
 on('send-timeline', () => now.timeline?.link && send('timeline', `/?timeline=${now.timeline.link}`, 'Naanum'));
-const tabs = { feed: startAgain, find: findAgain, timeline: () => { leave(); now.copied = null; go('timeline'); } };
+const tabs = { feed: startAgain, find: findAgain, timeline: () => { leave(); now.copied = null; go('timeline'); }, settings: () => { leave(); go('settings'); } };
 for (const link of document.querySelectorAll('[data-tab]')) {
   const open = tabs[link.dataset.tab];
   link.addEventListener('click', (event) => { if (!event.metaKey && !event.ctrlKey && !event.shiftKey) { event.preventDefault(); open(); } });
 }
 on('timeline-home', startAgain);
+on('settings-help', () => needHelp());
 on('theirs-home', startAgain);
 for (const button of $('story-does').querySelectorAll('[data-do]')) {
   const kind = button.dataset.do;
@@ -735,12 +738,13 @@ call('/live').then(({ both }) => { now.both = both; draw(); }).catch(() => {});
 
 createBeside();
 fillLanguages($('letter-language'));
+fillLanguages($('settings-language'));
 createBridge($('bridge'));
 roomCode();
 const opened = new URLSearchParams(location.search); // links people send: a question, one voice, or someone's reposts
 if (isQuestion(opened.get('q'))) now.picked = opened.get('q');
 if (now.picked) now.today = { question: opened.get('q'), questions: [], voices: null };
-const firstScreen = { find: 'find', timeline: 'timeline' }[opened.get('go')] ?? 'home';
+const firstScreen = { find: 'find', timeline: 'timeline', settings: 'settings' }[opened.get('go')] ?? 'home';
 forgetCarried(); // a voice that never reached the next page
 history.replaceState({ screen: firstScreen }, '', location.pathname);
 go(firstScreen, { remember: false });

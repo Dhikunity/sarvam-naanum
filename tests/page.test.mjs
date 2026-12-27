@@ -43,7 +43,7 @@ test('every page has the same two icons on top, each with a name to read out, an
 test('the pages people move between have the same icons at the bottom, around the button to hold', () => {
   const bars = ['index', 'teller'].map((page) => readFileSync(new URL(`../naanum/static/${page}.html`, import.meta.url), 'utf8').match(/<nav class="tabs"[^]*?<\/nav>/)[0]);
   assert.equal(bars[0], bars[1]);
-  assert.deepEqual([...bars[0].matchAll(/data-tab="(\w+)"/g)].map(([, name]) => name), ['feed', 'find', 'timeline']);
+  assert.deepEqual([...bars[0].matchAll(/data-tab="(\w+)"/g)].map(([, name]) => name), ['feed', 'find', 'timeline', 'settings']);
   assert.match(bars[0], /<button class="speak-out holds" id="speak-out" data-t-label="hold_to_speak">/);
 });
 
@@ -124,4 +124,21 @@ test('someone sees their own voice in the feed while a person is still listening
     voice('hackathon', 'review', { key: 'response', to: { id: 3 } })];
   assert.deepEqual(stillWaiting(mine, 'hackathon').map(({ key }) => key), ['hackathon-review']);
   assert.deepEqual(stillWaiting(mine).map(({ key }) => key), ['hackathon-review', 'proud-review']); // whatever it was about
+});
+
+test('the round button in the middle carries the two rings that mean Naanum under every voice', () => {
+  const read = (name) => readFileSync(new URL(`../naanum/static/${name}`, import.meta.url), 'utf8');
+  const circles = (text) => [...text.matchAll(/<circle cx="(\d+)" cy="(\d+)" r="(\d+)"/g)].map(([, ...place]) => place.join());
+  const [button, naanum] = [/id="speak-out"[^]*?<\/button>/, /data-do="naanum"[^]*?<\/button>/].map((place) => read('index.html').match(place)[0]);
+  assert.equal(circles(button).length, 2);
+  assert.deepEqual(circles(button), circles(naanum));
+});
+
+test('settings hold the language, the notifications and the way to help, each of them once', () => {
+  const page = readFileSync(new URL('../naanum/static/index.html', import.meta.url), 'utf8');
+  const settings = page.match(/<section data-screen="settings"[^]*?<\/section>/)[0];
+  for (const id of ['settings-language', 'notices', 'settings-help']) {
+    assert.match(settings, new RegExp(`id="${id}"`));
+    assert.equal(page.split(`id="${id}"`).length, 2, id);
+  }
 });

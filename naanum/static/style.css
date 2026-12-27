@@ -216,16 +216,17 @@ body[data-sky="feed"] .notices { margin-inline: 1rem; }
 /* The icons at the bottom of the screen, as in any phone app, around the one button that matters */
 .app main { padding-bottom: 6.5rem; }
 .app .notices { bottom: 5.4rem; z-index: 3; }
-.tabs { position: fixed; z-index: 3; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: 1fr 1fr 5.4rem 2fr; align-items: center; padding: .45rem .5rem max(.45rem, env(safe-area-inset-bottom)); background: #fff; color: var(--ink); border-top: 1px solid rgb(26 31 77 / .12); }
+.tabs { position: fixed; z-index: 3; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: 1fr 1fr 4.4rem 1fr 1fr; align-items: center; padding: .45rem .5rem max(.45rem, env(safe-area-inset-bottom)); background: #fff; color: var(--ink); border-top: 1px solid rgb(26 31 77 / .12); }
 .tabs a { min-width: 0; min-height: 3rem; display: flex; flex-direction: column; align-items: center; justify-content: space-between; color: inherit; text-decoration: none; font-size: .75rem; font-weight: 500; line-height: 1.25; white-space: nowrap; }
 .tabs svg { width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 350px) { .tabs a { font-size: .66rem; } }
 .tabs [aria-current] { color: var(--rani); font-weight: 700; }
 .tabs [aria-current] svg { stroke-width: 2.4; }
 .holds { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.speak-out { justify-self: center; width: 4.9rem; height: 4.9rem; margin: -2.1rem 0 -.2rem; padding: 0; display: grid; place-items: center; border-radius: 50%; background: var(--rani); color: #fff; box-shadow: 0 0 0 .35rem #fff, 0 .4rem 1rem .3rem rgb(26 31 77 / .22); touch-action: none; }
-.speak-out svg { width: 2.3rem; height: 2.3rem; }
+.speak-out { justify-self: center; width: 3.7rem; height: 3.7rem; margin: -1.1rem 0 -.1rem; padding: 0; display: grid; place-items: center; border-radius: 50%; background: var(--rani); color: #fff; box-shadow: 0 0 0 .25rem #fff, 0 .3rem .8rem .2rem rgb(26 31 77 / .2); touch-action: none; }
+.speak-out svg { width: 2.7rem; height: 2.7rem; stroke-width: 1.8; }
 .speak-out:focus-visible { border-radius: 50%; outline-offset: 7px; }
-.coach { position: fixed; z-index: 3; bottom: calc(6.7rem + env(safe-area-inset-bottom)); left: 50%; width: min(19rem, 100% - 2rem); transform: translateX(-50%); display: flex; gap: .4rem; padding: .9rem .4rem .9rem 1.1rem; border-radius: 1.1rem; background: var(--ink); color: #fff; font-size: 1rem; font-weight: 500; line-height: 1.4; box-shadow: 0 .4rem 1.4rem rgb(10 15 50 / .4); }
+.coach { position: fixed; z-index: 3; bottom: calc(5.9rem + env(safe-area-inset-bottom)); left: 50%; width: min(19rem, 100% - 2rem); transform: translateX(-50%); display: flex; gap: .4rem; padding: .9rem .4rem .9rem 1.1rem; border-radius: 1.1rem; background: var(--ink); color: #fff; font-size: 1rem; font-weight: 500; line-height: 1.4; box-shadow: 0 .4rem 1.4rem rgb(10 15 50 / .4); }
 .coach::after { content: ""; position: absolute; top: 100%; left: 50%; margin-left: -.7rem; border: .7rem solid transparent; border-top-color: var(--ink); }
 .coach.away, .tabs[hidden] + .coach { display: none; }
 .coach button { flex: none; width: 2.75rem; height: 2.75rem; margin: -.5rem 0; padding: 0; display: grid; place-items: center; }
@@ -270,7 +271,7 @@ section:has(#held:not([hidden])) { gap: .8rem; }
   .phone .tabs { padding-bottom: 1.6rem; }
   .phone .tabs::after { content: ""; position: absolute; bottom: .5rem; left: 50%; width: 8.4rem; height: .3rem; margin-left: -4.2rem; border-radius: 1rem; background: currentColor; }
   .speaking-now .tabs { color: #fff; }
-  .phone .coach { bottom: 7.8rem; }
+  .phone .coach { bottom: 7rem; }
   .phone[data-sky="feed"] main { padding: 0 0 6.5rem; }
   .phone .dock { padding-bottom: 1.8rem; }
   .phone h1:not(.small) { font-size: 1.75rem; } /* sizes that follow the window would be too large in here */

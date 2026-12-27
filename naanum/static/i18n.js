@@ -2118,6 +2118,11 @@ export const STRINGS = {
     'hi-IN': 'टाइमलाइन',
     'en-IN': 'Timeline',
   },
+  tab_settings: {
+    'ta-IN': 'செட்டிங்ஸ்',
+    'hi-IN': 'सेटिंग',
+    'en-IN': 'Settings',
+  },
   held_title: {
     'ta-IN': 'உங்க குரல் தயார்',
     'hi-IN': 'आपकी आवाज़ तैयार है',

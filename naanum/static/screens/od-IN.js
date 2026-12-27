@@ -269,6 +269,7 @@ export default {
   tab_feed: "ଫିଡ୍",
   tab_find: "ଖୋଜନ୍ତୁ",
   tab_timeline: "ଟାଇମଲାଇନ୍",
+  tab_settings: "ସେଟିଂସ୍",
   mine_draft: "ଏପର୍ଯ୍ୟନ୍ତ ପୋଷ୍ଟ ହୋଇନାହିଁ",
   mine_review: "ପ୍ରକାଶ ପାଇବା ପୂର୍ବରୁ ଶୁଣାଯାଉଛି",
   mine_declined: "ଏହା ପ୍ରକାଶ ପାଇପାରିଲା ନାହିଁ",

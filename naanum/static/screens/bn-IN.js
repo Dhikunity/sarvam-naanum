@@ -266,6 +266,7 @@ export default {
   tab_feed: "ফিড",
   tab_find: "খুঁজে পান",
   tab_timeline: "টাইমলাইন",
+  tab_settings: "সেটিংস",
   mine_draft: "এখনো পোস্ট করা হয়নি",
   mine_review: "বাইরে যাওয়ার আগে শোনা হচ্ছে",
   mine_declined: "এটা বাইরে যেতে পারল না",

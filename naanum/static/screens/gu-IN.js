@@ -265,6 +265,7 @@ export default {
   tab_feed: "ફીડ",
   tab_find: "શોધો",
   tab_timeline: "ટાઈમલાઈન",
+  tab_settings: "સેટિંગ્સ",
   mine_draft: "હજુ પોસ્ટ નથી કરી",
   mine_review: "બહાર જતા પહેલાં કોઈ સાંભળે",
   mine_declined: "આ બહાર ન જઈ શકે",

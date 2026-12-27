@@ -264,6 +264,7 @@ export default {
   tab_feed: "ಫೀಡ್",
   tab_find: "ಹುಡುಕಿ",
   tab_timeline: "ಕಾಲಗಣನೆ",
+  tab_settings: "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
   mine_draft: "ಇನ್ನೂ ಪೋಸ್ಟ್ ಮಾಡಿಲ್ಲ",
   mine_review: "ಹೊರಹೋಗುವ ಮೊದಲು ಯಾರಾದರೂ ಕೇಳಿಸಿಕೊಳ್ಳುವುದು",
   mine_declined: "ಇದು ಹೊರಹೋಗಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ",
