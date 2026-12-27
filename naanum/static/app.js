@@ -1,11 +1,10 @@
 import { connect } from './connection.js';
 import { createBeside } from './beside.js';
-import { createFeed, FACES, nameIcons } from './feed.js';
+import { bloom, plant } from './flower.js';
+import { createFeed, nameIcons } from './feed.js';
 import { about, isQuestion, shownIn, t, translatedNote } from './i18n.js';
 import { forgetCarried } from './held.js';
-import { pathOf } from './kolam.js';
 import { fillLanguages, languageOf, htmlLang, nameOf } from './languages.js';
-import { circle } from './line.js';
 import { arrive, createBridge, createKolam, createLooking, createTurning, petals } from './motion.js';
 import { createNotices } from './notices.js';
 import { smaller } from './photo.js';
@@ -510,42 +509,15 @@ const answerable = () => now.screen === 'story' && now.story && !now.story.to; /
 const toThem = () => ({ href: `/tell?to=${now.story.id}`, title: say('respond_title', { name: now.story.nickname }) });
 speakOut.attach($('speak-out'), () => (answerable() ? toThem() : answering(next())));
 speakOut.attach($('respond'), toThem);
-speakOut.attach($('free-seat'), toThem);
 
 const pattern = createKolam($('kolam'), $('home-speaker'));
 const looking = createLooking($('looking'));
 
 // ---------- the sound
 
-/** Them in the middle, and everyone who answered around them. A tap on someone plays their answer. */
-function drawPeople() {
-  const { story } = now, { line, dots, taken } = circle(story.responses.length);
-  const key = [story.id, ...story.responses.map(({ id }) => id), now.language, document.documentElement.lang].join();
-  $('free-seat').hidden = Boolean(story.to);
-  $('free-seat').setAttribute('aria-label', say('respond_voice'));
-  if ($('people').dataset.shown === key) return;
-  $('people').dataset.shown = key;
-  $('story-letter').textContent = [...story.nickname][0].toUpperCase();
-  $('play').dataset.colour = $('people').querySelector('.around').dataset.colour = story.id % FACES;
-  for (const path of $('people').querySelectorAll(':scope > svg path')) path.setAttribute('d', pathOf(line));
-  $('seats').replaceChildren(...dots.slice(1).map(([x, y], i) => {
-    const one = i < taken && story.responses[i], seat = Object.assign(document.createElement(one ? 'button' : 'span'), { className: 'seat' });
-    seat.style.left = `${50 + x / 2.5}%`;
-    seat.style.top = `${50 + y / 2.5}%`;
-    if (!one) return seat;
-    seat.textContent = [...one.nickname][0].toUpperCase();
-    seat.dataset.colour = one.id % FACES;
-    seat.setAttribute('aria-label', `${say('listen')}: ${one.nickname}`);
-    seat.addEventListener('click', () => feed.hear($('responses'), one.id));
-    return seat;
-  }));
-}
-
 function drawProgress() {
   const heard = audio.duration ? audio.currentTime / audio.duration : 0;
-  const line = $('people').querySelector('.around');
-  line.style.strokeDasharray = `${heard} 2`;
-  line.style.opacity = heard > 0 ? 1 : 0;
+  bloom($('play').querySelector('.flower'), heard);
   const theirs = inTheirVoice(), on = !audio.paused;
   $('play-shape').setAttribute('d', on && !theirs ? PAUSE : PLAY);
   $('play').setAttribute('aria-label', [on && !theirs ? say('pause') : say('listen'), now.story?.nickname].filter(Boolean).join(': '));
@@ -663,7 +635,7 @@ function drawStory() {
   if (!clip) return;
   $('counts').textContent = now.copied === story.id ? say('link_ready') : heardBy(story);
   nameIcons($('story-does'), story, say, { busy: Boolean(now.busy) });
-  drawPeople();
+  if ($('play').dataset.shown !== String(story.id)) { $('play').dataset.shown = story.id; plant($('play').querySelector('.flower'), story.id); }
   drawProgress();
   text('voice-note', clip.computer_voice && (story.is_sample ? say('computer_voice') : say('computer_voice_real')));
   text('caption', clip.caption?.text ?? say('no_caption'));

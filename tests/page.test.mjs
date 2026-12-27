@@ -114,7 +114,7 @@ test('nobody is asked for a topic before they speak, and beside a voice the micr
   const [code, page] = ['app.js', 'index.html'].map((name) => readFileSync(new URL(`../naanum/static/${name}`, import.meta.url), 'utf8'));
   assert.match(code, /const next = \(\) => \(now\.screen === 'home' && now\.picked\) \|\| 'open';/);
   assert.match(code, /speakOut\.attach\(\$\('speak-out'\), \(\) => \(answerable\(\) \? toThem\(\) : answering\(next\(\)\)\)\)/);
-  assert.match(code, /\$\('last-question'\)\.textContent = say\(`q_\$\{next\(\)\}`\)/); // the line ends at the microphone, so both ask the same
+  assert.match(code, /\$\('last-question'\)\.textContent = say\(`q_\$\{next\(\)\}`\)/); // the list ends beside the microphone, so both ask the same
   assert.doesNotMatch(page, /href="\/tell\?q=/); // speaking is never a page of its own
 });
 

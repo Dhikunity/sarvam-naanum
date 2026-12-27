@@ -40,7 +40,6 @@
         <ul class="voice-list" id="waiting-voices"></ul>
       </li>
       <li class="last" id="last">
-        <svg class="line" aria-hidden="true"><path class="thread"/></svg>
         <h2 data-t="your_turn"></h2>
         <p id="last-question"></p>
         <button class="link" id="send-today"></button>
@@ -148,12 +147,7 @@
     </div>
 
     <div id="clip">
-      <div class="people" id="people">
-        <svg viewBox="-125 -125 250 250" aria-hidden="true"><path class="thread"/><path class="around" pathLength="1"/></svg>
-        <button class="round-play" id="play"><span class="letter" id="story-letter" aria-hidden="true"></span><i class="sign"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-shape"/></svg></i></button>
-        <div id="seats"></div>
-        <button class="seat holds" id="free-seat"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.8"/></svg></button>
-      </div>
+      <button class="flower-play" id="play"><svg class="flower" viewBox="-38 -38 76 76" aria-hidden="true"></svg><i class="sign"><svg viewBox="0 0 24 24" aria-hidden="true"><path id="play-shape"/></svg></i></button>
       <p class="asked-them" id="story-answers" hidden></p>
       <p class="words" id="caption"></p>
       <button class="link" id="show-original" aria-expanded="false" aria-controls="original" hidden></button>
@@ -324,9 +318,7 @@
 
 <template id="post">
   <li class="post">
-    <svg class="line" aria-hidden="true"><path class="thread"/><path class="come" pathLength="1"/><path class="around" pathLength="1"/><path class="go" pathLength="1"/></svg>
-    <button class="round-play"><span class="letter" aria-hidden="true"></span><i class="sign"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></i></button>
-    <span class="nearby" aria-hidden="true"></span>
+    <button class="flower-play"><svg class="flower" viewBox="-38 -38 76 76" aria-hidden="true"></svg><i class="sign"><svg viewBox="0 0 24 24" aria-hidden="true"><path/></svg></i></button>
     <div class="told">
       <p class="whose"><b class="name"></b> <span class="speaks"></span></p>
       <p class="sampled"></p>

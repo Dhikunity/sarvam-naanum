@@ -1,13 +1,11 @@
-// The feed: everyone is a dot, and one line joins them. It is drawn around a person while they are heard, and then goes on to the next.
+// The feed: a list of voices. Each has a flower, which opens while they are heard. Then the next one begins.
 // Timelines, answers and what Find found are shown in the same way.
 
+import { bloom, plant } from './flower.js';
 import { about, isQuestion, t, translatedNote } from './i18n.js';
 import { htmlLang } from './languages.js';
-import { around, ending, strands } from './line.js';
 
 const PLAY = 'M8 5v14l11.5-7z', PAUSE = 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z';
-export const FACES = 5; // colours in style.css
-const SHOWN = 4; // small dots beside someone, for the people who answered them
 
 /** How many words have been said by now. A guess from their length: nobody timed them, and a translation has no times at all. */
 export function wordsSaid(words, part) {
@@ -52,7 +50,8 @@ export function createFeed({ audio, language, call, busy, topic, under, onPlay, 
   const lists = new Map(); // each list on the page, and the posts drawn in it
   let playing = null;      // the id of the voice in the player
   let playingIn = null;    // the list it was played from
-  let onItsWay = null;     // while the line runs to the next person
+  let onItsWay = null;     // the short quiet before the next voice
+  const furthest = new Map(); // how much of each voice was heard, so a flower that opened stays open
   const heardOf = new Set(); // whoever was played stays open, so that nothing moves under a finger
   const reached = new Set(), fetching = new Set();
   const say = (key, blanks) => t(key, language(), blanks);
@@ -84,10 +83,7 @@ export function createFeed({ audio, language, call, busy, topic, under, onPlay, 
     }
   }, { threshold: 0.4 });
 
-  function stay() { // the line goes no further
-    clearTimeout(onItsWay);
-    posts().forEach(({ item }) => item.classList.remove('going', 'coming'));
-  }
+  const stay = () => clearTimeout(onItsWay); // no other voice follows
   function pause() { stay(); audio.pause(); }
   // A voice never goes on in someone's pocket or in another app.
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
@@ -109,27 +105,14 @@ export function createFeed({ audio, language, call, busy, topic, under, onPlay, 
   function goOn() {
     const list = lists.get(playingIn), voice = list && following(list.rows, playing);
     if (!voice) return;
-    const from = list.posts.find((post) => post.voice.id === playing).item, to = list.posts.find((post) => post.voice.id === voice.id).item;
+    const [from, to] = [playing, voice.id].map((id) => list.posts.find((post) => post.voice.id === id).item);
     if (!from.offsetParent) return; // they are on another screen by now
-    from.classList.add('going');
     onItsWay = setTimeout(() => {
-      to.classList.add('coming');
-      if (onScreen(from)) to.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); // nobody who scrolled away is pulled back
-      onItsWay = setTimeout(() => play(voice, playingIn), 420);
-    }, 450);
-  }
-
-  // Words can be long or short, and another language changes them, so the line is drawn again whenever a voice changes its height.
-  const resized = new ResizeObserver((entries) => entries.forEach(({ target }) => target.isConnected && drawLine(target)));
-  function drawLine(item) {
-    const width = item.offsetWidth, height = item.offsetHeight, part = (name) => item.querySelector(`.line ${name}`);
-    if (!height) return;
-    if (item.dataset.at === undefined) return part('.thread').setAttribute('d', ending(width, height, !item.closest('ul').querySelector('.post')));
-    const at = Number(item.dataset.at), { come, go } = strands({ width, height, at, first: at === 0, last: item.dataset.last === 'mic' ? 'mic' : item.dataset.last === 'yes' });
-    part('.thread').setAttribute('d', [...come, ...go].join(''));
-    part('.come').setAttribute('d', come[0]);
-    part('.go').setAttribute('d', go[0]);
-    part('.around').setAttribute('d', around(width, at));
+      const watching = onScreen(from);
+      play(voice, playingIn);
+      draw(); // it opens first, so that all of it comes into view
+      if (watching) to.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); // nobody who scrolled away is pulled back
+    }, 700);
   }
 
   audio.addEventListener('timeupdate', () => {
@@ -144,7 +127,7 @@ export function createFeed({ audio, language, call, busy, topic, under, onPlay, 
   audio.addEventListener('ended', goOn);
   audio.addEventListener('error', () => { if (audio.getAttribute('src')) onProblem({ code: 'gone' }); });
 
-  function make(voice, rows, at, holder) {
+  function make(voice, rows, holder) {
     const taps = createTaps();
     const item = document.getElementById('post').content.firstElementChild.cloneNode(true);
     const part = (name) => item.querySelector(name);
@@ -164,19 +147,16 @@ export function createFeed({ audio, language, call, busy, topic, under, onPlay, 
       words = said.split(/\s+/).filter(Boolean);
       place.replaceChildren(...words.flatMap((word) => [Object.assign(document.createElement('span'), { textContent: word }), ' ']));
     };
-    item.dataset.at = at;
-    item.dataset.side = at % 2 ? 'right' : 'left';
-    part('.round-play').dataset.colour = voice.id % FACES;
-    part('.around').dataset.colour = part('.come').dataset.colour = part('.go').dataset.colour = voice.id % FACES;
-    // Anywhere on their words plays or pauses them too. The round button does the same for a keyboard or a screen reader.
-    part('.told').addEventListener('click', (event) => {
+    plant(part('.flower'), voice.id);
+    item.dataset.colour = part('.flower').dataset.colour;
+    // Anywhere on a voice plays or pauses it. The flower does the same for a keyboard or a screen reader.
+    item.addEventListener('click', (event) => {
       if (event.target.closest('button, a')) return;
       if (taps(event.timeStamp) === 'play') return play(post.voice, holder);
       if (audio.paused) play(post.voice, holder);
       if (!post.voice.mine.includes('naanum')) onTap(post.voice, 'naanum', part('[data-do="naanum"]'));
     });
-    part('.letter').textContent = [...voice.nickname][0].toUpperCase();
-    part('.round-play').addEventListener('click', () => play(post.voice, holder));
+    part('.flower-play').addEventListener('click', () => play(post.voice, holder));
     part('.show').addEventListener('click', () => { if (post.voice.clip.caption) { post.original = !post.original; post.draw(); } else translate(post.voice); });
     part('.post-help').addEventListener('click', onHelp);
     part('[data-do="responded"]').addEventListener('click', () => onOpen(post.voice, rows()));
@@ -185,8 +165,8 @@ export function createFeed({ audio, language, call, busy, topic, under, onPlay, 
     post.progress = () => {
       const here = playing === post.voice.id && audio.duration;
       const heard = here ? Math.min(1, audio.currentTime / audio.duration) : 0, said = wordsSaid(words, heard);
-      part('.around').style.strokeDasharray = `${heard} 2`;
-      part('.around').style.opacity = heard > 0 ? 1 : 0;
+      if (heard > (furthest.get(post.voice.id) ?? 0)) furthest.set(post.voice.id, heard);
+      bloom(part('.flower'), here ? heard : furthest.get(post.voice.id));
       item.classList.toggle('hearing', heard > 0 && !audio.ended);
       part('.said').querySelectorAll('span').forEach((word, i) => word.classList.toggle('lit', i < said));
     };
@@ -215,19 +195,10 @@ export function createFeed({ audio, language, call, busy, topic, under, onPlay, 
       part('.law-call').textContent = say('legal_help');
       text('.post-help', now.show_help && say('help'));
       part('.sign path').setAttribute('d', on ? PAUSE : PLAY);
-      part('.round-play').setAttribute('aria-label', `${on ? say('pause') : say('listen')}: ${now.nickname}`);
+      part('.flower-play').setAttribute('aria-label', `${on ? say('pause') : say('listen')}: ${now.nickname}`);
       part('.heard b').textContent = now.heard || '';
       part('.heard').title = now.heard ? say('heard_by', { count: now.heard }) : say('first_listener');
       part('.heard').setAttribute('aria-label', part('.heard').title);
-      const answered = Math.min(now.responded, SHOWN);
-      if (part('.nearby').childElementCount !== answered) {
-        part('.nearby').replaceChildren(...Array.from({ length: answered }, (_, i) => {
-          const dot = document.createElement('i');
-          dot.dataset.colour = (now.id + i + 1) % FACES;
-          dot.dataset.seat = i;
-          return dot;
-        }));
-      }
       nameIcons(item, now, say, { few: true, busy: busy() });
       post.progress();
     };
@@ -237,29 +208,18 @@ export function createFeed({ audio, language, call, busy, topic, under, onPlay, 
   return {
     draw,
     pause,
-    /** Plays one voice of a list that is on the page. */
-    hear(holder, id) {
-      const post = lists.get(holder)?.posts.find(({ voice }) => voice.id === id);
-      if (post) play(post.voice, holder);
-    },
     /** Posts are made again only when the list itself changes, so nobody loses their place or the voice they are hearing.
-     * With a `last` part after them this is the main feed, whose line ends at the microphone. `first` comes before them. */
+     * With a `last` part after them this is the main feed, which ends beside the microphone. `first` comes before them. */
     list(holder, rows, last = null, first = null) {
       const key = rows.map((voice) => voice.id).join();
       let list = lists.get(holder);
       if (list?.key !== key) {
         if (playingIn === holder) stay();
-        list = { key, posts: rows.map((voice, i) => make(voice, () => rows, i, holder)) };
-        lists.get(holder)?.posts.forEach(({ item }) => { clearTimeout(seen.get(item)); watcher.unobserve(item); resized.unobserve(item); });
+        list = { key, posts: rows.map((voice) => make(voice, () => rows, holder)) };
+        lists.get(holder)?.posts.forEach(({ item }) => { clearTimeout(seen.get(item)); watcher.unobserve(item); });
         lists.set(holder, list);
-        if (list.posts.length) list.posts.at(-1).item.dataset.last = last ? 'mic' : 'yes';
         holder.replaceChildren(...(first ? [first] : []), ...list.posts.map((post) => post.item), ...(last ? [last] : []));
-        list.posts.forEach(({ item }) => resized.observe(item));
-        if (last) {
-          holder.closest('main').scrollTop = 0;
-          resized.unobserve(last);
-          resized.observe(last); // it is drawn differently when nobody is above it
-        }
+        if (last) holder.closest('main').scrollTop = 0;
       }
       const fresh = list.rows !== rows; // the server sent them again, perhaps in another language
       list.rows = rows;
