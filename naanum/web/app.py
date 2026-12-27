@@ -27,6 +27,7 @@ from naanum.keep import Keeper, NotKept
 from naanum.lobby import Lobby
 from naanum.notices import Notices
 from naanum.progress import HEADER, Progress, Watched
+from naanum.publishing import preload
 from naanum.questions import QuestionStore
 from naanum.sarvam import Sarvam
 from naanum.stories import StoryStore
@@ -185,6 +186,14 @@ def clear_old_recordings_once(stories: StoryStore, questions: QuestionStore) -> 
             logging.getLogger("naanum").exception("Clearing old recordings failed")
 
 
+def fill(stories: StoryStore) -> None:
+    """A sample that can't be added must never keep people from the real voices."""
+    try:
+        preload(stories, admin.SAMPLES)
+    except Exception as error:
+        logging.getLogger("naanum").error("adding the samples did not work: %s", type(error).__name__)
+
+
 def production() -> FastAPI:
     settings = Settings.from_env()
     if settings.proxy_hops is None:
@@ -196,9 +205,16 @@ def production() -> FastAPI:
     if os.environ.get("X_ZOHO_CATALYST_LISTEN_PORT") and not settings.bucket:
         raise SystemExit("Set BUCKET to the name of your Stratus bucket. Without it Catalyst deletes every voice after a few minutes.")
     client, conn = Sarvam(settings.sarvam_api_key), connect(settings.data_dir)
+
+    def arrived():  # everything that was kept is here again
+        clear_old_recordings_once(app.state.stories, app.state.questions)
+        fill(app.state.stories)
+
     keeper = Keeper(conn, settings.data_dir, opener(settings.bucket),
-                    after=lambda: clear_old_recordings_once(app.state.stories, app.state.questions)) if settings.bucket else None
+                    after=arrived) if settings.bucket else None
     app = create_app(settings, client, conn, keeper)
+    if keeper is None:
+        fill(app.state.stories)
 
     keep_time = app.router.lifespan_context
 

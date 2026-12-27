@@ -1,3 +1,4 @@
+import { flower } from './flower.js';
 import { createBeside } from './beside.js';
 import { carried } from './held.js';
 import { arrive, createKolam, createTurning, petals } from './motion.js';
@@ -489,11 +490,12 @@ function drawStory() {
     reposted && say('passed_by', { count: reposted })].filter(Boolean).join('. '));
   $('alike').hidden = !story.alike.length;
   $('alike-list').replaceChildren(...story.alike.map((voice) => {
-    const item = element('li', '', ''), link = element('a', 'voice-card', '');
+    const item = element('li', '', ''), link = element('a', 'voice-row', ''), told = element('span', 'told', '');
     link.href = `/?voice=${voice.id}`;
-    link.append(element('span', 'name', voice.nickname), element('span', 'note', about('speaks', voice.language, now.language)));
-    if (voice.words) link.append(element('span', 'said', voice.words, story.language));
-    if (voice.is_sample) link.append(element('span', 'note', say('sample')));
+    told.append(element('span', 'name', voice.nickname), element('span', 'note', about('speaks', voice.language, now.language)));
+    if (voice.words) told.append(element('span', 'said', voice.words, story.language));
+    if (voice.is_sample) told.append(element('span', 'sampled', say('sample')));
+    link.append(flower(voice.id), told);
     item.append(link);
     return item;
   }));

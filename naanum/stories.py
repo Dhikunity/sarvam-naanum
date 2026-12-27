@@ -111,6 +111,13 @@ class StoryStore:
             self._conn.execute("DELETE FROM invite WHERE token = ?", (token,))
         return self.get(added.lastrowid)
 
+    def was_preloaded(self, nickname: str) -> bool:
+        return self._conn.execute("SELECT 1 FROM preloaded WHERE nickname = ?", (nickname,)).fetchone() is not None
+
+    def mark_preloaded(self, nickname: str) -> None:
+        with self._conn:
+            self._conn.execute("INSERT OR IGNORE INTO preloaded VALUES (?)", (nickname,))
+
     def invite(self) -> str:
         """Makes a private link for someone who will tell their story."""
         token = secrets.token_urlsafe(32)

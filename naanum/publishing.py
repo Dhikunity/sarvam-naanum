@@ -1,6 +1,7 @@
 """Turns spoken or written words into clips with captions."""
 
 import asyncio
+import hashlib
 import json
 from collections.abc import Awaitable, Callable
 from dataclasses import asdict, dataclass
@@ -185,29 +186,63 @@ def describe(clips: list[Clip], question: str | None = None) -> dict[str, str]:
     return {"title_en": first[:200], "summary_en": " ".join(clip.gist_en for clip in clips[1:])[:600] or first[:600]}
 
 
+def recording(path: Path, sample: dict, clip: dict) -> Path:
+    """Where a sample's recording is, if it comes with the app. Its name changes with the words, so old sound never says new words."""
+    said = f"{sample['language']} {clip['words'][sample['language']]}"
+    return path.parent / "voices" / f"{sample['nickname']}-{hashlib.sha256(said.encode()).hexdigest()[:10]}.mp3"
+
+
+def preload(store: StoryStore, path: Path) -> int:
+    """Publishes the samples whose recordings come with the app, so that nobody ever finds it empty. Each only once: one that is removed stays removed."""
+    here = {story.nickname for story in store.all() if story.is_sample}
+    added = 0
+    for sample in json.loads(path.read_text("utf-8")):
+        name, sounds = sample["nickname"], [recording(path, sample, clip) for clip in sample["clips"]]
+        if name in here or store.was_preloaded(name) or not all(sound.exists() for sound in sounds):
+            continue
+        if "responds_to" in sample and _responds_to(store, sample) is None:
+            continue
+        _publish_sample(store, sample, [sound.read_bytes() for sound in sounds])
+        store.mark_preloaded(name)
+        added += 1
+    return added
+
+
 async def load_samples(client: Sarvam, store: StoryStore, path: Path, most: int = 1000) -> int:
     """Publishes the written samples, read by a computer voice. Skips any that are already there."""
     present = {story.nickname for story in store.all() if story.is_sample and story.status == "published"}
     added = 0
+
+    async def voice(sample: dict, clip: dict) -> bytes:
+        kept = recording(path, sample, clip)
+        return kept.read_bytes() if kept.exists() else await client.speak(clip["words"][sample["language"]], sample["language"])
+
     for sample in json.loads(path.read_text("utf-8")):
         if sample["nickname"] in present:
             continue
         if added == most:
             break
         # Every voice comes first, so a failure leaves nothing half made.
-        voices = await asyncio.gather(*(client.speak(clip["words"][sample["language"]], sample["language"]) for clip in sample["clips"]))
-        story = store.add_story(
-            nickname=sample["nickname"], language=sample["language"], theme=sample["theme"],
-            title_en=sample["title_en"], summary_en=sample["summary_en"], is_sample=True, answers=sample.get("answers"),
-            replies_to=next((one.id for one in store.published() if one.is_sample and one.nickname == sample.get("responds_to")), None))
-        for clip, voice in zip(sample["clips"], voices, strict=True):
-            words = clip["words"]
-            # The words in the sample's own language are what is read out. The rest wait for a speaker to check them.
-            captions = {lang: Caption(words[lang], False, lang == sample["language"]) for lang in {*CAPTIONED, sample["language"]}}
-            store.add_clip(story.id, clip["prompt"], voice, words[sample["language"]],
-                           with_prompt(clip["prompt"], words["en-IN"], sample.get("answers")), captions, computer_voice=True)
-        revision = store.get(story.id).revision
-        store.teller_approves(story.id, revision=revision)
-        store.publish(story.id, revision=revision)
+        _publish_sample(store, sample, await asyncio.gather(*(voice(sample, clip) for clip in sample["clips"])))
         added += 1
     return added
+
+
+def _responds_to(store: StoryStore, sample: dict) -> int | None:
+    return next((one.id for one in store.published() if one.is_sample and one.nickname == sample.get("responds_to")), None)
+
+
+def _publish_sample(store: StoryStore, sample: dict, voices: list[bytes]) -> None:
+    story = store.add_story(
+        nickname=sample["nickname"], language=sample["language"], theme=sample["theme"],
+        title_en=sample["title_en"], summary_en=sample["summary_en"], is_sample=True, answers=sample.get("answers"),
+        replies_to=_responds_to(store, sample))
+    for clip, voice in zip(sample["clips"], voices, strict=True):
+        words = clip["words"]
+        # The words in the sample's own language are what is read out. The rest wait for a speaker to check them.
+        captions = {lang: Caption(words[lang], False, lang == sample["language"]) for lang in {*CAPTIONED, sample["language"]}}
+        store.add_clip(story.id, clip["prompt"], voice, words[sample["language"]],
+                       with_prompt(clip["prompt"], words["en-IN"], sample.get("answers")), captions, computer_voice=True)
+    revision = store.get(story.id).revision
+    store.teller_approves(story.id, revision=revision)
+    store.publish(story.id, revision=revision)

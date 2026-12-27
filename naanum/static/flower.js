@@ -28,6 +28,17 @@ export function plant(svg, id) {
   }));
 }
 
+/** A flower to look at, for rows that open a voice elsewhere. A voice that is out is in full bloom. */
+export function flower(id, out = false) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('class', 'flower');
+  svg.setAttribute('viewBox', '-38 -38 76 76');
+  svg.setAttribute('aria-hidden', 'true');
+  plant(svg, id);
+  bloom(svg, out ? 1 : 0);
+  return svg;
+}
+
 export function bloom(svg, heard) {
   const open = opened(svg.childElementCount, heard);
   [...svg.children].forEach((petal, i) => petal.classList.toggle('open', i < open));

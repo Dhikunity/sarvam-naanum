@@ -37,6 +37,9 @@ CREATE TABLE IF NOT EXISTS clip (
     computer_voice INTEGER NOT NULL,
     unsure INTEGER NOT NULL  -- the Kind Filter could not decide, so the administrator should listen closely
 );
+CREATE TABLE IF NOT EXISTS preloaded (  -- samples that came with the app, so that one the administrator removed never comes back
+    nickname TEXT PRIMARY KEY
+);
 CREATE TABLE IF NOT EXISTS invite (  -- private links that nobody has used yet
     token TEXT PRIMARY KEY,
     made TEXT NOT NULL

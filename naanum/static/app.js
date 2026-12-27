@@ -1,6 +1,6 @@
 import { connect } from './connection.js';
 import { createBeside } from './beside.js';
-import { bloom, plant } from './flower.js';
+import { bloom, flower, plant } from './flower.js';
 import { createFeed, nameIcons } from './feed.js';
 import { about, isQuestion, shownIn, t, translatedNote } from './i18n.js';
 import { forgetCarried } from './held.js';
@@ -296,12 +296,15 @@ function drawToday() {
 
 /** One of this person's own voices, in their words, and how it is doing. */
 function ownCard({ key, nickname, answers, to, story }) {
-  const item = document.createElement('li'), link = Object.assign(document.createElement('a'), { className: 'voice-card', href: `/tell#${encodeURIComponent(key)}` });
-  const line = (className, words, lang) => link.append(Object.assign(document.createElement('span'), { className, textContent: words, ...(lang ? { lang: htmlLang(lang) } : {}) }));
-  line('name', to ? say('response_to', { name: to }) : isQuestion(answers) ? say(`q_${answers}`) : nickname);
+  const item = document.createElement('li'), link = Object.assign(document.createElement('a'), { className: 'voice-row', href: `/tell#${encodeURIComponent(key)}` });
+  const told = Object.assign(document.createElement('span'), { className: 'told' });
+  const line = (className, words, lang) => told.append(Object.assign(document.createElement('span'), { className, textContent: words, ...(lang ? { lang: htmlLang(lang) } : {}) }));
+  if (nickname) line('name', nickname);
+  if (to || isQuestion(answers)) line('answered', to ? say('response_to', { name: to }) : say(`q_${answers}`));
   const words = story?.clips[0]?.captions[story.language]?.text;
   if (words) line('said', words, story.language);
   if (story) line('note', story.status === 'published' ? heardBy({ ...story, heard: story.reach }) : say({ draft: 'mine_draft', review: 'mine_review', declined: 'mine_declined' }[story.status] ?? 'mine_draft'));
+  link.append(flower(story?.id ?? 0, story?.status === 'published'), told);
   item.append(link);
   return item;
 }

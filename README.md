@@ -191,8 +191,10 @@ uv run python -m checks.practice
 uv run --env-file .env uvicorn --factory naanum.web.app:production --no-proxy-headers
 ```
 
-Open http://localhost:8000/admin and press "Load the samples" to add 19 written samples, read by a computer voice.
-Three of them answer the Sarvam Hackathon topic, and two respond to those, so that nobody arrives at an empty page. They are made up, and labelled as samples.
+The Sarvam Hackathon topic is full from the start: six voices in six languages, and three responses, one of them in a seventh. Their recordings are in `samples/voices`, made
+once with Bulbul, so a new server spends nothing on them. They are made up, and always labelled as samples. If the administrator removes one, it stays removed.
+Open http://localhost:8000/admin and press "Load the samples" to add 14 more, about other topics. After changing the words of a hackathon sample, record it again with
+`uv run --env-file .env python -m checks.record hackathon`.
 
 **Online.** The `Dockerfile` builds the whole app. Run exactly one instance, because live talks are kept in its memory.
 Attach a disk at `/data`, and set `PROXY_HOPS` to the number of proxies in front of the app, usually 1. Daily spending

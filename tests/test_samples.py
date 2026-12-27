@@ -1,11 +1,14 @@
 import json
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
-from naanum.config import CAPTIONED
+from naanum.config import CAPTIONED, Settings
 from naanum.db import connect
-from naanum.publishing import load_samples
+from naanum.publishing import load_samples, preload
 from naanum.sarvam import SarvamError
 from naanum.stories import StoryStore
 
@@ -21,7 +24,7 @@ async def test_samples_are_published_and_always_labelled(fake, store):
     count = await load_samples(fake, store, SAMPLES)
     stories = store.published()
     responses = [r for s in stories for r in store.responses(s.id)]
-    assert (count, len(stories), [store.answered_voice(r).nickname for r in responses]) == (19, 17, ["Sagar", "Kaveri"])
+    assert (count, len(stories), [store.answered_voice(r).nickname for r in responses]) == (23, 20, ["Mizhi", "Sagar", "Kaveri"])
     assert all(r.is_sample for r in responses)
     hackathon = [s for s in stories if s.answers == "hackathon"]
     assert sorted((s.theme, s.language) for s in stories if s not in hackathon) == [(t, l) for t in ("abroad", "confidence", "exam", "job", "legal", "money", "motivation") for l in ("hi-IN", "ta-IN")]
@@ -43,7 +46,7 @@ async def test_a_half_loaded_sample_is_never_left_behind(fake, store):
     with pytest.raises(SarvamError):
         await load_samples(fake, store, SAMPLES)
     fake.fail_on = set()
-    assert await load_samples(fake, store, SAMPLES) == 19 and len(store.published()) == 17
+    assert await load_samples(fake, store, SAMPLES) == 23 and len(store.published()) == 20
 
 
 def test_samples_do_not_borrow_the_storyboard_people_and_stay_short():
@@ -51,3 +54,72 @@ def test_samples_do_not_borrow_the_storyboard_people_and_stay_short():
         assert sample["nickname"] not in ("Raahi", "Kadal")
         for clip in sample["clips"]:
             assert all(len(text.split()) <= 60 for text in clip["words"].values())
+
+
+HACKATHON = ["Mizhi", "Tuli", "Chiguru", "Asha", "Sagar", "Kaveri"]
+
+
+def length(sound):
+    return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", sound], capture_output=True, check=True, text=True).stdout)
+
+
+def names(store):
+    return [s.nickname for s in store.all() if s.is_sample]
+
+
+def test_the_hackathon_topic_is_full_from_the_start_and_costs_nothing(store):
+    """There is no Sarvam here to call: the recordings come with the app."""
+    assert preload(store, SAMPLES) == 9
+    stories = store.published()
+    assert [(s.nickname, s.is_sample, s.answers) for s in stories] == [(name, True, "hackathon") for name in HACKATHON]
+    assert {s.nickname: [r.nickname for r in store.responses(s.id)] for s in stories if store.responses(s.id)} == {"Mizhi": ["Disha"], "Sagar": ["Nila"], "Kaveri": ["Meher"]}
+    for story in stories:
+        [clip] = store.clips(story.id)
+        assert clip.computer_voice and 3 < length(clip.audio) <= 28
+    assert len({s.language for s in store.all()}) == 7
+
+
+def test_a_restart_adds_nothing_and_a_removed_sample_stays_removed(store):
+    preload(store, SAMPLES)
+    store.remove(next(s.id for s in store.all() if s.nickname == "Tuli"))
+    assert preload(store, SAMPLES) == 0 and "Tuli" not in names(store)
+
+
+async def test_samples_the_administrator_loaded_are_not_added_again(fake, store):
+    await load_samples(fake, store, SAMPLES)
+    assert preload(store, SAMPLES) == 0 and len(names(store)) == 23
+
+
+async def test_loading_the_rest_never_pays_for_a_voice_that_comes_with_the_app(fake, store):
+    preload(store, SAMPLES)
+    assert await load_samples(fake, store, SAMPLES) == 14
+    fake.calls.clear()
+    for story in store.all():
+        store.remove(story.id)
+    await load_samples(fake, store, SAMPLES)
+    assert len(fake.calls) == 14 * 6
+
+
+def test_changed_words_are_never_said_by_the_old_recording(store, tmp_path):
+    changed = tmp_path / "samples"
+    shutil.copytree(SAMPLES.parent, changed)
+    text = (changed / "stories.json").read_text("utf-8")
+    [kaveri] = [clip["words"]["ta-IN"] for s in json.loads(text) if s["nickname"] == "Kaveri" for clip in s["clips"]]
+    (changed / "stories.json").write_text(text.replace(kaveri, "வேற வார்த்தைகள்."), "utf-8")
+    preload(store, changed / "stories.json")
+    assert "Kaveri" not in names(store) and "Meher" not in names(store)  # nobody responds to a voice that isn't there
+
+
+@pytest.mark.parametrize("bucket", ["", "voices"])
+def test_the_real_app_starts_with_them(monkeypatch, tmp_path, bucket):
+    from test_keep import SIGNED, Shelf
+    from naanum.web import app as web_app
+    shelf = Shelf()
+    monkeypatch.setattr(web_app.Settings, "from_env", lambda: Settings(data_dir=tmp_path, proxy_hops=0, bucket=bucket or None))
+    monkeypatch.setattr(web_app, "opener", lambda _: shelf)
+    with TestClient(web_app.production(), base_url="https://testserver", headers=SIGNED) as web:
+        voices = web.get("/api/voices?question=hackathon&lang=en-IN").json()["voices"]
+        assert [v["nickname"] for v in voices] == HACKATHON[::-1]
+        assert web.get(voices[0]["clip"]["audio"]).status_code == 200
+    if bucket:  # they are kept like everything else, and a new server finds them there
+        assert len([name for name in shelf.files if name.startswith("audio/")]) == 9
