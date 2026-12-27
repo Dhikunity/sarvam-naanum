@@ -100,17 +100,21 @@ test('no function on a page reuses a name the page imports, which would hide it'
   }
 });
 
-test('one voice on its own has a way back, and the same icons as in the feed', () => {
+test('one voice on its own has a way back, and that is where it can be saved, reposted and sent on', () => {
   const html = readFileSync(new URL('../naanum/static/index.html', import.meta.url), 'utf8');
   const story = html.match(/<section data-screen="story"[^]*?<\/section>/)[0], post = html.match(/<template id="post">[^]*?<\/template>/)[0];
   assert.match(story, /<button[^>]*id="story-back"[^>]*data-t-label="go_back"/);
-  const icon = (part, name) => part.match(new RegExp(`<button[^>]*data-(?:do|tap)="${name}"[^>]*>(<svg[^]*?</svg>)`))?.[1];
-  for (const name of ['naanum', 'reposted', 'saved', 'send']) assert.ok(icon(story, name) && icon(story, name) === icon(post, name), name);
+  const kinds = (part) => [...part.matchAll(/data-do="(\w+)"/g)].map(([, kind]) => kind);
+  assert.deepEqual(kinds(post), ['naanum', 'responded']);
+  assert.deepEqual(kinds(story), ['naanum', 'reposted', 'saved', 'send']);
+  assert.deepEqual(kinds(story.match(/<details class="menu"[^]*?<\/details>/)[0]), ['reposted', 'saved', 'send']);
 });
 
-test('nobody is asked for a topic before they speak', () => {
+test('nobody is asked for a topic before they speak, and beside a voice the microphone answers it', () => {
   const [code, page] = ['app.js', 'index.html'].map((name) => readFileSync(new URL(`../naanum/static/${name}`, import.meta.url), 'utf8'));
-  assert.match(code, /speakOut\.attach\(\$\('speak-out'\), \(\) => answering\(\(now\.screen === 'home' && now\.picked\) \|\| 'open'\)\)/);
+  assert.match(code, /const next = \(\) => \(now\.screen === 'home' && now\.picked\) \|\| 'open';/);
+  assert.match(code, /speakOut\.attach\(\$\('speak-out'\), \(\) => \(answerable\(\) \? toThem\(\) : answering\(next\(\)\)\)\)/);
+  assert.match(code, /\$\('last-question'\)\.textContent = say\(`q_\$\{next\(\)\}`\)/); // the line ends at the microphone, so both ask the same
   assert.doesNotMatch(page, /href="\/tell\?q=/); // speaking is never a page of its own
 });
 

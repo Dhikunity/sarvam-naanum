@@ -187,25 +187,7 @@ export function createBridge(holder) {
   }, { threshold: 0.35 }).observe(holder);
 }
 
-// ---------- sound, thanks, and a turn in a talk
-
-/** The bars of a voice dance while it plays. */
-export function createDance(svg, audio) {
-  let dancing = [];
-  const stop = () => {
-    dancing.forEach((tween) => tween.kill());
-    if (dancing.length) gsap.to(svg.children, { scaleY: 1, duration: 0.3 });
-    dancing = [];
-  };
-  audio.addEventListener('playing', () => {
-    stop();
-    if (!moving()) return;
-    dancing = [...svg.children].map((bar) => gsap.to(bar, {
-      scaleY: 0.35 + Math.random() * 0.45, transformOrigin: '50% 50%', duration: 0.25 + Math.random() * 0.35, repeat: -1, yoyo: true, ease: 'sine.inOut',
-    }));
-  });
-  for (const event of ['pause', 'ended', 'emptied', 'waiting']) audio.addEventListener(event, stop);
-}
+// ---------- thanks, and a turn in a talk
 
 /** A handful of marigold petals, thrown from where the person tapped. */
 export function petals(from) {

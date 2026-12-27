@@ -18,8 +18,8 @@ You speak in your own voice and your own language, in up to 28 seconds, and Sarv
 theirs. If they have lived it too, they say **Naanum**. They can save it, repost it, respond with their own voice, ask you
 something, or talk with you live while Sarvam translates.
 
-It works like any phone app: a feed of voices to scroll, topics as circles above it, and one round button to hold and speak, on
-every main screen. Beside it are **Feed**, **Find** and **Timeline**. On a computer it is
+In the feed everyone is a dot, and one line joins them all, as in a kolam. Tap someone and the line is drawn around them while they speak. Then it
+goes on to the next person, and at the end to the one round button to hold and speak, which is on every main screen. You are the next dot. Beside it are **Feed**, **Find** and **Timeline**. On a computer it is
 shown inside a phone, with a card on each side: what Naanum does, and the way your voice goes, step by step, while it happens.
 You can speak about anything, answer the question of the day, or pick a topic such as **Sarvam Hackathon**, where everyone taking part can say
 what it has been like for them.
@@ -116,7 +116,9 @@ National Legal Services Authority. Stories about life abroad point to the neares
   Naanum says so.
 - **Respond with your own voice.** Under every voice anyone can leave theirs, in their own language. A response goes through the same checks, and the
   same two approvals, as every other voice.
-- **Scroll through the feed.** Each voice is a post, and its words light up in your language while you listen. After a topic it goes on with everyone else. Tap twice to say Naanum, save them, repost them, and send them on.
+- **Follow the line.** Tap a dot to listen, and the words light up in your language. One voice follows another until you pause. After a topic it goes on with everyone else. Icons show how many
+  people listened, said Naanum and answered. Tap the words twice to say Naanum.
+- **Open a voice.** They are in the middle, and everyone who answered is around them on one line, with a free place for you. There you can also save it, repost it and send it on.
 - **Talk live**, one turn at a time, in two different languages. Each turn is checked and translated as soon as you finish
   speaking. You can also type and read.
 - **Ask a follow-up question.** Only that person's own recordings answer it. If they haven't answered it yet, you can

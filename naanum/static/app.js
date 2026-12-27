@@ -1,18 +1,19 @@
 import { connect } from './connection.js';
 import { createBeside } from './beside.js';
-import { createFeed, nameIcons } from './feed.js';
+import { createFeed, FACES, nameIcons } from './feed.js';
 import { about, isQuestion, shownIn, t, translatedNote } from './i18n.js';
 import { forgetCarried } from './held.js';
+import { pathOf } from './kolam.js';
 import { fillLanguages, languageOf, htmlLang, nameOf } from './languages.js';
-import { arrive, createBridge, createDance, createKolam, createLooking, createTurning, petals } from './motion.js';
+import { circle } from './line.js';
+import { arrive, createBridge, createKolam, createLooking, createTurning, petals } from './motion.js';
 import { createNotices } from './notices.js';
 import { smaller } from './photo.js';
 import { createSpeakOut } from './speakout.js';
-import { drawTopic } from './topics.js';
 import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, forgetVoice, keepLanguage, keptVoices, sendLink, stillWaiting, whenTextsArrive, scrollPage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
-const PLAY = 'M7 4.5v15l12.5-7.5z', PAUSE = 'M6 4.5h4.5v15H6zM13.5 4.5H18v15h-4.5z';
+const PLAY = 'M8 5v14l11.5-7z', PAUSE = 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z';
 const audio = $('audio');
 
 // Everything lives here and is gone when the page closes. Only the chosen language is remembered.
@@ -240,15 +241,13 @@ const sendVoice = (voice) => send(voice.id, `/?voice=${voice.id}`, isQuestion(vo
 
 const waiting = $('waiting'); // before the first voice: their own, while a person still listens to it
 const last = $('last'); // after the last voice, it is their turn
-createTurning($('last-ring'));
 createTurning($('my-ring'));
 const feed = createFeed({
-  turning: createTurning,
   audio: $('feed-audio'), call,
-  language: () => now.language, busy: () => Boolean(now.busy), copied: () => now.copied,
+  language: () => now.language, busy: () => Boolean(now.busy),
   topic: () => (now.screen === 'home' ? now.today?.question : null),
   under: () => (now.screen === 'story' ? now.story?.id : null),
-  onPlay: () => audio.pause(), onTap: tap, onSend: sendVoice, onHelp: () => needHelp(),
+  onPlay: () => audio.pause(), onTap: tap, onHelp: () => needHelp(),
   onOpen: (voice, rows) => openVoice(voice.id, rows, () => $('responding').scrollIntoView()), // they came to respond
   onProblem: (problem) => { now.problem = problem; draw(); },
 });
@@ -258,26 +257,32 @@ const heardBy = ({ heard, naanum, reposted, responded }) => [
   naanum && say('naanum_by', { count: naanum }), reposted && say('passed_by', { count: reposted }), responded && say('responded_by', { count: responded }),
 ].filter(Boolean).join('. ');
 
+/** What the next voice is about: anything, unless they chose a topic. */
+const next = () => (now.screen === 'home' && now.picked) || 'open';
+
 function drawTopics() {
   const { question, questions } = now.today, key = questions.join() + now.language + document.documentElement.lang;
   if ($('topics').dataset.shown !== key) {
     $('topics').dataset.shown = key;
-    $('topics').replaceChildren(...questions.map((name) => {
-      const button = Object.assign(document.createElement('button'), { className: 'topic' }), sign = document.createElement('i');
-      sign.append(drawTopic(name));
-      button.append(sign, Object.assign(document.createElement('span'), { textContent: say(`t_${name}`) }));
-      button.dataset.topic = name;
-      button.addEventListener('click', () => { feed.pause(); now.copied = null; now.picked = now.today.question = name; now.today.voices = null; draw(); lookForVoices(name); });
-      return button;
-    }));
+    $('topics').replaceChildren(...questions.map((name) => new Option(say(`t_${name}`), name)));
   }
-  for (const button of $('topics').children) button.setAttribute('aria-pressed', button.dataset.topic === question);
+  $('topics').value = question;
+  $('topics').hidden = !questions.length;
 }
+$('topics').addEventListener('change', ({ target: { value } }) => {
+  feed.pause();
+  now.copied = null;
+  now.picked = now.today.question = value;
+  now.today.voices = null;
+  draw();
+  lookForVoices(value);
+});
 
 function drawToday() {
   const { question, voices, more = [] } = now.today;
   drawTopics();
-  $('today').textContent = $('last-question').textContent = say(`q_${question}`);
+  $('today').textContent = say(`q_${question}`);
+  $('last-question').textContent = say(`q_${next()}`);
   const own = voices ? stillWaiting(now.mine) : [];
   $('waiting-voices').replaceChildren(...own.slice(0, 2).map(ownCard));
   $('feed-lead').hidden = !voices || Boolean(voices.length || own.length);
@@ -501,32 +506,49 @@ const speakOut = createSpeakOut({
   onError(code) { now.problem = { code }; draw(); },
 });
 const answering = (question) => ({ href: `/tell?q=${question}`, title: say(`q_${question}`) });
-speakOut.attach($('speak-out'), () => answering((now.screen === 'home' && now.picked) || 'open'));
-speakOut.attach($('answer-today'), () => answering(now.today.question));
-speakOut.attach($('respond'), () => ({ href: `/tell?to=${now.story.id}`, title: say('respond_title', { name: now.story.nickname }) }));
+const answerable = () => now.screen === 'story' && now.story && !now.story.to; // people respond to the first voice, not to each other's responses
+const toThem = () => ({ href: `/tell?to=${now.story.id}`, title: say('respond_title', { name: now.story.nickname }) });
+speakOut.attach($('speak-out'), () => (answerable() ? toThem() : answering(next())));
+speakOut.attach($('respond'), toThem);
+speakOut.attach($('free-seat'), toThem);
 
 const pattern = createKolam($('kolam'), $('home-speaker'));
 const looking = createLooking($('looking'));
 
 // ---------- the sound
 
-function drawWave() {
-  const bars = Array.from({ length: 44 }, (_, i) => {
-    const seed = now.clip.id;
-    const height = 6 + Math.abs(Math.sin(i * 0.9 + seed) * Math.cos(i * 0.37 + seed * 2)) * 40;
-    const bar = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
-    Object.entries({ x: i * 6, y: (52 - height) / 2, width: 3.4, height, rx: 1.7 }).forEach(([name, value]) => bar.setAttribute(name, value));
-    return bar;
-  });
-  $('wave').replaceChildren(...bars);
+/** Them in the middle, and everyone who answered around them. A tap on someone plays their answer. */
+function drawPeople() {
+  const { story } = now, { line, dots, taken } = circle(story.responses.length);
+  const key = [story.id, ...story.responses.map(({ id }) => id), now.language, document.documentElement.lang].join();
+  $('free-seat').hidden = Boolean(story.to);
+  $('free-seat').setAttribute('aria-label', say('respond_voice'));
+  if ($('people').dataset.shown === key) return;
+  $('people').dataset.shown = key;
+  $('story-letter').textContent = [...story.nickname][0].toUpperCase();
+  $('play').dataset.colour = $('people').querySelector('.around').dataset.colour = story.id % FACES;
+  for (const path of $('people').querySelectorAll(':scope > svg path')) path.setAttribute('d', pathOf(line));
+  $('seats').replaceChildren(...dots.slice(1).map(([x, y], i) => {
+    const one = i < taken && story.responses[i], seat = Object.assign(document.createElement(one ? 'button' : 'span'), { className: 'seat' });
+    seat.style.left = `${50 + x / 2.5}%`;
+    seat.style.top = `${50 + y / 2.5}%`;
+    if (!one) return seat;
+    seat.textContent = [...one.nickname][0].toUpperCase();
+    seat.dataset.colour = one.id % FACES;
+    seat.setAttribute('aria-label', `${say('listen')}: ${one.nickname}`);
+    seat.addEventListener('click', () => feed.hear($('responses'), one.id));
+    return seat;
+  }));
 }
 
 function drawProgress() {
   const heard = audio.duration ? audio.currentTime / audio.duration : 0;
-  [...$('wave').children].forEach((bar, i, all) => bar.classList.toggle('heard', heard > 0 && i / all.length <= heard));
+  const line = $('people').querySelector('.around');
+  line.style.strokeDasharray = `${heard} 2`;
+  line.style.opacity = heard > 0 ? 1 : 0;
   const theirs = inTheirVoice(), on = !audio.paused;
   $('play-shape').setAttribute('d', on && !theirs ? PAUSE : PLAY);
-  $('play-text').textContent = on && !theirs ? say('pause') : say('listen');
+  $('play').setAttribute('aria-label', [on && !theirs ? say('pause') : say('listen'), now.story?.nickname].filter(Boolean).join(': '));
   if (now.story) $('hear-theirs').textContent = on && theirs ? say('pause') : say('hear_them_in', { name: now.story.nickname, language: nameOf(now.language, shownIn('hear_them_in', now.language)) });
 }
 
@@ -610,8 +632,6 @@ function drawStory() {
   $('story-sample').hidden = !story.is_sample;
   $('legal-help').hidden = story.theme !== 'legal';
   $('abroad-help').hidden = story.theme !== 'abroad';
-  $('story-face').textContent = [...name][0].toUpperCase();
-  $('story-face').dataset.colour = story.id % 5;
   text('story-answers', !question && isQuestion(story.answers) && say(`q_${story.answers}`));
   text('story-question', question);
   $('story-help').hidden = !story.show_help;
@@ -643,7 +663,7 @@ function drawStory() {
   if (!clip) return;
   $('counts').textContent = now.copied === story.id ? say('link_ready') : heardBy(story);
   nameIcons($('story-does'), story, say, { busy: Boolean(now.busy) });
-  if ($('wave').dataset.clip !== String(clip.id)) { drawWave(); $('wave').dataset.clip = clip.id; }
+  drawPeople();
   drawProgress();
   text('voice-note', clip.computer_voice && (story.is_sample ? say('computer_voice') : say('computer_voice_real')));
   text('caption', clip.caption?.text ?? say('no_caption'));
@@ -721,7 +741,7 @@ for (const link of document.querySelectorAll('[data-tab]')) {
 }
 on('timeline-home', startAgain);
 on('theirs-home', startAgain);
-for (const button of $('story-does').children) {
+for (const button of $('story-does').querySelectorAll('[data-do]')) {
   const kind = button.dataset.do;
   button.addEventListener('click', () => (kind === 'send' ? sendVoice(now.story) : tap(now.story, kind, button)));
 }
@@ -743,7 +763,6 @@ call('/live').then(({ both }) => { now.both = both; draw(); }).catch(() => {});
 
 createBeside();
 fillLanguages($('letter-language'));
-createDance($('wave'), audio);
 createBridge($('bridge'));
 roomCode();
 const opened = new URLSearchParams(location.search); // links people send: a question, one voice, or someone's reposts
