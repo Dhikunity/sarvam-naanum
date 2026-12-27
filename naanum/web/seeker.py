@@ -10,7 +10,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 from naanum import letters, voices
-from naanum.budget import HELPER_SECONDS, judge_paise, letter_paise, speech_paise, text_paise, weigh_paise
+from naanum.budget import judge_paise, letter_paise, speech_paise, text_paise, weigh_paise
 from naanum.config import CAPTIONED, LANGUAGES, MAX_TYPED_CHARS, VOICES
 from naanum.kindness import MASK, classify_twice
 from naanum.matching import ROUNDS, match_clip, match_story
@@ -79,16 +79,16 @@ async def helper(request: Request):
 @router.post("/helper")
 async def talk_with_helper(request: Request):
     """One short talk with the helper, a Sarvam Voice Agent. The browser goes straight there, with an address that works once."""
-    state = request.app.state
-    if state.settings.helper is None:
+    state, agent = request.app.state, request.app.state.settings.helper
+    if agent is None:
         raise ApiError("unavailable")
-    if not state.budget.allow_helper(request.state.network, datetime.now(timezone.utc)):
+    if not state.budget.allow_helper(request.state.network, agent.minutes, datetime.now(timezone.utc)):
         raise ApiError("daily_limit")
     try:
-        address = await state.client.call_agent(state.settings.helper)
+        address = await state.client.call_agent(agent)
     except SarvamError:
         raise ApiError("unavailable") from None
-    return JSONResponse({"url": address, "seconds": HELPER_SECONDS}, headers={"Cache-Control": "no-store"})
+    return JSONResponse({"url": address, "seconds": min(agent.minutes, 2) * 60}, headers={"Cache-Control": "no-store"})
 
 
 @router.post("/helper/heard")

@@ -42,7 +42,7 @@ Environment variables:
 | `BUCKET` | the bucket's name from step 2 |
 | `PROXY_HOPS` | `1` |
 | `ROOM_CODES` | a code of at least 12 characters, for live talk links |
-| `VOICE_AGENT_KEY`, `VOICE_AGENT_ORG`, `VOICE_AGENT_WORKSPACE`, `VOICE_AGENT_APP` | optional: all four switch on the helper, a Sarvam Voice Agent |
+| `VOICE_AGENT_KEY`, `VOICE_AGENT_ORG`, `VOICE_AGENT_WORKSPACE`, `VOICE_AGENT_APP`, `VOICE_AGENT_MINUTES` | optional: all five switch on the helper, a Sarvam Voice Agent. The last is `2`, the same as **Max call length** in the agent's settings |
 
 Press **Deploy** and open the address Catalyst shows.
 

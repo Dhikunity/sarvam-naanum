@@ -13,7 +13,7 @@ from naanum.config import Settings, VoiceAgent
 from naanum.sarvam import Sarvam, SarvamError
 from naanum.web.app import create_app
 
-AGENT = VoiceAgent(key="agent-secret", org="org one", workspace="ws", app="app")
+AGENT = VoiceAgent(key="agent-secret", org="org one", workspace="ws", app="app", minutes=2)
 
 
 @pytest.fixture
@@ -45,6 +45,15 @@ def test_one_network_gets_two_talks_a_day_and_everyone_together_five(web, settin
     with TestClient(others, base_url="https://testserver") as client:
         codes = [client.post("/api/helper", headers={"X-Forwarded-For": f"203.0.113.{i}"}).status_code for i in range(4)]
     assert codes == [200, 200, 200, 429]
+
+
+@pytest.mark.parametrize("minutes, allowed", [(1, 4), (2, 2), (4, 1), (5, 0), (60, 0)])
+def test_a_talk_counts_for_as_long_as_sarvam_lets_it_run(settings, fake, conn, minutes, allowed):
+    """The page hangs up after two minutes, but someone could go round the page."""
+    with TestClient(create_app(replace(settings, helper=replace(AGENT, minutes=minutes)), fake, conn), base_url="https://testserver") as client:
+        replies = [client.post("/api/helper") for _ in range(5)]
+    assert [reply.status_code for reply in replies] == [200] * allowed + [429] * (5 - allowed)
+    assert all(reply.json()["seconds"] == min(minutes, 2) * 60 for reply in replies[:allowed])
 
 
 def test_its_money_is_its_own(web, api):
@@ -123,9 +132,11 @@ async def test_no_other_address_is_ever_passed_on(reply):
     assert "secret" not in str(error.value)
 
 
-def test_all_four_values_are_needed():
-    full = {"VOICE_AGENT_KEY": "k", "VOICE_AGENT_ORG": "o", "VOICE_AGENT_WORKSPACE": "w", "VOICE_AGENT_APP": "a"}
-    assert Settings.from_env(full).helper == VoiceAgent("k", "o", "w", "a")
+def test_all_five_values_are_needed():
+    full = {"VOICE_AGENT_KEY": "k", "VOICE_AGENT_ORG": "o", "VOICE_AGENT_WORKSPACE": "w", "VOICE_AGENT_APP": "a", "VOICE_AGENT_MINUTES": "2"}
+    assert Settings.from_env(full).helper == VoiceAgent("k", "o", "w", "a", 2)
     for name in full:
         assert Settings.from_env({**full, name: " "}).helper is None
-    assert "k'" not in repr(VoiceAgent("k", "o", "w", "a"))
+    for minutes in ("0", "-1", "61", "two", "2.5"):  # without the limit that Sarvam keeps, there is no helper
+        assert Settings.from_env({**full, "VOICE_AGENT_MINUTES": minutes}).helper is None
+    assert "k'" not in repr(VoiceAgent("k", "o", "w", "a", 2))

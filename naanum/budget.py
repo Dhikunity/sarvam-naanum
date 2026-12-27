@@ -18,8 +18,7 @@ from datetime import datetime, timedelta, timezone
 
 from naanum.config import CAPTIONED, Settings
 
-HELPER_SECONDS = 120
-HELPER_PAISE = 350 * HELPER_SECONDS / 60  # Sarvam counts every started minute
+HELPER_PAISE = 350  # Sarvam's price for each started minute with the helper
 STARTS_PER_NETWORK = 30  # stories, and talks on the Try both sides page, that one network may start in a day
 
 IST = timezone(timedelta(hours=5, minutes=30))
@@ -116,10 +115,11 @@ class Budget:
         limit = self._settings.live_limit_paise
         return self._take(_LIVE, talk, paise, now, own=limit, network_limit=limit * 0.4, total=None)
 
-    def allow_helper(self, network: str, now: datetime) -> bool:
-        """One talk with the helper. One network may use at most 40% of the day's allowance."""
+    def allow_helper(self, network: str, minutes: int, now: datetime) -> bool:
+        """One talk with the helper, paid for as if it runs until Sarvam ends it: our page hangs up earlier, but nobody has to use
+        our page. One network may use at most 40% of the day's allowance."""
         limit = self._settings.helper_limit_paise
-        return self._take(_HELPER, network, HELPER_PAISE, now, own=limit, network_limit=limit * 0.4, total=None)
+        return self._take(_HELPER, network, HELPER_PAISE * minutes, now, own=limit, network_limit=limit * 0.4, total=None)
 
     def allow_start(self, network: str, what: str, now: datetime) -> bool:
         """Starting costs us nothing, so it never uses up anyone's money. This stops one network from doing it all day."""

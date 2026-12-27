@@ -1,6 +1,7 @@
 """Settings that come from the environment, and the product's fixed rules."""
 
 import os
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -46,11 +47,13 @@ class VoiceAgent:
     org: str
     workspace: str
     app: str
+    minutes: int  # "Max call length" there. Only Sarvam can end a talk for certain, so without it the helper stays off.
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> "VoiceAgent | None":
         found = [env.get(f"VOICE_AGENT_{name}", "").strip() for name in ("KEY", "ORG", "WORKSPACE", "APP")]
-        return cls(*found) if all(found) else None
+        minutes = env.get("VOICE_AGENT_MINUTES", "").strip()
+        return cls(*found, int(minutes)) if all(found) and re.fullmatch(r"[1-9]|[1-5]\d|60", minutes) else None
 
 
 @dataclass(frozen=True)

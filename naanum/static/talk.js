@@ -66,8 +66,8 @@ export function createTalk({ sound, address, check, on, Socket = globalThis.WebS
         await sound.start((bytes) => { heard(); send({ type: 'client.media.audio_chunk', audio_base64: packed(bytes), format: 'audio/wav', sample_rate: RATE }); });
         const patience = setTimeout(waited, hearSeconds * 1000);
         await hearing.finally(() => clearTimeout(patience));
-      } catch { return end('helper_mic'); }
-      if (over) return;
+      } catch { if (!over) return end('helper_mic'); }
+      if (over) return sound.stop().catch(() => {}); // they left while the microphone was still starting, so it came on after end() turned it off
       let line;
       try { line = await address(); } catch (problem) { return end(problem?.code ?? 'unavailable'); }
       if (over) return;

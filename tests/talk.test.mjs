@@ -124,6 +124,19 @@ test('leaving while it is still connecting opens no line', async () => {
   assert.deepEqual(happened, ['end over']);
 });
 
+test('leaving while the microphone is still starting turns it off again, whether it starts or fails', async () => {
+  for (const settle of ['done', 'fail']) {
+    let waiting, asked = 0;
+    const { talk, sockets, heard, happened } = setUp({ start: () => new Promise((done, fail) => { waiting = { done, fail }; }), address: async () => { asked += 1; } });
+    const beginning = talk.begin(); await soon();
+    talk.end();
+    assert.deepEqual(heard, ['stopped']); // too early: the microphone isn't on yet
+    waiting[settle](); await beginning;
+    assert.deepEqual(heard, ['stopped', 'stopped'], settle);
+    assert.deepEqual([happened, asked, sockets.length], [['end over'], 0, 0]);
+  }
+});
+
 test('words that arrive in parts become one bubble', () => {
   const log = [];
   addTo(log, 'user', 'My first'); addTo(log, 'user', 'My first day'); addTo(log, 'user', 'was good.'); addTo(log, 'bot', 'Nice');
