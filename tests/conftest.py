@@ -56,6 +56,10 @@ class FakeSarvam:
         self._record("speak_as", voice, text, language)
         return b"as them: " + text.encode()
 
+    async def call_agent(self, agent):
+        self._record("call_agent", agent)
+        return "wss://agents.sarvam.ai/one-talk"
+
     async def read_page(self, photo, kind, language):
         self._record("read_page", photo, kind, language)
         return self.page

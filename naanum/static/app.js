@@ -737,6 +737,7 @@ on('stop-asking', () => { stopAsking(); go('story'); });
 $('send').addEventListener('submit', (event) => { event.preventDefault(); sendQuestion(); });
 $('meet').addEventListener('submit', (event) => { event.preventDefault(); askToTalk(); });
 addEventListener('hashchange', () => { roomCode(); whoIsFree(); });
+call('/helper').then(({ on: there }) => { for (const link of document.querySelectorAll('.to-helper')) link.hidden = !there; }).catch(() => {});
 call('/live').then(({ both }) => { now.both = both; draw(); }).catch(() => {});
 
 createBeside();

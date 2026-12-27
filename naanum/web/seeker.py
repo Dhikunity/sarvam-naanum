@@ -6,11 +6,11 @@ from datetime import datetime, timezone
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 from naanum import letters, voices
-from naanum.budget import judge_paise, letter_paise, speech_paise, text_paise, weigh_paise
+from naanum.budget import HELPER_SECONDS, judge_paise, letter_paise, speech_paise, text_paise, weigh_paise
 from naanum.config import CAPTIONED, LANGUAGES, MAX_TYPED_CHARS, VOICES
 from naanum.kindness import MASK, classify_twice
 from naanum.matching import ROUNDS, match_clip, match_story
@@ -69,6 +69,44 @@ async def hear(request: Request, audio: UploadFile, language: Annotated[str, For
     if tidy == said or spoken not in VOICES or not await _may_tidy(request, said, tidy, spoken):
         return {"text": said, "language": spoken}
     return {"text": tidy, "language": spoken} | ({"said": said} if _bare(said) != _bare(tidy) else {})
+
+
+@router.get("/helper")
+async def helper(request: Request):
+    return {"on": request.app.state.settings.helper is not None}
+
+
+@router.post("/helper")
+async def talk_with_helper(request: Request):
+    """One short talk with the helper, a Sarvam Voice Agent. The browser goes straight there, with an address that works once."""
+    state = request.app.state
+    if state.settings.helper is None:
+        raise ApiError("unavailable")
+    if not state.budget.allow_helper(request.state.network, datetime.now(timezone.utc)):
+        raise ApiError("daily_limit")
+    try:
+        address = await state.client.call_agent(state.settings.helper)
+    except SarvamError:
+        raise ApiError("unavailable") from None
+    return JSONResponse({"url": address, "seconds": HELPER_SECONDS}, headers={"Cache-Control": "no-store"})
+
+
+@router.post("/helper/heard")
+async def said_to_helper(request: Request, message: Message):
+    """Checks what someone said to the helper for danger. If this can't be done, the page ends the talk."""
+    parts = letters.pieces(message.text[:letters.MOST_LETTERS])
+    if not parts:
+        raise ApiError("silent")
+    try:
+        for part in parts:
+            language = written_in(part, message.language)
+            if language not in LANGUAGES:
+                raise ApiError("language")
+            if await _worrying(request, part, language) or (language not in CAPTIONED and await _second_look(request, part, language) is None):
+                return {"result": "help"}
+    except (SafetyUnavailable, SarvamError):
+        raise ApiError("unavailable") from None
+    return {"result": "ok"}
 
 
 @router.post("/letter")

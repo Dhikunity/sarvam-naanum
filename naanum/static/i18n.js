@@ -2123,6 +2123,76 @@ export const STRINGS = {
     'hi-IN': 'सेटिंग',
     'en-IN': 'Settings',
   },
+  helper_link: {
+    'ta-IN': 'எப்படி ஆரம்பிக்கிறதுன்னு தெரியலையா?',
+    'hi-IN': 'समझ नहीं आ रहा कैसे शुरू करें?',
+    'en-IN': 'Not sure how to begin?',
+  },
+  helper_title: {
+    'ta-IN': 'எப்படி ஆரம்பிக்கிறதுன்னு தெரியலையா?',
+    'hi-IN': 'समझ नहीं आ रहा कैसे शुरू करें?',
+    'en-IN': 'Not sure how to begin?',
+  },
+  helper_lead: {
+    'ta-IN': 'Naanum உதவியாளரோட ரெண்டு நிமிஷம் பேசுங்க. உங்க மனசுல இருக்கிறத கண்டுபிடிக்க சின்னச் சின்ன கேள்வி கேக்கும். அப்புறம் அத உங்க குரல்ல நீங்களே சொல்லுங்க.',
+    'hi-IN': 'Naanum के सहायक से दो मिनट बात कीजिए। आपके मन की बात ढूँढने के लिए वह छोटे-छोटे सवाल पूछेगा। फिर उसे आप अपनी आवाज़ में कहिए।',
+    'en-IN': 'Talk with Naanum’s helper for up to two minutes. It asks small questions until you find what you want to say. Then you say it yourself, in your own voice.',
+  },
+  helper_kept: {
+    'ta-IN': 'உதவியாளர் ஒரு AI, மனுஷங்க இல்ல. இந்தப் பேச்ச Sarvam நடத்துது. குரலும் வார்த்தைகளும் அங்க சேமிக்கப்படலாம், Naanum நிர்வாகியால அத பாக்க முடியும். இது எதுவும் போஸ்ட் ஆகாது. பேரு, ஃபோன் நம்பர் மாதிரி தனிப்பட்ட விவரங்கள் சொல்ல வேண்டாம்.',
+    'hi-IN': 'सहायक एक AI है, इंसान नहीं। यह बातचीत Sarvam चलाता है। आवाज़ और शब्द वहाँ रखे जा सकते हैं, और Naanum के एडमिन उन्हें देख सकते हैं। यहाँ की कोई बात पोस्ट नहीं होती। नाम या फ़ोन नंबर जैसी निजी बातें न बताएँ।',
+    'en-IN': 'The helper is an AI, not a person. Sarvam runs this talk and may keep the recording and the words, and Naanum’s administrator can open them there. Nothing said here is posted. Please don’t say names, phone numbers or other private details.',
+  },
+  helper_start: {
+    'ta-IN': 'பேச ஆரம்பிங்க',
+    'hi-IN': 'बात शुरू करें',
+    'en-IN': 'Start talking',
+  },
+  helper_connecting: {
+    'ta-IN': 'இணைக்கிறோம்…',
+    'hi-IN': 'जोड़ रहे हैं…',
+    'en-IN': 'Connecting…',
+  },
+  helper_left: {
+    'ta-IN': 'சாதாரணமா பேசுங்க. {time} இருக்கு',
+    'hi-IN': 'आराम से बोलिए। {time} बाकी',
+    'en-IN': 'Just talk. {time} left',
+  },
+  helper_stop: {
+    'ta-IN': 'முடிக்கலாம்',
+    'hi-IN': 'बातचीत ख़त्म करें',
+    'en-IN': 'End the talk',
+  },
+  helper_ready: {
+    'ta-IN': 'இப்போ உங்க முறை',
+    'hi-IN': 'अब आपकी बारी',
+    'en-IN': 'Now it’s your turn',
+  },
+  helper_ready_lead: {
+    'ta-IN': 'சொல்ல வேண்டியது உங்ககிட்டயே இருக்கு. வட்டமான பட்டன அழுத்திப் பிடிச்சு, உங்க குரல்ல சொல்லுங்க.',
+    'hi-IN': 'जो कहना है, वो आपके पास ही है। गोल बटन दबाकर रखिए और अपनी आवाज़ में कहिए।',
+    'en-IN': 'You already have the words. Hold the round button, and say it in your own voice.',
+  },
+  helper_say: {
+    'ta-IN': 'என் குரல்ல சொல்றேன்',
+    'hi-IN': 'अपनी आवाज़ में कहूँ',
+    'en-IN': 'Say it in my own voice',
+  },
+  helper_you: {
+    'ta-IN': 'நீங்க',
+    'hi-IN': 'आप',
+    'en-IN': 'You',
+  },
+  helper_name: {
+    'ta-IN': 'உதவியாளர் (AI)',
+    'hi-IN': 'सहायक (AI)',
+    'en-IN': 'The helper (AI)',
+  },
+  error_helper_mic: {
+    'ta-IN': 'மைக்ரோஃபோன பயன்படுத்த முடியல. பிரவுசர் செட்டிங்ஸ்ல அனுமதி குடுத்துட்டு மறுபடியும் முயற்சி பண்ணுங்க.',
+    'hi-IN': 'माइक्रोफ़ोन इस्तेमाल नहीं हो पाया। ब्राउज़र की सेटिंग में अनुमति देकर फिर कोशिश करें।',
+    'en-IN': 'The microphone can’t be used. Allow it in your browser’s settings, then try again.',
+  },
   held_title: {
     'ta-IN': 'உங்க குரல் தயார்',
     'hi-IN': 'आपकी आवाज़ तैयार है',

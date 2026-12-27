@@ -97,6 +97,12 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection, kee
     async def talk():
         return FileResponse(STATIC / "live.html")
 
+    @app.get("/helper")
+    async def helper():
+        # The only page that may connect anywhere else: straight to Sarvam, for the talk with its Voice Agent.
+        rules = _HEADERS["Content-Security-Policy"] + "; connect-src 'self' wss://*.sarvam.ai"
+        return FileResponse(STATIC / "helper.html", headers={"Content-Security-Policy": rules})
+
     @app.get("/both")
     async def both_sides():
         return FileResponse(STATIC / "both.html")
@@ -160,7 +166,8 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection, kee
         request.state.network = network_of(visitor_address(connected, forwarded, settings.proxy_hops or 0))
         with progress.follow(request.headers.get(HEADER, "")):
             reply = await kept(request, call_next)
-        reply.headers.update(_HEADERS)
+        for name, value in _HEADERS.items():
+            reply.headers.setdefault(name, value)
         reply.headers.setdefault("Cache-Control", "no-store" if request.url.path.startswith(("/admin", "/api/teller", "/api/live")) else "no-cache")
         if not known or request.url.path == "/":  # opening the app again keeps someone's timeline for longer
             reply.set_cookie(BROWSER_COOKIE, request.state.browser_id, max_age=60 * 60 * 24 * 90,

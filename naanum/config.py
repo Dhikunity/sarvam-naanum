@@ -39,6 +39,21 @@ def _codes(value: str) -> frozenset[str]:
 
 
 @dataclass(frozen=True)
+class VoiceAgent:
+    """Where the helper is on Sarvam's Voice Agents platform. It is made there, and has a key of its own."""
+
+    key: str = field(repr=False)
+    org: str
+    workspace: str
+    app: str
+
+    @classmethod
+    def from_env(cls, env: Mapping[str, str]) -> "VoiceAgent | None":
+        found = [env.get(f"VOICE_AGENT_{name}", "").strip() for name in ("KEY", "ORG", "WORKSPACE", "APP")]
+        return cls(*found) if all(found) else None
+
+
+@dataclass(frozen=True)
 class Settings:
     sarvam_api_key: str = field(default="", repr=False)
     # None means nobody can use the admin page. It is never compared as an empty password.
@@ -53,6 +68,9 @@ class Settings:
     safety_limit_paise: int = 1000
     invited_limit_paise: int = 10000
     live_limit_paise: int = 5000
+    # The helper costs 350 for each started minute, and one talk is at most two.
+    helper_limit_paise: int = 3500
+    helper: VoiceAgent | None = None
     judge_in_english: bool = False
     # Turns off every live talk, including Try both sides. Without room codes, real people can't meet either.
     live_talk: bool = True
@@ -73,6 +91,8 @@ class Settings:
             safety_limit_paise=int(env.get("SAFETY_LIMIT_PAISE") or 1000),
             invited_limit_paise=int(env.get("INVITED_LIMIT_PAISE") or 10000),
             live_limit_paise=int(env.get("LIVE_LIMIT_PAISE") or 5000),
+            helper_limit_paise=int(env.get("HELPER_LIMIT_PAISE") or 3500),
+            helper=VoiceAgent.from_env(env),
             judge_in_english=env.get("JUDGE_IN_ENGLISH", "").lower() == "true",
             live_talk=env.get("LIVE_TALK", "").lower() != "false",
             proxy_hops=int(env["PROXY_HOPS"]) if env.get("PROXY_HOPS") else None,

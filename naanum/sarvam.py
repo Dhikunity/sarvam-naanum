@@ -5,11 +5,13 @@ import base64
 import html
 import json
 import re
+import secrets
 from dataclasses import dataclass
+from urllib.parse import quote, urlencode, urlsplit
 
 import httpx
 
-from naanum.config import LANGUAGES, VOICES
+from naanum.config import LANGUAGES, VOICES, VoiceAgent
 
 
 NAMES = ["Sarvam", "Sarvam Hackathon"]  # said here often, and once written down as "Serum"
@@ -50,9 +52,12 @@ class Sarvam:
             timeout=20,
             transport=transport,
         )
+        # Voice Agents live elsewhere and have another key, so the one above is never sent there.
+        self._agents = httpx.AsyncClient(base_url="https://apps.sarvam.ai/api/app-runtime", timeout=20, transport=transport)
 
     async def close(self) -> None:
         await self._http.aclose()
+        await self._agents.aclose()
 
     async def transcribe(self, wav: bytes, *, words: bool = False, expected: str | None = None) -> Transcript:
         """Saaras works out the language itself, unless the speaker chose one it tends to take for a bigger neighbour.
@@ -103,6 +108,24 @@ class Sarvam:
             "text": text, "language_code": language, "output_audio_codec": "mp3", "enable_qc": "true"})
         with _reading("voice"):
             return base64.b64decode(body["audio_b64"], validate=True)
+
+    async def call_agent(self, agent: VoiceAgent) -> str:
+        """The address for one talk with a voice agent. A browser can use it once, and never needs the key."""
+        path = "/".join(f"{kind}/{quote(name, safe='')}" for kind, name in (("orgs", agent.org), ("workspaces", agent.workspace), ("apps", agent.app)))
+        try:
+            reply = await self._agents.get(f"/{path}/url", params={"interaction_type": "call"}, headers={"X-API-Key": agent.key})
+        except httpx.HTTPError as error:
+            raise SarvamError(f"voice agent: {type(error).__name__}") from None
+        if reply.status_code != 200:
+            raise SarvamError(f"voice agent: HTTP {reply.status_code}")
+        with _reading("voice agent"):
+            address = reply.json()["url"]
+            parts = urlsplit(address)
+            if parts.scheme != "wss" or not (parts.hostname or "").endswith(".sarvam.ai"):
+                raise ValueError
+        return address + ("&" if parts.query else "?") + urlencode({
+            "user_identifier": f"naanum-{secrets.token_hex(8)}", "user_identifier_type": "custom",  # a new name each time, so talks can't be joined up
+            "input_sample_rate": 16000, "output_sample_rate": 16000, "interaction_type": "call"})
 
     async def read_page(self, photo: bytes, kind: str, language: str) -> str:
         """The words on one photographed page. Sarvam keeps the photo and the words for 45 days, so people are told that first."""

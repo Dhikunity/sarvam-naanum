@@ -18,11 +18,13 @@ from datetime import datetime, timedelta, timezone
 
 from naanum.config import CAPTIONED, Settings
 
+HELPER_SECONDS = 120
+HELPER_PAISE = 350 * HELPER_SECONDS / 60  # Sarvam counts every started minute
 STARTS_PER_NETWORK = 30  # stories, and talks on the Try both sides page, that one network may start in a day
 
 IST = timezone(timedelta(hours=5, minutes=30))
 
-_SAFETY, _SECOND_LOOK, _INVITED, _LIVE = _OWN = ("safety", "second look", "invited", "live")  # browser ids are 22 characters, so these can never be one
+_SAFETY, _SECOND_LOOK, _INVITED, _LIVE, _HELPER = _OWN = ("safety", "second look", "invited", "live", "helper")  # browser ids are 22 characters, so these can never be one
 
 
 def speech_paise(seconds: float) -> float:
@@ -114,6 +116,11 @@ class Budget:
         limit = self._settings.live_limit_paise
         return self._take(_LIVE, talk, paise, now, own=limit, network_limit=limit * 0.4, total=None)
 
+    def allow_helper(self, network: str, now: datetime) -> bool:
+        """One talk with the helper. One network may use at most 40% of the day's allowance."""
+        limit = self._settings.helper_limit_paise
+        return self._take(_HELPER, network, HELPER_PAISE, now, own=limit, network_limit=limit * 0.4, total=None)
+
     def allow_start(self, network: str, what: str, now: datetime) -> bool:
         """Starting costs us nothing, so it never uses up anyone's money. This stops one network from doing it all day."""
         self._new_day(now)
@@ -153,7 +160,7 @@ class Budget:
             self._conn.execute("DELETE FROM spending WHERE day <> ?", (day,))
             spent, spent_by_all = self._conn.execute(
                 "SELECT COALESCE(SUM(paise) FILTER (WHERE browser_id = ?), 0),"
-                " COALESCE(SUM(paise) FILTER (WHERE browser_id NOT IN (?, ?, ?, ?)), 0) FROM spending",
+                " COALESCE(SUM(paise) FILTER (WHERE browser_id NOT IN (?, ?, ?, ?, ?)), 0) FROM spending",
                 (account, *_OWN),
             ).fetchone()
             if (spent + paise > own or self._networks[purse] + paise > network_limit

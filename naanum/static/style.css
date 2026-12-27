@@ -439,6 +439,9 @@ mark { padding: 0 .3rem; border-radius: .3rem; background: var(--me); color: var
 .talk-head h1.small { font-size: 1.4rem; font-weight: 600; }
 #time-left { font-variant-numeric: tabular-nums; white-space: nowrap; }
 #time-left.soon { font-weight: 700; color: var(--me); }
+.helping { display: flex; flex-direction: column; align-items: center; gap: 1rem; min-height: 72vh; }
+.helping .flower { flex: none; width: 9rem; height: 9rem; margin-top: 1rem; }
+.helping .turns { width: 100%; }
 .turns { flex: 1; margin: 0; padding: 0 0 .6rem; list-style: none; display: flex; flex-direction: column; justify-content: flex-end; gap: 1rem; }
 .turns li, .unsent { max-width: 90%; padding: .8rem 1rem; display: flex; flex-direction: column; gap: .5rem; }
 .turns .words, .unsent .words { font-size: 1.25rem; }
