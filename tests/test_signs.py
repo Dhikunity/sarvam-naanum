@@ -176,6 +176,90 @@ def test_signs_go_when_the_voice_goes(api, fake, store, conn):
     assert conn.execute("SELECT COUNT(*) FROM signed").fetchone()[0] == 0
 
 
+def test_words_that_were_corrected_do_not_stay_beside_the_signs(api, fake, store, conn):
+    from naanum.stories import Caption
+    clip = store.clips(add(store).id)[0]
+    fake.second = answer(("NOT", ""))
+    for language in ("ta-IN", "hi-IN"):
+        api.post(f"/api/clips/{clip.id}/signs?lang={language}")
+    kept = lambda: {row["language"] for row in conn.execute("SELECT language FROM signed")}
+    assert kept() == {"ta-IN", "hi-IN"}
+    store.set_caption(clip.id, "ta-IN", Caption("வேற வார்த்தை", False, True))
+    assert kept() == {"hi-IN"}
+    api.post(f"/api/clips/{clip.id}/signs?lang=ta-IN")
+    store.set_caption(clip.id, "hi-IN", Caption("और शब्द", False, True))  # their own words: the translations came from them
+    assert kept() == set()
+
+
+def test_words_corrected_while_the_signs_are_made_are_neither_kept_nor_shown(api, fake, store, conn):
+    from naanum.stories import Caption
+    clip = store.clips(add(store).id)[0]
+    translate = fake.translate
+
+    async def corrected_meanwhile(*args):
+        store.set_caption(clip.id, "ta-IN", Caption("வேற வார்த்தை", False, True))
+        return await translate(*args)
+    fake.second, fake.translate = answer(("NOT", "")), corrected_meanwhile
+    assert api.post(f"/api/clips/{clip.id}/signs?lang=ta-IN").json()["code"] == "unavailable"
+    assert conn.execute("SELECT COUNT(*) FROM signed").fetchone()[0] == 0
+
+
+def test_a_voice_with_too_many_words_is_not_signed(api, fake, store):
+    from naanum.stories import Caption
+    clip = store.clips(add(store).id)[0]
+    store.set_caption(clip.id, "ta-IN", Caption("அ" * 1001, False, True))
+    assert api.post(f"/api/clips/{clip.id}/signs?lang=ta-IN").json()["code"] == "unavailable"
+    assert "second_judge" not in fake.called()
+
+
+# ---------- the money
+
+class Counting:
+    """Remembers how long each answer may get. The first model fails if asked to."""
+    def __init__(self, broken=False):
+        self.broken, self.most = broken, []
+
+    async def complete_json(self, system, user, name, schema, *, max_tokens, model="sarvam-105b"):
+        self.most.append((model, max_tokens))
+        if self.broken and model != "sarvam-105b":
+            raise SarvamError("odd")
+        return answer(("NOT", ""))
+
+
+def test_every_call_is_paid_for_before_it_is_made_at_the_most_it_can_cost():
+    known = signs.book()
+    for broken in (False, True):
+        client, paid = Counting(broken), []
+        asyncio.run(signs.to_signs(client, "a" * 500, "a" * 500, known, paid.append))
+        assert len(paid) == len(client.most) == 1 + broken
+        prices = {"sarvam-105b": (0.001, 0.0025)}  # paise a token, in and out
+        for paise, (model, most) in zip(paid, client.most):
+            into, out = prices.get(model, (0.00135, 0.0045))
+            assert paise >= 3100 * into + most * out  # 3,070 was the longest question we measured for a text this long
+            assert paise < 25
+
+
+def test_a_short_text_costs_less_and_a_long_one_has_room_for_its_answer():
+    known, paid = signs.book(), []
+    client = Counting()
+    for length in (20, 527):
+        asyncio.run(signs.to_signs(client, "a" * length, "a" * length, known, paid.append))
+    assert paid[0] < paid[1] / 2
+    assert client.most[1][1] > 2115 * 1.5  # the longest answer we measured for 527 letters
+
+
+def test_without_money_the_second_model_is_not_asked():
+    client = Counting(broken=True)
+
+    def once(paise, paid=[]):
+        if paid:
+            raise RuntimeError("no money")
+        paid.append(paise)
+    with pytest.raises(RuntimeError):
+        asyncio.run(signs.to_signs(client, "a", "a", signs.book(), once))
+    assert len(client.most) == 1
+
+
 # ---------- the pages and the signs themselves
 
 @pytest.mark.parametrize("path", ["/sign", "/sign/check"])

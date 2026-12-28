@@ -7,15 +7,17 @@ The order follows lessons 9 and 10 of the Indian Sign Language course of the Nat
 """
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
 
+from naanum.budget import signs_paise
 from naanum.kindness import SECOND_JUDGE
 from naanum.sarvam import Sarvam, SarvamError
 
 FILE = Path(__file__).parent / "static" / "signs.json"
-SIGNS_PAISE = 15  # a generous estimate for one text: the list of signs, up to 500 letters, and the answer
+MOST_LETTERS = 1000  # of one voice, so that signing it never costs more than expected
 _NO = {"NOT", "NEVER", "NOTHING", "NONE", "NO"}
 _ASKING = {"WHAT", "WHERE", "WHEN", "WHO", "WHY", "HOW", "WHICH"}
 
@@ -79,13 +81,19 @@ def book() -> Book:
     return Book({name: sign.get("hint", "") for name, sign in found["signs"].items()}, frozenset(found["letters"]), found["version"])
 
 
-async def to_signs(client: Sarvam, text: str, english: str, known: Book) -> list[dict]:
-    """Sentences for the page: {face, items}. An item has a sign, or a name to spell, or only the word when we have no sign for it."""
+async def to_signs(client: Sarvam, text: str, english: str, known: Book, spend: Callable[[float], None] = lambda _: None) -> list[dict]:
+    """Sentences for the page: {face, items}. An item has a sign, or a name to spell, or only the word when we have no sign for it.
+
+    Each question to a model goes through `spend` first, at the most it can cost."""
     asked = text if english == text else f"{text}\n\nIn English: {english}"
+    task = _TASK + known.listed()
+    most = 500 + 6 * len(text)  # tokens. The longest answers we measured, for 500 letters in four languages, took 4 a letter
+    spend(signs_paise(len(task), len(asked), most, second_judge=True))
     try:  # it kept the meaning more often than 105B, which once put a "not" where nobody had said one
-        answer = await client.complete_json(_TASK + known.listed(), asked, "signs", _SHAPE, max_tokens=6000, model=SECOND_JUDGE)
+        answer = await client.complete_json(task, asked, "signs", _SHAPE, max_tokens=most, model=SECOND_JUDGE)
     except SarvamError:
-        answer = await client.complete_json(_TASK + known.listed(), asked, "signs", _SHAPE, max_tokens=3000)
+        spend(signs_paise(len(task), len(asked), most, second_judge=False))
+        answer = await client.complete_json(task, asked, "signs", _SHAPE, max_tokens=most)
     sentences = answer.get("sentences")
     made = [one for one in (_sentence(found, text, known) for found in (sentences if isinstance(sentences, list) else ())) if one]
     if not made:

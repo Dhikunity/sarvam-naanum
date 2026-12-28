@@ -117,8 +117,8 @@ async def sign(request: Request, message: Message):
         text_en = await _checked_english(request, message)
         if text_en is None:
             return {"result": "help"}
-        _spend(request, signs.SIGNS_PAISE)
-        return {"result": "signs", "sentences": await signs.to_signs(request.app.state.client, text, text_en, signs.book())}
+        made = await signs.to_signs(request.app.state.client, text, text_en, signs.book(), lambda paise: _spend(request, paise))
+        return {"result": "signs", "sentences": made}
     except SarvamError:
         raise ApiError("unavailable") from None
 
@@ -297,15 +297,19 @@ async def clip_in_signs(request: Request, clip_id: int, lang: Reads):
     text = " ".join(caption.text.replace(MASK, " ").split()) if caption else ""
     if not text:
         raise ApiError("gone")
+    if len(text) > signs.MOST_LETTERS:
+        raise ApiError("unavailable")
     made = store.signs_in(clip_id, language, text, known.version)
     if made is None:
-        _spend(request, signs.SIGNS_PAISE + text_paise(len(text)))
+        _spend(request, text_paise(len(text)))
         try:
             text_en = await request.app.state.client.translate(text, language, "en-IN")
-            made = await signs.to_signs(request.app.state.client, text, text_en, known)
+            made = await signs.to_signs(request.app.state.client, text, text_en, known, lambda paise: _spend(request, paise))
         except SarvamError:
             raise ApiError("unavailable") from None
-        _published_clip(request, clip_id)  # it may have been removed while we were waiting
+        _, now = _published_clip(request, clip_id)  # it may have been removed or corrected while we were waiting
+        if now.captions.get(language) != caption:
+            raise ApiError("unavailable")
         store.keep_signs(clip_id, language, text, known.version, made)
     return {"sentences": made}
 

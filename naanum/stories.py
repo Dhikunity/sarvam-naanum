@@ -256,6 +256,7 @@ class StoryStore:
                 self._conn.execute(f"DELETE FROM caption WHERE clip_id = ? AND language NOT IN ({', '.join('?' * len(CAPTIONED))})",
                                    (clip_id, *CAPTIONED))
                 self._conn.execute("DELETE FROM voiced WHERE clip_id = ?", (clip_id,))
+                self._conn.execute("DELETE FROM signed WHERE clip_id = ?", (clip_id,))
             self._write_caption(clip_id, language, caption)
             self._conn.execute(
                 "UPDATE story SET revision = revision + 1 WHERE id = (SELECT story_id FROM clip WHERE id = ?)", (clip_id,))
@@ -403,6 +404,7 @@ class StoryStore:
 
     def _write_caption(self, clip_id: int, language: str, caption: Caption) -> None:
         self._conn.execute("DELETE FROM voiced WHERE clip_id = ? AND language = ?", (clip_id, language))
+        self._conn.execute("DELETE FROM signed WHERE clip_id = ? AND language = ?", (clip_id, language))  # it holds the old words
         self._conn.execute(
             "INSERT OR REPLACE INTO caption VALUES (?, ?, ?, ?, ?)",
             (clip_id, language, caption.text, caption.softened, caption.checked),

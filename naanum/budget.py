@@ -66,6 +66,13 @@ def letter_paise() -> float:
     return 50 + (400 + 4000 * 2) * 0.00135 + 800 * 0.0045 + text_paise(300)
 
 
+def signs_paise(instructions: int, chars: int, answer: int, *, second_judge: bool) -> float:
+    """At most, for putting one text into signs: two letters a token for the instructions, two tokens a letter for the text, and
+    the longest answer we allow, in tokens."""
+    into, out = (0.00135, 0.0045) if second_judge else (0.001, 0.0025)
+    return (instructions / 2 + chars * 2) * into + answer * out
+
+
 def network_of(address: str | None) -> str:
     """One visitor's connection. One IPv6 customer can own a whole /56, so that counts as one."""
     try:
