@@ -209,7 +209,6 @@ function readLetter(file, safe = false) {
   work('reading_letter', async () => {
     const form = new FormData();
     form.append('photo', await smaller(file), 'letter');
-    form.append('written', $('letter-language').value);
     form.append('lang', language);
     form.append('safe_once', safe);
     return call('/letter', { method: 'POST', body: form });
@@ -233,6 +232,7 @@ function drawLetter() {
   $('letter-facts-holder').hidden = !letter.facts.length;
   $('letter-facts').replaceChildren(...letter.facts.map((fact) => Object.assign(document.createElement('li'), { textContent: fact })));
   $('letter-words').textContent = letter.words;
+  $('letter-words').lang = htmlLang(letter.written);
 }
 
 function found(result, again) {
@@ -591,7 +591,7 @@ function editing(on) {
   if (on) { $('said-edit').value = now.message.text; $('said-edit').focus(); }
 }
 
-// Hold and speak, from any screen. What is said there is about anything, unless they are in a topic they chose.
+// The round button opens the screen to speak, from anywhere. What is said there is about anything, unless they are in a topic they chose.
 // The one thing to know, said once on each phone.
 function rememberCoach() { try { localStorage.setItem('coached', 'yes'); } catch { /* storage can be switched off */ } }
 const coached = () => { try { return localStorage.getItem('coached'); } catch { return null; } };
@@ -603,10 +603,8 @@ const speakOut = createSpeakOut({
   onStart() { audio.pause(); feed.pause(); now.problem = null; $('coach').hidden = true; rememberCoach(); },
   onError(code) { now.problem = { code }; draw(); },
 });
-const answering = (question) => ({ href: `/tell?q=${question}`, title: say(`q_${question}`) });
 const answerable = () => now.screen === 'story' && now.story && !now.story.to; // people respond to the first voice, not to each other's responses
 const toThem = () => ({ href: `/tell?to=${now.story.id}`, title: say('respond_title', { name: now.story.nickname }) });
-speakOut.attach($('speak-out'), () => (answerable() ? toThem() : answering(next())));
 speakOut.attach($('respond'), toThem);
 
 // Spoken words are shown first, because the computer may have misheard. Typed words are already theirs.
@@ -784,6 +782,7 @@ on('said-again', findAgain);
 on('said-change', () => { editing(true); draw(); });
 on('said-exact', () => hold({ text: now.message.said, language: now.message.language }));
 on('to-letter', () => { leave(); now.letter = null; go('letter'); });
+on('speak-out', () => { rememberCoach(); location.assign(answerable() ? toThem().href : `/tell?q=${next()}`); });
 on('go-back', () => history.back());
 on('letter-again', () => { now.letter = null; draw(); });
 on('letter-find', () => share({ text: now.letter.about, language: now.letter.language }));
@@ -838,7 +837,6 @@ call('/helper').then(({ on: there }) => { for (const link of document.querySelec
 call('/live').then(({ both }) => { now.both = both; draw(); }).catch(() => {});
 
 createBeside();
-fillLanguages($('letter-language'));
 fillLanguages($('settings-language'));
 createBridge($('bridge'));
 roomCode();

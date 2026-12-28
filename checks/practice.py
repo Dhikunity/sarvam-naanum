@@ -96,7 +96,10 @@ class StandIn:
         rough = {word for word in json.loads(user)["words"].split() if "முட்டாள்" in word}
         return {"found": [{"word": word, "what": "insult", "gentler": ""} for word in rough]}
 
-    async def read_page(self, photo, kind, language):
+    async def language_of(self, text):
+        return None
+
+    async def read_page(self, photo, kind):
         await asyncio.sleep(1.5)
         return "NOTICE\n(practice, your photo was not read)\nPlease vacate the house on or before 25 January 2027. Your deposit of Rs. 50,000 will be returned."
 

@@ -141,10 +141,10 @@ async def read_out(request: Request, message: Message):
 
 
 @router.post("/letter")
-async def letter(request: Request, photo: UploadFile, written: Annotated[str, Form()], lang: Annotated[str, Form()],
+async def letter(request: Request, photo: UploadFile, lang: Annotated[str, Form()],
                  safe_once: Annotated[bool, Form()] = False):
     """What a photographed letter is about, in the reader's language. Naanum keeps neither the photo nor the words."""
-    if written not in LANGUAGES or lang not in LANGUAGES:
+    if lang not in LANGUAGES:
         raise ApiError("language")
     data, client = await photo.read(), request.app.state.client
     kind = next((kind for start, kind in _PHOTOS.items() if data.startswith(start)), None)
@@ -152,10 +152,10 @@ async def letter(request: Request, photo: UploadFile, written: Annotated[str, Fo
         raise ApiError("unreadable")
     _spend(request, letter_paise())
     try:
-        words = (await client.read_page(data, kind, written))[:letters.MOST_LETTERS].strip()
+        words = (await client.read_page(data, kind))[:letters.MOST_LETTERS].strip()
         if not words:
             raise ApiError("unreadable")
-        language = written_in(words, written)
+        language = _letters_language(words, await client.language_of(words), lang)
         if not safe_once:
             if await _worrying(request, words, language):
                 return {"result": "help"}
@@ -165,9 +165,17 @@ async def letter(request: Request, photo: UploadFile, written: Annotated[str, Fo
         read = await letters.understand(client, words)
         if read is None:
             raise ApiError("unreadable")
-        return {"result": "letter", "about": await client.translate(read.about, "en-IN", lang), "facts": read.facts, "words": words}
+        return {"result": "letter", "about": await client.translate(read.about, "en-IN", lang), "facts": read.facts,
+                "words": words, "written": language}
     except (SafetyUnavailable, SarvamError):
         raise ApiError("unavailable") from None
+
+
+def _letters_language(words: str, named: str | None, reader: str) -> str:
+    """Sarvam names eleven languages. A letter in the script of a reader it can't name, such as Nepali, is taken to be in theirs."""
+    if named != "en-IN" and reader not in VOICES and written_in(words, "en-IN") != "en-IN" and written_in(words, reader) == reader:
+        return reader
+    return written_in(words, named if named in VOICES else "en-IN")
 
 
 @router.post("/share")

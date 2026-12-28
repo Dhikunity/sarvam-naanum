@@ -6,7 +6,6 @@ import { connect } from './connection.js';
 import { TOPICS, about, isQuestion, t, translatedNote } from './i18n.js';
 import { fillLanguages, hasVoice, htmlLang, languageOf } from './languages.js';
 import { createNotices } from './notices.js';
-import { createSpeakOut } from './speakout.js';
 import { call, callSound, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, follow, forgetVoice, keepLanguage, keepVoice, keptVoices, leavePage, paint, scrollPage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
@@ -130,7 +129,6 @@ function resume() {
 
 addEventListener('popstate', (event) => {
   const { screen, prompt = 1, asked = null } = event.state ?? {};
-  if (speakOut.isOpen()) { speakOut.cancel(); return history.forward(); }
   if (now.screen === 'end' || deep() < (now.doneAt ?? 0)) return leaveFrom(deep());
   if (location.hash.slice(1) !== now.key) return begin();
   request += 1;
@@ -645,8 +643,7 @@ $('agree').elements.language.value = now.language;
 $('agree').elements.nickname.value = keptVoices()[0]?.nickname ?? ''; // only if they chose to keep a voice on this phone
 createBeside();
 createTurning($('held-ring'));
-const speakOut = createSpeakOut({ say, onStart: () => { audio.pause(); now.problem = null; }, onError: (code) => { now.problem = { code }; draw(); } });
-speakOut.attach($('speak-out'), () => ({ href: '/tell?q=open', title: say('q_open') }));
+on('speak-out', () => location.assign('/tell?q=open'));
 if (['mic_blocked', 'mic_missing'].includes(asks.get('write'))) now.problem = { code: asks.get('write') };
 $('knowing').open = !keptVoices().length;
 $('topic').append(...TOPICS.map((name) => new Option('', name)));

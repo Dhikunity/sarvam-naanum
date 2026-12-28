@@ -62,8 +62,8 @@ def turn_paise(chars: int, language: str) -> float:
 
 
 def letter_paise() -> float:
-    """One photographed page: reading it, one short explanation from GLM, and translating that sentence."""
-    return 50 + (400 + 4000 * 2) * 0.00135 + 800 * 0.0045 + text_paise(300)
+    """One photographed page: reading it, naming its language, one short explanation from GLM, and translating that sentence."""
+    return 50 + 35 + (400 + 4000 * 2) * 0.00135 + 800 * 0.0045 + text_paise(300)
 
 
 def signs_paise(instructions: int, chars: int, answer: int, *, second_judge: bool) -> float:

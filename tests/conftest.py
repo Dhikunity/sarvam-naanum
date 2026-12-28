@@ -23,6 +23,7 @@ class FakeSarvam:
         self.words = ()
         self.json: dict = {}
         self.page = ""  # what Document AI reads in a photo
+        self.named = "en-IN"  # the language Sarvam finds in it
         self.second: dict = {}  # the second judge's answer
 
     def called(self) -> list[str]:
@@ -60,8 +61,12 @@ class FakeSarvam:
         self._record("call_agent", agent)
         return "wss://agents.sarvam.ai/one-talk"
 
-    async def read_page(self, photo, kind, language):
-        self._record("read_page", photo, kind, language)
+    async def language_of(self, text):
+        self._record("language_of", text)
+        return self.named
+
+    async def read_page(self, photo, kind):
+        self._record("read_page", photo, kind)
         return self.page
 
     async def choose(self, state, instructions, options):

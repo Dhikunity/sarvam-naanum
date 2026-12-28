@@ -17,16 +17,34 @@ def letter(fake):
 
 
 def show(api, photo=JPEG, **changes):
-    return api.post("/api/letter", files={"photo": ("letter.jpg", photo, "image/jpeg")}, data={"written": "en-IN", "lang": "en-IN"} | changes)
+    return api.post("/api/letter", files={"photo": ("letter.jpg", photo, "image/jpeg")}, data={"lang": "en-IN"} | changes)
 
 
 def test_a_letter_becomes_one_plain_sentence_with_its_dates_and_amounts(api):
-    assert show(api).json() == {"result": "letter", "about": ABOUT, "facts": ["25 January 2027", "Rs. 50,000"], "words": NOTICE}
+    assert show(api).json() == {"result": "letter", "about": ABOUT, "facts": ["25 January 2027", "Rs. 50,000"],
+                                "words": NOTICE, "written": "en-IN"}
 
 
 def test_it_is_explained_in_the_readers_language(api, fake):
     assert show(api, lang="ta-IN").json()["about"] == f"[ta-IN] {ABOUT}"
-    assert ("read_page", (JPEG, "image/jpeg", "en-IN")) in fake.calls
+    assert ("read_page", (JPEG, "image/jpeg")) in fake.calls
+
+
+@pytest.mark.parametrize("page,named,reader,language", [
+    (NOTICE, "en-IN", "ta-IN", "en-IN"), (NOTICE, None, "ta-IN", "en-IN"), (NOTICE, "en-IN", "ne-IN", "en-IN"),
+    ("घर रिकामे करावे ही विनंती", "mr-IN", "ta-IN", "mr-IN"), ("मकान खाली कर दें", "hi-IN", "mr-IN", "hi-IN"),
+    ("مکان خالی کر دیں", None, "en-IN", "ur-IN"),  # Sarvam names eleven languages. The script tells the rest
+    ("घर खाली गर्नुपर्नेछ", "hi-IN", "ne-IN", "ne-IN"),  # and a language it can't name is taken from the reader
+    ("ఇది ఒక నోటీసు", "xx", "en-IN", "te-IN"),
+])
+def test_nobody_has_to_say_which_language_the_letter_is_in(api, fake, page, named, reader, language):
+    fake.page, fake.named = page, named
+    assert show(api, lang=reader).json()["written"] == language
+
+
+def test_a_letter_whose_language_cannot_be_checked_goes_no_further(api, fake):
+    fake.fail_on = {"language_of"}
+    assert show(api).json()["code"] == "unavailable" and "complete_json" not in fake.called()
 
 
 def test_only_dates_and_amounts_that_are_really_in_the_letter_are_shown(api, fake):
@@ -54,15 +72,15 @@ def test_in_the_languages_tested_least_the_whole_letter_is_also_checked_in_engli
     async def judge(text, _):
         return 0.9 if text.startswith("[en-IN]") and "చివరి మాట" in text else 0.0
     fake.yes_probability = judge
-    assert show(api, written="te-IN").json() == {"result": "help"} and "complete_json" not in fake.called()
+    assert show(api).json() == {"result": "help"} and "complete_json" not in fake.called()
     sent = [args[0] for name, args in fake.calls if name == "translate"]
     assert len(sent) == 2 and max(map(len, sent)) <= 1000 and " ".join(sent).split() == fake.page.split()
-    assert show(api, written="te-IN", safe_once="true").json()["result"] == "letter"
+    assert show(api, safe_once="true").json()["result"] == "letter"
 
 
 def test_when_the_english_cannot_be_made_the_letter_goes_no_further(api, fake):
     fake.page, fake.fail_on = "ఇది ఒక నోటీసు", {"translate"}
-    assert show(api, written="te-IN").json()["code"] == "unavailable" and "complete_json" not in fake.called()
+    assert show(api).json()["code"] == "unavailable" and "complete_json" not in fake.called()
 
 
 @pytest.mark.parametrize("words", ["a" * 2500, "word " * 500, "line\n" * 500, "short", "అ" * 1001])
@@ -96,9 +114,8 @@ def test_only_photos_are_read(api, fake, photo):
     assert show(api, photo).json()["code"] == "unreadable" and fake.calls == []
 
 
-@pytest.mark.parametrize("changes", [{"written": "fr-FR"}, {"lang": "xx"}])
-def test_an_unknown_language_is_refused_before_paying(api, fake, changes):
-    assert show(api, **changes).json()["code"] == "language" and fake.calls == []
+def test_an_unknown_language_is_refused_before_paying(api, fake):
+    assert show(api, lang="xx").json()["code"] == "language" and fake.calls == []
 
 
 def test_a_png_is_a_photo_too(api, fake):
@@ -155,36 +172,48 @@ def document_ai(statuses, results=None, sent=None, job="job-1"):
 async def test_a_page_is_sent_waited_for_and_read_in_order():
     sent = []
     mixed = {"documents": [{"pages": [{"blocks": [{"text": "second", "reading_order": 2}, {"text": "first", "reading_order": 1}]}]}]}
-    assert await document_ai(["pending", "running", "completed"], mixed, sent).read_page(JPEG, "image/jpeg", "hi-IN") == "first\nsecond"
+    assert await document_ai(["pending", "running", "completed"], mixed, sent).read_page(JPEG, "image/jpeg") == "first\nsecond"
     assert [r.url.path.split("/")[-1] for r in sent] == ["parse", "status", "status", "status", "results"]
-    assert b"hi-IN" in sent[0].content and {r.url.host for r in sent} == {"api.sarvam.ai"}  # the key goes nowhere else
+    assert b'name="language"' not in sent[0].content and {r.url.host for r in sent} == {"api.sarvam.ai"}  # the key goes nowhere else
 
 
 @pytest.mark.parametrize("status", ["failed", "rejected"])
 async def test_a_page_that_fails_is_an_error(status):
     with pytest.raises(SarvamError):
-        await document_ai([status]).read_page(JPEG, "image/jpeg", "en-IN")
+        await document_ai([status]).read_page(JPEG, "image/jpeg")
 
 
 async def test_a_page_is_not_waited_for_for_ever(monkeypatch):
     monkeypatch.setattr("naanum.sarvam.PAGE_SECONDS", 0.05)
     with pytest.raises(SarvamError):
-        await document_ai(["running"]).read_page(JPEG, "image/jpeg", "en-IN")
+        await document_ai(["running"]).read_page(JPEG, "image/jpeg")
 
 
 @pytest.mark.parametrize("job", ["../../voices", None, "a/b", ""])
 async def test_a_strange_job_name_is_never_put_in_an_address(job):
     sent = []
     with pytest.raises(SarvamError):
-        await document_ai(["completed"], sent=sent, job=job).read_page(JPEG, "image/jpeg", "en-IN")
+        await document_ai(["completed"], sent=sent, job=job).read_page(JPEG, "image/jpeg")
     assert len(sent) == 1
 
 
 async def test_a_table_is_read_as_plain_words():
     table = "<table>\n  <tr>\n    <td>Rent &amp; water</td>\n    <td>Rs. 500</td>\n  </tr>\n  <tr><td>If a < b</td></tr>\n</table>"
-    assert await document_ai(["completed"], pages("Bill", table)).read_page(JPEG, "image/jpeg", "en-IN") == "Bill\nRent & water Rs. 500\nIf a < b"
+    assert await document_ai(["completed"], pages("Bill", table)).read_page(JPEG, "image/jpeg") == "Bill\nRent & water Rs. 500\nIf a < b"
 
 
 @pytest.mark.parametrize("results", [{"documents": []}, {"documents": [{"pages": []}]}])
 async def test_an_empty_page_has_no_words(results):
-    assert await document_ai(["completed"], results).read_page(JPEG, "image/jpeg", "en-IN") == ""
+    assert await document_ai(["completed"], results).read_page(JPEG, "image/jpeg") == ""
+
+
+@pytest.mark.parametrize("answer,language", [({"language_code": "mr-IN", "script_code": "Deva"}, "mr-IN"), ({"language_code": None}, None), ({}, None)])
+async def test_sarvam_names_the_language_of_a_text(answer, language):
+    sent = []
+
+    def reply(request):
+        sent.append(request)
+        return httpx.Response(200, json=answer)
+    client = Sarvam("key", transport=httpx.MockTransport(reply))
+    assert await client.language_of("x" * 3000) == language
+    assert sent[0].url.path == "/text-lid" and sent[0].content.count(b"x") == 1000  # the most it takes

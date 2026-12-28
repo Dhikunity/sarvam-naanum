@@ -127,9 +127,14 @@ class Sarvam:
             "user_identifier": f"naanum-{secrets.token_hex(8)}", "user_identifier_type": "custom",  # a new name each time, so talks can't be joined up
             "input_sample_rate": 16000, "output_sample_rate": 16000, "interaction_type": "call"})
 
-    async def read_page(self, photo: bytes, kind: str, language: str) -> str:
-        """The words on one photographed page. Sarvam keeps the photo and the words for 45 days, so people are told that first."""
-        started = await self._post("/doc-ai/v1/job/parse", data={"language": language, "output_format": "md"},
+    async def language_of(self, text: str) -> str | None:
+        """The language of a written text, or None. Sarvam names eleven here, and takes some others for a bigger neighbour."""
+        body = await self._post("/text-lid", json={"input": text[:1000]})
+        return body.get("language_code")
+
+    async def read_page(self, photo: bytes, kind: str) -> str:
+        """The words on one photographed page, in any language, so nobody has to say which. Sarvam keeps the photo and the words for 45 days, so people are told that first."""
+        started = await self._post("/doc-ai/v1/job/parse", data={"output_format": "md"},
                                    files={"file": ("letter", photo, kind)})
         with _reading("page"):
             job = started["job_id"]

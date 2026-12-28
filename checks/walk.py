@@ -335,6 +335,7 @@ async def letters(me):
     await me.open("/?go=find")
     await me.tap("#to-letter")
     await me.on("letter", "/", "the letter screen opens")
+    me.see(await me.page.locator("[data-screen=letter] select").count() == 0, "nobody has to say which language it is in")
     photo = Path("pictures").glob("*.png").__next__()
     await me.page.locator("#letter-photo").set_input_files(str(photo))
     await me.page.wait_for_selector("#letter-read:not([hidden])", timeout=12000)
@@ -388,17 +389,17 @@ async def speaking(me):
     """Records with a pretend microphone, posts, hears it back, and removes it."""
     await me.open()
     await me.tab("find")
-    await me.tap("#speak-out", 1500)
-    me.see(await me.page.locator(".speaking:visible").count() == 1, "one tap starts recording")
-    await me.back(700)
-    me.see(await me.page.locator(".speaking:visible").count() == 0, "back stops recording")
-    await me.on("find", "/", "back while recording only stops the recording")
-    await me.tap("#speak-out", 900)
-    await me.tap(".speaking .cancel")
-    me.see(await me.page.locator(".speaking:visible").count() == 0, "discard closes it")
-    await me.tap("#speak-out", 2600)
-    await me.page.locator(".speaking .stage").tap()
-    await me.page.wait_for_timeout(1500)
+    await me.tap("#speak-out", 1200)
+    await me.on("answer", "/tell", "the round button opens the screen to speak")
+    mic = me.page.locator("#answer-speaker .mic")
+    me.see(await mic.get_attribute("data-phase") == "idle", "nothing is recorded before they press")
+    me.see(await me.page.locator("#answer-speaker .swap").is_visible() and not (await me.text("#answer-speaker .swap")).strip(), "typing is an icon")
+    await me.back(900)
+    await me.on("find", "/", "back returns to the screen they came from")
+    await me.tap("#speak-out", 1200)
+    await me.tap("#answer-speaker .mic", 2400)
+    me.see(await mic.get_attribute("data-phase") == "recording", "one tap on the circle records")
+    await me.tap("#answer-speaker .mic", 1500)
     await me.on("agree", "/tell", "a recording leads to its form")
     me.see(await me.page.locator("#held .play").is_visible(), "the recording can be heard first")
     await me.page.locator("[name=nickname]").fill("Walker")
@@ -430,10 +431,38 @@ async def speaking(me):
 
 
 @walk
+async def blocked(me):
+    """Without a microphone, the way to type stays in reach."""
+    await me.open("/tell?q=open")
+    await me.page.evaluate("() => { navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('no', 'NotAllowedError')); }")
+    await me.tap("#answer-speaker .mic", 900)
+    me.see(await me.page.locator("#problem:visible").count() == 1, "it says that the microphone is blocked")
+    me.see(await me.page.locator("#answer-speaker textarea").is_visible(), "and shows the box to type in")
+    await me.tap("#answer-speaker .swap")
+    icon, message = [await me.page.locator(one).bounding_box() for one in ("#answer-speaker .swap", "#problem")]
+    me.see(message is None or icon["y"] + icon["height"] <= message["y"] or icon["y"] >= message["y"] + message["height"], "the message never covers the icon to type", f"{icon} {message}")
+
+
+@walk
+async def responding(me):
+    await me.open()
+    await me.tap('#feed [data-do="responded"]', 900)
+    await me.tap("#speak-out", 1500)
+    await me.on("answer", "/tell", "beside a voice, the round button opens the response to it")
+    me.see(await me.page.locator("#theirs").is_visible(), "with their words")
+    await me.back(1200)
+    await me.on("story", "/", "back returns to the voice")
+    await me.tap("#respond", 2400)
+    await me.page.locator(".speaking .stage").tap()
+    await me.page.wait_for_timeout(1500)
+    await me.on("agree", "/tell", "holding the respond button records at once")
+
+
+@walk
 async def typing(me):
     await me.open()
-    await me.tap("#speak-out", 900)
-    await me.tap(".speaking .write", 1000)
+    await me.tap("#speak-out", 1200)
+    await me.tap("#answer-speaker .swap")
     await me.on("answer", "/tell", "type instead opens a box")
     await me.page.locator("#answer-speaker textarea").fill("I spoke in front of my whole class today.")
     await me.tap("#answer-speaker .main", 700)
@@ -474,8 +503,8 @@ async def offline(me):
 
 
 async def post_typed(me, words, nickname="Walker"):
-    await me.tap("#speak-out", 900)
-    await me.tap(".speaking .write", 1000)
+    await me.tap("#speak-out", 1200)
+    await me.tap("#answer-speaker .swap")
     await me.page.locator("#answer-speaker textarea").fill(words)
     await me.tap("#answer-speaker .main", 700)
     await me.page.locator("[name=nickname]").fill(nickname)
@@ -495,8 +524,8 @@ async def posted(me):
     await me.back(2000)
     await me.on("timeline", "/", "back after posting returns to the timeline, not to the form")
     me.see("Walker" in await me.text("#mine"), "which already shows the new voice")
-    await me.tap("#speak-out", 900)
-    await me.tap(".speaking .write", 1000)
+    await me.tap("#speak-out", 1200)
+    await me.tap("#answer-speaker .swap")
     me.see(await me.page.locator("#go-back").is_visible(), "the page to share has an arrow")
     await me.tap("#get-help")
     await me.on("help", "/tell", "help opens while sharing")

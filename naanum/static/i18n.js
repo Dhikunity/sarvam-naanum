@@ -223,11 +223,6 @@ export const STRINGS = {
     'hi-IN': 'Naanum फ़ोटो नहीं रखता। पर उसे पढ़ने वाली सेवा Sarvam उसे 45 दिन तक रखती है, और Naanum चलाने वाले वहाँ उसे देख सकते हैं। फ़ोटो लेने से पहले नाम, पता, फ़ोन और खाता नंबर ढक दीजिए।',
     'en-IN': 'Naanum doesn’t keep the photo. Sarvam, which reads it, keeps it for up to 45 days, and the people who run Naanum could see it there. Cover names, addresses, and phone and account numbers before you take it.',
   },
-  letter_language: {
-    'ta-IN': 'லெட்டர் எந்த மொழில இருக்கு?',
-    'hi-IN': 'चिट्ठी किस भाषा में है?',
-    'en-IN': 'What language is the letter in?',
-  },
   letter_photo: {
     'ta-IN': 'போட்டோ எடுங்க இல்ல தேர்ந்தெடுங்க',
     'hi-IN': 'फ़ोटो लीजिए या चुनिए',
@@ -2374,9 +2369,9 @@ export const STRINGS = {
     'en-IN': 'It is still only on this phone. When you post it, we write it down and check it, and listen to it once before anyone else can.',
   },
   coach: {
-    'ta-IN': 'இந்த பட்டன பிடிச்சுக்கிட்டு மனசுல இருக்கறத சொல்லுங்க. இந்தியா முழுக்க அவங்கவங்க மொழியில புரிஞ்சுக்குவாங்க.',
-    'hi-IN': 'यह बटन दबाकर मन की बात कहिए। पूरे भारत में लोग अपनी भाषा में समझेंगे।',
-    'en-IN': 'Hold this button and say what you feel. People across India will understand it in their own language.',
+    'ta-IN': 'இந்த பட்டன தட்டி மனசுல இருக்கறத சொல்லுங்க. இந்தியா முழுக்க அவங்கவங்க மொழியில புரிஞ்சுக்குவாங்க.',
+    'hi-IN': 'यह बटन छूकर मन की बात कहिए। पूरे भारत में लोग अपनी भाषा में समझेंगे।',
+    'en-IN': 'Tap this button and say what you feel. People across India will understand it in their own language.',
   },
   more_choices: {
     'ta-IN': 'மத்த விருப்பங்கள்',

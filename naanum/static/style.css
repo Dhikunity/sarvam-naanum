@@ -235,6 +235,7 @@ body[data-sky="feed"] .notices { margin-inline: 1rem; }
 .app .bar { position: sticky; top: 0; z-index: 2; background: inherit; } /* the way back stays in reach on a long screen */
 #responding { scroll-margin-top: 4.5rem; }
 .app .notices { bottom: 5.4rem; z-index: 3; }
+.app:has(.tabs[hidden]) .notices { bottom: 1rem; }
 .tabs { position: fixed; z-index: 3; bottom: 0; left: 0; right: 0; display: grid; grid-template-columns: 1fr 1fr 4.4rem 1fr 1fr; align-items: center; padding: .45rem .5rem max(.45rem, env(safe-area-inset-bottom)); background: #fff; color: var(--ink); border-top: 1px solid rgb(26 31 77 / .12); }
 .tabs a { min-width: 0; min-height: 3rem; display: flex; flex-direction: column; align-items: center; justify-content: center; color: inherit; }
 .tabs svg { width: 1.9rem; height: 1.9rem; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
@@ -261,9 +262,7 @@ body[data-sky="feed"] .notices { margin-inline: 1rem; }
 .speaking .row { gap: 1.6rem; }
 .speaking .round { width: 3.4rem; height: 3.4rem; }
 .speaking:not([data-mode="tap"]) .row { visibility: hidden; } /* a finger that is holding can't press anything else */
-.speaking-now .tabs { z-index: 5; border-color: transparent; background: none; }
-.speaking-now .tabs a, .speaking-now .tabs:not(:has(.recording)), .speaking-now .coach { visibility: hidden; }
-.speak-out.recording { background: #fff; color: var(--rani); box-shadow: 0 0 0 .5rem rgb(255 255 255 / .35), 0 0 0 1.1rem rgb(255 255 255 / .18); }
+.speaking-now .tabs, .speaking-now .coach { visibility: hidden; }
 
 /* Before it is posted: how it will look */
 .held { flex: none; align-items: flex-start; border-radius: 1.2rem; min-height: 9.5rem; cursor: default; }
@@ -289,7 +288,6 @@ section:has(#held:not([hidden])) { gap: .8rem; }
   .phone main > section { flex: 1 0 auto; }
   .phone .tabs { padding-bottom: 1.6rem; }
   .phone .tabs::after { content: ""; position: absolute; bottom: .5rem; left: 50%; width: 8.4rem; height: .3rem; margin-left: -4.2rem; border-radius: 1rem; background: currentColor; }
-  .speaking-now .tabs { color: #fff; }
   .phone .coach { bottom: 7rem; }
   .phone[data-sky="feed"] main { padding: 0 0 6.5rem; }
   .phone .dock { padding-bottom: 1.8rem; }

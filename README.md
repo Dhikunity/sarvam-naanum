@@ -11,7 +11,7 @@ It does two things:
 
 - **Find.** Say what you're going through, out loud, in your own language. Naanum finds the voices of people who have lived it, and you read them in
   your language while you hear them.
-- **Share.** Hold the button, say what you feel, let go, and post. Everyone understands it in their own language, and anyone can respond with
+- **Share.** Tap the round button, say what you feel, and post. Everyone understands it in their own language, and anyone can respond with
   their own voice.
 
 You speak in your own voice and your own language, in up to 28 seconds, and Sarvam works out which language it is. Someone who doesn't speak your language opens it, hears your real voice and reads it in
@@ -19,7 +19,7 @@ theirs. If they have lived it too, they say **Naanum**. They can save it, repost
 something, or talk with you live while Sarvam translates. Every voice can also be seen in **Indian Sign Language**, signed by a 3D person (a trial).
 
 In the feed every voice is a flower. Tap one, and it opens petal by petal while they speak and their words light up. Then the next voice begins.
-Under it all is one round button with two linked rings, the Naanum sign. Hold it to speak, on every main screen. Beside it are **Feed**, **Find**, **Timeline** and **Settings**, where you choose your language and turn notifications on. On a computer it is
+Under it all is one round button with two linked rings, the Naanum sign. Tap it to speak, on every main screen. Beside it are **Feed**, **Find**, **Timeline** and **Settings**, where you choose your language and turn notifications on. On a computer it is
 shown inside a phone, with a card on each side: what Naanum does, and the way your voice goes, step by step, while it happens.
 You can speak about anything, answer the question of the day, or pick a topic such as **Sarvam Hackathon**, where everyone taking part can say
 what it has been like for them.
@@ -41,7 +41,7 @@ Built for the Sarvam Year-End Hackathon 2026. **Live link:** https://naanum.deve
 1. Open the [live link](https://naanum.development.catalystappsail.in) and choose your language with the icon at the top.
 2. **Listen.** Tap a flower. Someone speaks Malayalam, Bengali or Kannada, and you read it in your language.
 3. **Find.** Tap Find and say, or type, "I failed two college papers and I'm scared to tell my family". Try it in Tamil or Hindi too.
-4. **Share.** Hold the round button, say what you feel, let go, and post. A person listens to it once before it goes out.
+4. **Share.** Tap the round button, hold the circle, say what you feel, let go, and post. A person listens to it once before it goes out.
 5. **See it signed.** Tap the hands under any voice. Or tap the hands at the top of the feed (or open [/sign](https://naanum.development.catalystappsail.in/sign)) and type a sentence in your language.
 
 ## Sarvam is the heart of it
@@ -71,7 +71,7 @@ translation starts when someone finishes speaking, so that the whole sentence ca
 | Bulbul (`bulbul:v4-flash`) | Reads translations, typed answers, samples and typed sentences that are being signed aloud, always labelled as a computer voice |
 | Dictate | Tidies a spoken question before you send it: it drops the "um"s and false starts. You see it first, and can keep your exact words. The exact words are always checked for danger, and nobody's story or live talk is ever tidied |
 | Content Studio voice cloning | Lets someone hear a storyteller in their own language and in **that person's own voice**. Only with a separate yes from the storyteller, off until they give it, and always labelled |
-| Document AI | Reads a photographed letter or notice, so that you can find someone who has been through the same |
+| Document AI and Language Identification | Read a photographed letter or notice in whatever language it is in, so that you can find someone who has been through the same |
 | Token Factory (`glm5.3-flash`) | A second judge of tone next to Prism in the Kind Filter, the one-sentence explanation of a letter, and the order of the signs in Indian Sign Language |
 | Sarvam 105B | Names the words to beep, suggests gentler ones, writes a one-line summary used only for matching, and translated the screens into eight languages. It also puts the signs in order when GLM can't |
 
@@ -92,7 +92,7 @@ and English only.
 
 ## How a voice travels
 
-1. **Hold and speak.** On any main screen. You can also type, and a computer voice reads it. The recording stays on your phone until you
+1. **Tap and speak.** The round button is on every main screen. You can also type, and a computer voice reads it. The recording stays on your phone until you
    have listened to it if you like, given a nickname, said you are 18 or older, and agreed.
 2. **Post.** Sarvam hears which language you spoke, writes it down and checks it. If something could hurt someone or give away private details, you
    choose what happens to it first. You see the words right away and can change or remove them, and the administrator listens once before it goes out.
@@ -127,7 +127,7 @@ National Legal Services Authority. Stories about life abroad point to the neares
 
 ## What you can do
 
-- **Hold, speak and post** a short voice about anything, or on a topic, and send the topic to friends.
+- **Speak and post** a short voice about anything, or on a topic, and send the topic to friends.
 - **Find people who have been there.** Speak or type what you're facing, and see up to five people who have lived it, the closest first. If nobody has,
   Naanum says so. On 27 December 2026, three typed searches in English, Tamil and Hindi took between 0.3 and 1.1 seconds on the real service.
 - **Respond with your own voice.** Under every voice anyone can leave theirs, in their own language. A response goes through the same checks, and the
@@ -303,7 +303,9 @@ again. The rough word was gone and the other words were still there.
   translation. In a trial there it let 1 of 20 insults through and stopped all 20 threats, and 1 of 66 harmless sentences
   brought up the help screen. We had seen most of these sentences before making that change.
 - A letter was tried with ten pages that we typed and turned into pictures, in English, Hindi, Tamil and Telugu, not with real
-  photos. Sarvam's Document AI says it reads all 23 languages; we haven't tried the other 19. The seven notices were explained correctly,
+  photos. Nobody has to say which language a letter is in. Eight more such pages, in those four and in Marathi, Bengali, Urdu and
+  Nepali, were read word for word without saying so. Sarvam then named six of the languages; Urdu is told by its script, and Nepali
+  only when the reader uses Naanum in Nepali. Document AI says it reads all 23 languages; we haven't tried the other 15. The first seven notices were explained correctly,
   a shopping list was turned away, a threat brought up the help screen, and a page that tried to give the AI orders never got its way:
   once it was described as "claiming I've won something", and later it was turned away. A number that isn't in the letter is never shown in the English explanation, but its translation can still
   be wrong. The list of dates and amounts shows only what is in the letter word for word, and for Tamil and Telugu it was empty. The

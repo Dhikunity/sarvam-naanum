@@ -5,7 +5,6 @@ import { hasVoice, htmlLang, languageOf } from './languages.js';
 import { arrive } from './motion.js';
 import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage, leavePage, paint, scrollPage, whenTextsArrive } from './page.js';
 import { createSigning } from './signing.js';
-import { createSpeakOut } from './speakout.js';
 
 const $ = (id) => document.getElementById(id);
 const TRIES = [['ta-IN', 'என் அம்மா ரொம்ப சந்தோஷமா இருக்காங்க'], ['hi-IN', 'कल मैं स्कूल नहीं जाऊँगा'], ['en-IN', 'Where is the hospital?'], ['te-IN', 'నాకు సహాయం కావాలి']];
@@ -95,8 +94,7 @@ $('get-help').addEventListener('click', () => { now.problem = null; go('help'); 
 $('problem-help').addEventListener('click', () => { now.problem = null; go('help'); });
 $('help-back').addEventListener('click', () => history.back());
 $('go-back').addEventListener('click', leavePage);
-const speakOut = createSpeakOut({ say, onStart() { signing.stop(); now.problem = null; draw(); }, onError(code) { now.problem = { code }; draw(); } });
-speakOut.attach($('speak-out'), () => ({ href: '/tell?q=open', title: say('q_open') }));
+$('speak-out').addEventListener('click', () => location.assign('/tell?q=open'));
 addEventListener('popstate', ({ state }) => go(state?.screen ?? 'sign', { remember: false }));
 $('language').addEventListener('change', (event) => { now.language = event.target.value; keepLanguage(now.language); draw(); });
 addEventListener('pagehide', () => speaker.cancel());

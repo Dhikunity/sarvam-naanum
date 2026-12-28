@@ -48,13 +48,13 @@ test('the signing page has its own icon above the feed: the same hands as under 
   assert.equal(onTop, underAVoice);
 });
 
-test('the pages people move between have the same icons at the bottom, around the button to hold', () => {
+test('the pages people move between have the same icons at the bottom, around the button to speak', () => {
   const [first, ...bars] = ['index', 'teller', 'sign'].map((page) => readFileSync(new URL(`../naanum/static/${page}.html`, import.meta.url), 'utf8').match(/<nav class="tabs"[^]*?<\/nav>/)[0]);
   for (const bar of bars) assert.equal(bar, first);
   assert.deepEqual([...first.matchAll(/data-tab="(\w+)"/g)].map(([, name]) => name), ['feed', 'find', 'timeline', 'settings']);
   assert.deepEqual([...first.matchAll(/<a [^>]*data-t-label="tab_(\w+)"/g)].map(([, name]) => name), ['feed', 'find', 'timeline', 'settings']); // read out, not written
   assert.doesNotMatch(first, /data-t=|<span/);
-  assert.match(first, /<button class="speak-out holds" id="speak-out" data-t-label="hold_to_speak">/);
+  assert.match(first, /<button class="speak-out" id="speak-out" data-t-label="answer_today">/);
 });
 
 test('the key to a voice is kept on a phone only when its owner says so, since phones are shared', () => {
@@ -122,9 +122,8 @@ test('one voice on its own has a way back, and that is where it can be saved, re
 test('nobody is asked for a topic before they speak, and beside a voice the microphone answers it', () => {
   const [code, page] = ['app.js', 'index.html'].map((name) => readFileSync(new URL(`../naanum/static/${name}`, import.meta.url), 'utf8'));
   assert.match(code, /const next = \(\) => \(now\.screen === 'home' && now\.picked\) \|\| 'open';/);
-  assert.match(code, /speakOut\.attach\(\$\('speak-out'\), \(\) => \(answerable\(\) \? toThem\(\) : answering\(next\(\)\)\)\)/);
+  assert.match(code, /on\('speak-out', [^\n]*location\.assign\(answerable\(\) \? toThem\(\)\.href : `\/tell\?q=\$\{next\(\)\}`\)/);
   assert.match(code, /\$\('last-question'\)\.textContent = say\(`q_\$\{next\(\)\}`\)/); // the list ends beside the microphone, so both ask the same
-  assert.doesNotMatch(page, /href="\/tell\?q=/); // speaking is never a page of its own
 });
 
 test('someone sees their own voice in the feed while a person is still listening to it', () => {

@@ -114,7 +114,6 @@
       <h1 class="small" tabindex="-1" data-t="letter_title"></h1>
       <p data-t="letter_lead"></p>
       <p class="note" data-t="letter_privacy"></p>
-      <label class="field"><span data-t="letter_language"></span><select id="letter-language"></select></label>
       <label class="main photo"><span data-t="letter_photo"></span><input type="file" id="letter-photo" accept="image/*"></label>
     </div>
     <div id="letter-read" hidden>
@@ -122,7 +121,7 @@
       <p class="words" id="letter-about"></p>
       <div id="letter-facts-holder"><h2 data-t="letter_facts"></h2><ul class="facts" id="letter-facts"></ul></div>
       <p class="note" data-t="letter_check"></p>
-      <details><summary data-t="letter_words"></summary><p id="letter-words"></p></details>
+      <details><summary data-t="letter_words"></summary><p id="letter-words" dir="auto"></p></details>
       <div class="official"><p data-t="legal_note"></p><a class="plain" href="tel:15100" data-t="legal_help"></a></div>
       <div class="actions">
         <button class="main" id="letter-find" data-t="letter_find"></button>
@@ -322,7 +321,7 @@
 <nav class="tabs" id="tabs">
   <a href="/" data-tab="feed" data-t-label="tab_feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5H14.5V15h-5v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></svg></a>
   <a href="/?go=find" data-tab="find" data-t-label="tab_find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.2 16.2L20.5 20.5"/></svg></a>
-  <button class="speak-out holds" id="speak-out" data-t-label="hold_to_speak"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg></button>
+  <button class="speak-out" id="speak-out" data-t-label="answer_today"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg></button>
   <a href="/?go=timeline" data-tab="timeline" data-t-label="tab_timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg></a>
   <a href="/?go=settings" data-tab="settings" data-t-label="tab_settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.1 5.2L10.4 2.7L13.6 2.7L13.9 5.2L15.5 5.8L17.4 4.3L19.7 6.6L18.2 8.5L18.8 10.1L21.3 10.4L21.3 13.6L18.8 13.9L18.2 15.5L19.7 17.4L17.4 19.7L15.5 18.2L13.9 18.8L13.6 21.3L10.4 21.3L10.1 18.8L8.5 18.2L6.6 19.7L4.3 17.4L5.8 15.5L5.2 13.9L2.7 13.6L2.7 10.4L5.2 10.1L5.8 8.5L4.3 6.6L6.6 4.3L8.5 5.8z"/><circle cx="12" cy="12" r="2.9"/></svg></a>
 </nav>
