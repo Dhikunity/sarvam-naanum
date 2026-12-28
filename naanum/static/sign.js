@@ -1,0 +1,86 @@
+// Type or say anything, in any language, and see it in Indian Sign Language. Nothing here is posted.
+
+import { t } from './i18n.js';
+import { htmlLang, languageOf } from './languages.js';
+import { arrive } from './motion.js';
+import { call, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage, scrollPage, whenTextsArrive } from './page.js';
+import { createSigning } from './signing.js';
+
+const $ = (id) => document.getElementById(id);
+const TRIES = [['ta-IN', 'என் அம்மா ரொம்ப சந்தோஷமா இருக்காங்க'], ['hi-IN', 'कल मैं स्कूल नहीं जाऊँगा'], ['en-IN', 'Where is the hospital?'], ['te-IN', 'నాకు సహాయం కావాలి']];
+const now = { screen: 'sign', language: firstLanguage(), problem: null, busy: null };
+const say = (key, blanks) => t(key, now.language, blanks);
+
+const signing = createSigning({ say });
+const speaker = createSpeaker($('speak'), {
+  say, busy: () => Boolean(now.busy), label: () => say('sign_label'), write: true, draw,
+  onStart() { signing.stop(); now.problem = null; },
+  onBlob(blob) {
+    const form = new FormData();
+    form.append('audio', blob, 'speech');
+    form.append('language', now.language);
+    work('writing_down', async () => {
+      const { text, language } = await call('/hear', { method: 'POST', body: form });
+      await turn(text, language);
+    });
+  },
+  onText: (text) => work('sign_making', () => turn(text, languageOf(text, now.language))),
+  onError(code) { now.problem = { code }; draw(); },
+});
+
+async function work(busy, job) {
+  if (now.busy) return;
+  Object.assign(now, { busy, problem: null });
+  signing.stop();
+  draw();
+  try { await job(); } catch (problem) { now.problem = problem?.code ? problem : { code: 'unavailable', show_help: true }; }
+  now.busy = null;
+  draw();
+}
+
+async function turn(text, language) {
+  now.busy = 'sign_making';
+  draw();
+  const { result, sentences } = await call('/signs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, language }) });
+  if (result === 'help') return go('help');
+  $('lead').hidden = true;
+  $('speak').querySelector('textarea').value = text;
+  await signing.show(sentences, language);
+  scrollPage(0);
+}
+
+function go(screen) {
+  signing.stop();
+  now.screen = screen;
+  draw();
+  scrollPage(0);
+  const section = document.querySelector(`[data-screen="${screen}"]`);
+  arrive(section);
+  section.querySelector('h1').focus({ preventScroll: true });
+}
+
+function draw() {
+  drawTexts(now.language);
+  for (const section of document.querySelectorAll('[data-screen]')) section.hidden = section.dataset.screen !== now.screen;
+  $('get-help').hidden = now.screen === 'help';
+  $('busy').textContent = now.busy ? say(now.busy) : '';
+  for (const button of $('tries').children) button.disabled = Boolean(now.busy);
+  drawProblem(now.problem, now.language);
+  speaker.draw();
+  signing.draw();
+}
+
+$('tries').append(...TRIES.map(([language, text]) => {
+  const button = Object.assign(document.createElement('button'), { className: 'chip', textContent: text, lang: htmlLang(language) });
+  button.addEventListener('click', () => work('sign_making', () => turn(text, language)));
+  return button;
+}));
+$('get-help').addEventListener('click', () => { now.problem = null; go('help'); });
+$('problem-help').addEventListener('click', () => { now.problem = null; go('help'); });
+$('help-back').addEventListener('click', () => go('sign'));
+$('language').addEventListener('change', (event) => { now.language = event.target.value; keepLanguage(now.language); draw(); });
+addEventListener('pagehide', () => speaker.cancel());
+whenTextsArrive(draw);
+$('person').append(signing.element);
+signing.ready();
+go('sign');

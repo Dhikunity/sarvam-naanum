@@ -46,7 +46,7 @@ export function createTaps(quick = 300) {
 }
 
 /** `language` is the reader's. `call` asks the server. The rest is what the page does when someone taps. */
-export function createFeed({ audio, language, call, busy, topic, under, onPlay, onTap, onOpen, onHelp, onProblem }) {
+export function createFeed({ audio, language, call, busy, topic, under, onPlay, onTap, onOpen, onHelp, onProblem, onSign }) {
   const lists = new Map(); // each list on the page, and the posts drawn in it
   let playing = null;      // the id of the voice in the player
   let playingIn = null;    // the list it was played from
@@ -151,7 +151,7 @@ export function createFeed({ audio, language, call, busy, topic, under, onPlay, 
     item.dataset.colour = part('.flower').dataset.colour;
     // Anywhere on a voice plays or pauses it. The flower does the same for a keyboard or a screen reader.
     item.addEventListener('click', (event) => {
-      if (event.target.closest('button, a')) return;
+      if (event.target.closest('button, a, .signing')) return;
       if (taps(event.timeStamp) === 'play') return play(post.voice, holder);
       if (audio.paused) play(post.voice, holder);
       if (!post.voice.mine.includes('naanum')) onTap(post.voice, 'naanum', part('[data-do="naanum"]'));
@@ -159,6 +159,7 @@ export function createFeed({ audio, language, call, busy, topic, under, onPlay, 
     part('.flower-play').addEventListener('click', () => play(post.voice, holder));
     part('.show').addEventListener('click', () => { if (post.voice.clip.caption) { post.original = !post.original; post.draw(); } else translate(post.voice); });
     part('.post-help').addEventListener('click', onHelp);
+    part('.in-signs').addEventListener('click', (event) => onSign(post.voice, event.currentTarget, part('.does')));
     part('[data-do="responded"]').addEventListener('click', () => onOpen(post.voice, rows()));
     part('[data-do="naanum"]').addEventListener('click', (event) => onTap(post.voice, 'naanum', event.currentTarget));
 
@@ -200,6 +201,7 @@ export function createFeed({ audio, language, call, busy, topic, under, onPlay, 
       part('.heard').title = now.heard ? say('heard_by', { count: now.heard }) : say('first_listener');
       part('.heard').setAttribute('aria-label', part('.heard').title);
       nameIcons(item, now, say, { few: true, busy: busy() });
+      part('.in-signs').setAttribute('aria-label', part('.in-signs').title = say('sign_link'));
       post.progress();
     };
     return post;

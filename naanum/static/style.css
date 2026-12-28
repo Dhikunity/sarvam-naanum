@@ -442,6 +442,23 @@ mark { padding: 0 .3rem; border-radius: .3rem; background: var(--me); color: var
 .helping { display: flex; flex-direction: column; align-items: center; gap: 1rem; min-height: 72vh; }
 .helping .flower { flex: none; width: 9rem; height: 9rem; margin-top: 1rem; }
 .helping .turns { width: 100%; }
+.signing { width: 100%; display: flex; flex-direction: column; gap: .6rem; }
+.signing canvas { width: 100%; aspect-ratio: 1; border-radius: 1.2rem; background: #eef1fb; touch-action: pan-y; cursor: grab; }
+.sign-words { display: flex; flex-wrap: wrap; gap: .3rem .45rem; font-size: 1.05rem; line-height: 1.45; }
+.sign-words span { padding: .05rem .45rem; border-radius: .5rem; border-bottom: 2px solid transparent; }
+.sign-words .now { background: var(--rani); color: #fff; }
+.sign-words .unsigned { border-bottom: 2px dotted currentColor; border-radius: 0; }
+.signing .pace { padding: 0 .9rem; border-radius: .8rem; font-weight: 600; font-size: .95rem; }
+.signing .pace[aria-pressed="true"] { background: var(--ink); color: #fff; }
+#speak textarea { min-height: 5.5rem; border: 1.5px solid currentColor; border-radius: .8rem; }
+.checking { display: flex; gap: .75rem; }
+.checking button { flex: 1; }
+.checking [aria-pressed="true"] { background: var(--ink); color: #fff; }
+.tries { display: flex; flex-wrap: wrap; gap: .6rem; }
+.tries .chip { font-size: 1rem; }
+.in-signs[aria-busy="true"] { animation: signs-wait 1s ease-in-out infinite alternate; }
+@keyframes signs-wait { to { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .in-signs[aria-busy="true"] { animation: none; opacity: .5; } }
 .turns { flex: 1; margin: 0; padding: 0 0 .6rem; list-style: none; display: flex; flex-direction: column; justify-content: flex-end; gap: 1rem; }
 .turns li, .unsent { max-width: 90%; padding: .8rem 1rem; display: flex; flex-direction: column; gap: .5rem; }
 .turns .words, .unsent .words { font-size: 1.25rem; }

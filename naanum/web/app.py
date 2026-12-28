@@ -103,6 +103,14 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection, kee
         rules = _HEADERS["Content-Security-Policy"] + "; connect-src 'self' wss://*.sarvam.ai"
         return FileResponse(STATIC / "helper.html", headers={"Content-Security-Policy": rules})
 
+    @app.get("/sign")
+    async def in_signs():
+        return FileResponse(STATIC / "sign.html")
+
+    @app.get("/sign/check")
+    async def check_signs():
+        return FileResponse(STATIC / "check.html")
+
     @app.get("/both")
     async def both_sides():
         return FileResponse(STATIC / "both.html")

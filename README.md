@@ -67,7 +67,7 @@ translation starts when someone finishes speaking, so that the whole sentence ca
 | Dictate | Tidies a spoken question before you send it: it drops the "um"s and false starts. You see it first, and can keep your exact words. The exact words are always checked for danger, and nobody's story or live talk is ever tidied |
 | Content Studio voice cloning | Lets someone hear a storyteller in their own language and in **that person's own voice**. Only with a separate yes from the storyteller, off until they give it, and always labelled |
 | Document AI | Reads a photographed letter or notice, so that you can find someone who has been through the same |
-| Token Factory (`glm5.3-flash`) | A second judge of tone next to Prism in the Kind Filter, and the one-sentence explanation of a letter |
+| Token Factory (`glm5.3-flash`) | A second judge of tone next to Prism in the Kind Filter, the one-sentence explanation of a letter, and the order of the signs in Indian Sign Language |
 | Sarvam 105B | Names the words to beep, suggests gentler ones, writes a one-line summary used only for matching, and translated the screens into eight languages |
 
 ## Languages
@@ -141,6 +141,9 @@ National Legal Services Authority. Stories about life abroad point to the neares
   voice read your words instead of yours, and you can remove everything at any time.
 - **Know when someone answers.** If you turn it on, your phone tells you when someone says Naanum to your voice, answers you, or shares something
   you have lived too. It never shows anyone's words, name or topic.
+- **See it in Indian Sign Language (a trial).** The hands under every voice show it signed by a 3D person, and at `/sign` anyone can type or say something in
+  any of the 23 languages and see it signed. The words light up with the signs. A name is spelled by hand, and a word we have no sign for is shown as
+  a word, never made up.
 - **Try both sides** of a live talk on your own, at `/both`.
 
 ## Rules the app keeps
@@ -166,6 +169,10 @@ Python with FastAPI, SQLite, ffmpeg and plain JavaScript, around the Sarvam mode
 
 Live talk needs no special connection: each page asks for what is new, and the answer waits until something happens. So it also
 suits hosts that allow only ordinary requests.
+
+The person who signs is drawn by the app itself in WebGL2, without a 3D library. The movements were read from four open sets of recordings of real signers:
+INCLUDE, ISL-CSLTR, Amrita SLR and ISLAN (all CC BY 4.0). [signs/README.md](signs/README.md) says who made them and how we used them. Sarvam puts the words
+into the order of Indian Sign Language, using only the 398 signs and 25 letters we have. Our code checks that every sign exists, and that a "not" is never lost.
 
 Notifications use the browser's own push service (Google's, Apple's, Mozilla's or Microsoft's). Each message is encrypted for that one phone, so
 the service can't read it. Naanum links a browser to a voice only while its owner has notifications on, and never sends a message anywhere else.
@@ -293,6 +300,9 @@ again. The rough word was gone and the other words were still there.
   just the last part. That's why Naanum checks the exact words for danger first.
 - The Kind Filter can miss a rough word, beep one too many, or take a friend's teasing for an insult. The gentler word it
   suggests can also shift the meaning, so the speaker reads it before choosing it.
+- **Signing is a trial. No deaf signer has checked it yet**, and the app says so under every signed voice. It makes simple sentences from 398 signs, so many words
+  have none: "now", "need", "when" and "exam", for example. There is no J. Signs differ between regions, and faces say less than a real signer's. It can't replace an
+  interpreter. The help screen is never signed automatically. People who use Indian Sign Language can mark each sign right or wrong at `/sign/check`.
 - Live talk is by turns, not a phone call. Real people can only meet through a link with a room code.
 - A question's reply is shown only in the browser that sent it.
 - On an iPhone, notifications work only after adding Naanum to the home screen, and only for voices recorded there. A real message reached Chrome on a
@@ -301,6 +311,5 @@ again. The rough word was gone and the other words were still there.
 
 ## What comes next
 
-We would like to work with Sarvam on Indian Sign Language, so that an animated signer can tell these stories to deaf
-people, with deaf advisers from the start. This isn't built. Until then, every story has captions, and every
-conversation can be typed and read.
+We want deaf advisers to correct and extend the signs, and would like to work with Sarvam on a model for Indian Sign Language, one that can
+also read signs, so that deaf people can tell their own stories here. That isn't built. Every story has captions, and every conversation can be typed and read.

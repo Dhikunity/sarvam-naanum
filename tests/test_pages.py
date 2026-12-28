@@ -20,7 +20,7 @@ def test_pages_load_nothing_from_other_companies(api):
     assert "default-src 'self'" in page.headers["content-security-policy"]
     assert page.headers["referrer-policy"] == "no-referrer"
     static = Path("naanum/static")
-    ours = [f for f in static.iterdir() if f.is_file()]
+    ours = [f for f in static.iterdir() if f.is_file() and f.suffix != ".bin"]  # that one is numbers: the movements of the signs
     assert not [f.name for f in ours if re.search(r"https?://(?!www\.w3\.org)", f.read_text())]
     # GSAP is served from here too. The only addresses in it are the ones in its licence note and its help messages.
     assert set(re.findall(r"https?://([\w.]+)", (static / "vendor" / "gsap.min.js").read_text())) <= {"gsap.com", "www.w3.org"}

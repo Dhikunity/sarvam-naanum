@@ -10,6 +10,7 @@ import { createNotices } from './notices.js';
 import { smaller } from './photo.js';
 import { createSpeakOut } from './speakout.js';
 import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, forgetVoice, keepLanguage, keptVoices, sendLink, stillWaiting, whenTextsArrive, scrollPage } from './page.js';
+import { createVoiceSigning } from './signing.js';
 
 const $ = (id) => document.getElementById(id);
 const PLAY = 'M8 5v14l11.5-7z', PAUSE = 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z';
@@ -247,8 +248,15 @@ const feed = createFeed({
   language: () => now.language, busy: () => Boolean(now.busy),
   topic: () => (now.screen === 'home' ? now.today?.question : null),
   under: () => (now.screen === 'story' ? now.story?.id : null),
-  onPlay: () => audio.pause(), onTap: tap, onHelp: () => needHelp(),
+  onPlay: () => { audio.pause(); signs.close(); }, onTap: tap,
+  onSign: (voice, button, place) => signs.toggle(voice, button, place), onHelp: () => needHelp(),
   onOpen: (voice, rows) => openVoice(voice.id, rows, () => $('responding').scrollIntoView()), // they came to respond
+  onProblem: (problem) => { now.problem = problem; draw(); },
+});
+
+const signs = createVoiceSigning({
+  say, call, language: () => now.language,
+  onStart() { audio.pause(); feed.pause(); now.problem = null; draw(); },
   onProblem: (problem) => { now.problem = problem; draw(); },
 });
 

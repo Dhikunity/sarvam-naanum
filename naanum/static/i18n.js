@@ -2193,6 +2193,76 @@ export const STRINGS = {
     'hi-IN': 'माइक्रोफ़ोन इस्तेमाल नहीं हो पाया। ब्राउज़र की सेटिंग में अनुमति देकर फिर कोशिश करें।',
     'en-IN': 'The microphone can’t be used. Allow it in your browser’s settings, then try again.',
   },
+  sign_link: {
+    'ta-IN': 'சைகை மொழியில பாருங்க',
+    'hi-IN': 'सांकेतिक भाषा में देखें',
+    'en-IN': 'See it in sign language',
+  },
+  sign_title: {
+    'ta-IN': 'எந்த மொழியும், இந்திய சைகை மொழியில',
+    'hi-IN': 'कोई भी भाषा, भारतीय सांकेतिक भाषा में',
+    'en-IN': 'Any language, in Indian Sign Language',
+  },
+  sign_lead: {
+    'ta-IN': 'டைப் பண்ணுங்க, இல்லனா பேசுங்க. இவங்க அத சைகையில சொல்லுவாங்க.',
+    'hi-IN': 'लिखिए या बोलिए। ये उसे इशारों में कहेंगे।',
+    'en-IN': 'Type or speak. This person will sign it.',
+  },
+  sign_label: {
+    'ta-IN': 'சைகையில பாக்க வேண்டியத டைப் பண்ணுங்க',
+    'hi-IN': 'जो इशारों में देखना है, लिखिए',
+    'en-IN': 'What should be signed?',
+  },
+  sign_kept: {
+    'ta-IN': 'இங்க சொல்றது எதுவும் போஸ்ட் ஆகாது.',
+    'hi-IN': 'यहाँ कही कोई बात पोस्ट नहीं होती।',
+    'en-IN': 'Nothing you say here is posted.',
+  },
+  sign_from: {
+    'ta-IN': 'இந்த சைகைகள் எல்லாம் உண்மையான சைகை மொழி பதிவுகள்ல இருந்து வந்தவை: INCLUDE, ISL-CSLTR, Amrita SLR, ISLAN (CC BY 4.0).',
+    'hi-IN': 'ये इशारे असली सांकेतिक भाषा की रिकॉर्डिंग से लिए गए हैं: INCLUDE, ISL-CSLTR, Amrita SLR, ISLAN (CC BY 4.0)।',
+    'en-IN': 'The movements come from recordings of real signers: INCLUDE, ISL-CSLTR, Amrita SLR and ISLAN (CC BY 4.0).',
+  },
+  sign_making: {
+    'ta-IN': 'சைகையா மாத்துறோம்…',
+    'hi-IN': 'इशारों में बदल रहे हैं…',
+    'en-IN': 'Turning it into signs…',
+  },
+  sign_play: {
+    'ta-IN': 'சைகைய காட்டுங்க',
+    'hi-IN': 'इशारे दिखाएँ',
+    'en-IN': 'Show the signs',
+  },
+  sign_again: {
+    'ta-IN': 'மறுபடியும்',
+    'hi-IN': 'फिर से',
+    'en-IN': 'Again',
+  },
+  sign_slower: {
+    'ta-IN': 'மெதுவா',
+    'hi-IN': 'धीरे',
+    'en-IN': 'Slower',
+  },
+  sign_person: {
+    'ta-IN': 'சைகை மொழியில பேசுற ஒருத்தர்',
+    'hi-IN': 'सांकेतिक भाषा में बोलता एक व्यक्ति',
+    'en-IN': 'A person signing',
+  },
+  sign_missing: {
+    'ta-IN': 'புள்ளி கோடு இருக்கிற வார்த்தைக்கு எங்ககிட்ட இன்னும் சைகை இல்ல.',
+    'hi-IN': 'जिन शब्दों के नीचे बिंदु हैं, उनका इशारा हमारे पास अभी नहीं है।',
+    'en-IN': 'We don’t have a sign yet for the dotted words.',
+  },
+  sign_trial: {
+    'ta-IN': 'சோதனை முயற்சி. தானியங்கி சைகை, காது கேளாத ஒருத்தர் இன்னும் சரிபார்க்கல. முக்கியமான விஷயத்துக்கு மொழிபெயர்ப்பாளர கேளுங்க.',
+    'hi-IN': 'यह परीक्षण है। इशारे अपने आप बने हैं, किसी बधिर व्यक्ति ने अभी जाँचे नहीं हैं। ज़रूरी बातों के लिए दुभाषिए से पूछें।',
+    'en-IN': 'Trial. Automatic signing, not yet checked by a deaf signer. For anything important, ask an interpreter.',
+  },
+  error_no_3d: {
+    'ta-IN': 'இந்த ஃபோன்ல 3D காட்ட முடியல.',
+    'hi-IN': 'इस फ़ोन पर 3D नहीं दिखाया जा सकता।',
+    'en-IN': 'This phone can’t show 3D.',
+  },
   held_title: {
     'ta-IN': 'உங்க குரல் தயார்',
     'hi-IN': 'आपकी आवाज़ तैयार है',

@@ -1,5 +1,6 @@
 """Stories and their clips: storing, approving, publishing and removing."""
 
+import json
 import secrets
 import sqlite3
 from dataclasses import dataclass, field
@@ -278,6 +279,17 @@ class StoryStore:
                 " JOIN caption ON caption.clip_id = clip.id WHERE clip.id = ? AND caption.language = ? AND caption.text = ?"
                 " AND own_voice IS NOT NULL", (audio, clip_id, language, said))
         return kept.rowcount == 1
+
+    def signs_in(self, clip_id: int, language: str, text: str, book: str) -> list[dict] | None:
+        row = self._conn.execute("SELECT signs FROM signed WHERE clip_id = ? AND language = ? AND text = ? AND book = ?",
+                                 (clip_id, language, text, book)).fetchone()
+        return json.loads(row["signs"]) if row else None
+
+    def keep_signs(self, clip_id: int, language: str, text: str, book: str, signs: list[dict]) -> None:
+        with self._conn:
+            if self._conn.execute("SELECT 1 FROM clip WHERE id = ?", (clip_id,)).fetchone():
+                self._conn.execute("INSERT OR REPLACE INTO signed VALUES (?, ?, ?, ?, ?)",
+                                   (clip_id, language, text, book, json.dumps(signs, ensure_ascii=False)))
 
     def flag(self, story_id: int) -> None:
         """A danger check triggered on this story, so it must carry the help link."""

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Naanum: any language in Indian Sign Language</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/vendor/gsap.min.js"></script>
+<script type="module" src="/static/sign.js"></script>
+</head>
+<body class="phone" data-sky="paper">
+
+<header class="bar">
+  <a class="brand" href="/" lang="ta" data-t-label="to_start">நானும்</a>
+  <span class="icon picker">
+    <select id="language" data-t-label="language_label">
+      <option value="en-IN" lang="en">English</option>
+    </select>
+    <svg viewBox="0 0 24 24" aria-hidden="true"><text x="2.5" y="13" font-size="12">A</text><text x="10" y="19.5" font-size="11.5" lang="ta">அ</text></svg>
+  </span>
+  <button class="icon help" id="get-help" data-t-label="help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="4"/><path d="M5.3 5.3l3.9 3.9M14.8 14.8l3.9 3.9M18.7 5.3l-3.9 3.9M9.2 14.8l-3.9 3.9"/></svg></button>
+</header>
+
+<main>
+  <noscript><p class="note">Naanum needs JavaScript. If you need someone now, call <a href="tel:14416">14416</a>.</p></noscript>
+
+  <p class="note" id="screen-note" hidden></p>
+
+  <section data-screen="sign" data-sky="paper" hidden>
+    <h1 tabindex="-1" data-t="sign_title"></h1>
+    <p id="lead" data-t="sign_lead"></p>
+    <div id="person"></div>
+    <div class="speaker" id="speak"></div>
+    <div class="tries" id="tries"></div>
+    <p class="note" data-t="sign_kept"></p>
+    <p class="note" data-t="sign_from"></p>
+  </section>
+
+  <section data-screen="help" data-sky="morning" hidden>
+    <h1 tabindex="-1" data-t="help_title"></h1>
+    <div class="actions">
+      <a class="main call" href="tel:14416" data-t="help_call">Call Tele MANAS 14416</a>
+      <p class="note" data-t="help_free"></p>
+      <a class="plain" href="tel:112" data-t="help_danger">If someone is in danger right now, call 112</a>
+    </div>
+    <p data-t="help_trust"></p>
+    <div class="actions">
+      <button class="link" id="help-back" data-t="go_back"></button>
+    </div>
+  </section>
+
+  <div class="notices">
+    <p id="busy" class="busy" role="status"></p>
+    <div role="alert">
+      <div id="problem" class="problem" hidden>
+        <p id="problem-text"></p>
+        <button class="link" id="problem-help" data-t="help"></button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<template id="speaker">
+  <div class="voice">
+    <button class="mic"><span class="mic-text"></span><span class="mic-left" aria-hidden="true"></span></button>
+    <p class="note mic-hint"></p>
+  </div>
+  <form class="typing" hidden>
+    <textarea rows="3" maxlength="500" enterkeyhint="send"></textarea>
+    <button class="main" data-t="continue"></button>
+  </form>
+  <button class="link swap"></button>
+</template>
+
+</body>
+</html>

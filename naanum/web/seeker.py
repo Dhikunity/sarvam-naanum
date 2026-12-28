@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, 
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
-from naanum import letters, voices
+from naanum import letters, signs, voices
 from naanum.budget import judge_paise, letter_paise, speech_paise, text_paise, weigh_paise
 from naanum.config import CAPTIONED, LANGUAGES, MAX_TYPED_CHARS, VOICES
 from naanum.kindness import MASK, classify_twice
@@ -107,6 +107,20 @@ async def said_to_helper(request: Request, message: Message):
     except (SafetyUnavailable, SarvamError):
         raise ApiError("unavailable") from None
     return {"result": "ok"}
+
+
+@router.post("/signs")
+async def sign(request: Request, message: Message):
+    """What someone typed or said, in the order of Indian Sign Language. Naanum doesn't keep it."""
+    text = _text(message)
+    try:
+        text_en = await _checked_english(request, message)
+        if text_en is None:
+            return {"result": "help"}
+        _spend(request, signs.SIGNS_PAISE)
+        return {"result": "signs", "sentences": await signs.to_signs(request.app.state.client, text, text_en, signs.book())}
+    except SarvamError:
+        raise ApiError("unavailable") from None
 
 
 @router.post("/letter")
@@ -271,6 +285,29 @@ async def clip_in_their_voice(request: Request, clip_id: int, lang: Reads):
         found = await _translated(request, story, found, lang)
         story, _ = _published_clip(request, clip_id)
     return await own_voice.read_out(request, story, found, lang, lambda paise: _spend(request, paise))
+
+
+@router.post("/clips/{clip_id}/signs")
+async def clip_in_signs(request: Request, clip_id: int, lang: Reads):
+    """A published voice in signs. The first person who asks pays for it, and it is kept for everyone after."""
+    story, found = _published_clip(request, clip_id)
+    found = await _translated(request, story, found, lang)
+    language = lang if lang in found.captions else story.language
+    caption, store, known = found.captions.get(language), request.app.state.stories, signs.book()
+    text = " ".join(caption.text.replace(MASK, " ").split()) if caption else ""
+    if not text:
+        raise ApiError("gone")
+    made = store.signs_in(clip_id, language, text, known.version)
+    if made is None:
+        _spend(request, signs.SIGNS_PAISE + text_paise(len(text)))
+        try:
+            text_en = await request.app.state.client.translate(text, language, "en-IN")
+            made = await signs.to_signs(request.app.state.client, text, text_en, known)
+        except SarvamError:
+            raise ApiError("unavailable") from None
+        _published_clip(request, clip_id)  # it may have been removed while we were waiting
+        store.keep_signs(clip_id, language, text, known.version, made)
+    return {"sentences": made}
 
 
 @router.post("/stories/{story_id}/reached")

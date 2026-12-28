@@ -58,6 +58,14 @@ CREATE TABLE IF NOT EXISTS voiced (  -- translations read in a copy of the story
     audio BLOB NOT NULL,  -- kept in here, so that it goes when the clip, the translation or the yes goes
     PRIMARY KEY (clip_id, language)
 );
+CREATE TABLE IF NOT EXISTS signed (  -- a voice in Indian Sign Language, made for the first person who asked
+    clip_id INTEGER NOT NULL REFERENCES clip ON DELETE CASCADE,
+    language TEXT NOT NULL,  -- of the words that stand beside the signs
+    text TEXT NOT NULL,  -- the words they were made from, and the list of signs. If either changes, they are made again
+    book TEXT NOT NULL,
+    signs TEXT NOT NULL,
+    PRIMARY KEY (clip_id, language)
+);
 CREATE TABLE IF NOT EXISTS question (  -- only questions that passed both checks are ever stored
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     story_id INTEGER NOT NULL REFERENCES story ON DELETE CASCADE,

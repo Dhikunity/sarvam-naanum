@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Naanum: check the signs</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+<script defer src="/static/vendor/gsap.min.js"></script>
+<script type="module" src="/static/check.js"></script>
+</head>
+<body class="phone" data-sky="paper">
+
+<header class="bar">
+  <a class="brand" href="/" lang="ta">நானும்</a>
+</header>
+
+<main>
+  <noscript><p class="note">Naanum needs JavaScript. If you need someone now, call <a href="tel:14416">14416</a>.</p></noscript>
+
+  <section data-screen="check" data-sky="paper">
+    <h1 tabindex="-1">Are these signs right?</h1>
+    <p>For people who use Indian Sign Language. Watch each sign and say if it means the word. Signs marked wrong are taken out of Naanum.</p>
+    <h2 id="word"></h2>
+    <div id="person"></div>
+    <div class="checking">
+      <button class="chip" id="right">Right</button>
+      <button class="chip" id="wrong">Wrong</button>
+      <button class="chip" id="skip">Not sure</button>
+    </div>
+    <p class="note" id="count" role="status"></p>
+    <button class="main" id="copy">Copy my answers</button>
+    <p class="note">Your answers stay on this phone until you copy them and send them to us. We don’t need your name.</p>
+    <button class="link" id="back">Go back one sign</button>
+  </section>
+</main>
+
+</body>
+</html>
