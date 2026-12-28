@@ -1,7 +1,7 @@
 # Where the signs come from
 
 The person who signs in Naanum moves the way real signers moved. We read only the positions of their body, hands and face from open
-recordings, and put those on our own 3D person. No recording and no signer's face is in this repository or in the app.
+recordings, and put those on a 3D person. No recording and no signer's face is in this repository or in the app.
 
 | Dataset | What we took | By | Licence |
 |---|---|---|---|
@@ -14,6 +14,12 @@ Changes we made: positions only, one body for every signer, smoothed, trimmed, 1
 [MediaPipe](https://github.com/google-ai-edge/mediapipe) (Apache 2.0).
 
 The order of the signs follows lessons 9 and 10 of the Indian Sign Language course of the National Institute of Open Schooling (course 230).
+
+## Who signs
+
+The person is `Male_Adult_17` from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT licence, Copyright (c) 2020 Microsoft), in the version for the web by
+[rocketbox-threejs](https://github.com/ch-bas/rocketbox-threejs). `avatar.mjs` keeps the upper body, the bones we move and eight shapes of the face. `avatar_pictures.py` takes the
+maker's name off the jacket and makes its black stripe blue, because hands are hard to see in front of black. The licence is in `naanum/static/person.txt`.
 
 ## How sure are we?
 

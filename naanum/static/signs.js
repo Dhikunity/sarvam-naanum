@@ -1,7 +1,8 @@
 // The movements of the signs, and how they follow one another. Nothing here touches the page.
 // The movements are points read from recordings of real signers. See signs/README.md for whose they are.
 
-const SIZE = 145, ARMS = 12, REST = SIZE - ARMS; // one frame, as signer.js draws it
+export const SIZE = 145; // one frame: right arm (elbow, wrist) and 20 points of the hand around the wrist, the same for the left, head (5), face (8)
+const ARMS = 12, REST = SIZE - ARMS;
 const ARM_AT = [0, 1, 2, 3, 4, 5, 66, 67, 68, 69, 70, 71]; // where the arms are in a frame. They are kept more finely than the rest
 const OTHERS = Array.from({ length: SIZE }, (_, i) => i).filter((i) => !ARM_AT.includes(i));
 const LETTER = 420, NO_SIGN = 700, BETWEEN = 380, SLOWEST = 420, QUICKEST = 160; // thousandths of a second

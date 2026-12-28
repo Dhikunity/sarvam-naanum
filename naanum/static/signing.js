@@ -27,8 +27,14 @@ export function createSigning({ say }) {
   element.className = 'signing'; words.className = 'sign-words'; does.className = 'does'; missing.className = note.className = 'note'; pace.className = 'pace';
   does.append(play, again, pace);
   element.append(canvas, words, does, missing, note);
-  let signer, library = null, line = null, time = 0, before = null, running = false, slow = false, turn = 0, shown = -1;
+  let signer = null, making = null, library = null, line = null, time = 0, before = null, running = false, slow = false, turn = 0, shown = -1;
 
+  /** The person and the signs, fetched together and only once. */
+  async function gather() {
+    making ??= createSigner(canvas).catch((problem) => { making = null; throw problem; });
+    [signer, library] = await Promise.all([making, loadSigns()]);
+    return signer !== null;
+  }
   function paint() {
     const { frame, item } = line ? line.at(time) : { frame: library.rest, item: null };
     signer.draw(frame, turn);
@@ -87,18 +93,15 @@ export function createSigning({ say }) {
     element, draw, stop,
     /** The person, standing still. Nothing happens on a phone that can't show them: `show` says so when it matters. */
     async ready() {
-      signer ??= createSigner(canvas);
-      if (!signer) return;
-      try { library = await loadSigns(); } catch { return; }
-      if (!line) paint();
+      const here = await gather().catch(() => false);
+      if (here && !line) paint();
     },
     /** One sign on its own, for whoever checks them. */
     async one(name) { await this.show([{ face: '', items: [name.length === 1 && /[A-Z]/.test(name) && !SELF.has(name) ? { spell: name, said: name } : { sign: name, said: name }] }], 'en-IN'); },
     /** Throws {code} when this phone can't draw in 3D or the signs don't arrive. */
     async show(sentences, language) {
-      signer ??= createSigner(canvas);
-      if (!signer) throw { code: 'no_3d' };
-      try { library = await loadSigns(); } catch { throw { code: 'unavailable' }; }
+      const here = await gather().catch(() => { throw { code: 'unavailable' }; });
+      if (!here) throw { code: 'no_3d' };
       line = createTimeline(sentences, library);
       words.lang = htmlLang(language);
       words.replaceChildren(...line.items.map((item) => {

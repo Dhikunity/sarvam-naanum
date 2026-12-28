@@ -170,7 +170,8 @@ Python with FastAPI, SQLite, ffmpeg and plain JavaScript, around the Sarvam mode
 Live talk needs no special connection: each page asks for what is new, and the answer waits until something happens. So it also
 suits hosts that allow only ordinary requests.
 
-The person who signs is drawn by the app itself in WebGL2, without a 3D library. The movements were read from four open sets of recordings of real signers:
+The person who signs is a character from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT licence). The app draws and moves him itself in
+WebGL2, without a 3D library: every finger follows the finger of a real signer. The movements were read from four open sets of recordings of real signers:
 INCLUDE, ISL-CSLTR, Amrita SLR and ISLAN (all CC BY 4.0). [signs/README.md](signs/README.md) says who made them and how we used them. Sarvam puts the words
 into the order of Indian Sign Language, using only the 398 signs and 25 letters we have. Our code checks that every sign exists, and that a "not" is never lost.
 
