@@ -16,7 +16,7 @@ It does two things:
 
 You speak in your own voice and your own language, in up to 28 seconds, and Sarvam works out which language it is. Someone who doesn't speak your language opens it, hears your real voice and reads it in
 theirs. If they have lived it too, they say **Naanum**. They can save it, repost it, respond with their own voice, ask you
-something, or talk with you live while Sarvam translates.
+something, or talk with you live while Sarvam translates. Every voice can also be seen in **Indian Sign Language**, signed by a 3D person (a trial).
 
 In the feed every voice is a flower. Tap one, and it opens petal by petal while they speak and their words light up. Then the next voice begins.
 Under it all is one round button with two linked rings, the Naanum sign. Hold it to speak, on every main screen. Beside it are **Feed**, **Find**, **Timeline** and **Settings**, where you choose your language and turn notifications on. On a computer it is
@@ -26,11 +26,15 @@ what it has been like for them.
 
 > Everyone shares their success. Naanum shares how they got there.
 
-Built for the Sarvam Year-End Hackathon 2026. **Live link:** https://naanum.development.catalystappsail.in (the public beta opens on 28 December 2026)
+Built for the Sarvam Year-End Hackathon 2026. **Live link:** https://naanum.development.catalystappsail.in (public beta since 28 December 2026)
 
 ![Three phone screens. The feed, where every voice is a flower. A voice playing, with its flower opening and its words lighting up. The same feed in Tamil.](pictures/feed.png)
 
 *The feed in English, a voice playing, and the same feed in Tamil. These are samples, and the app says so on each one.*
+
+![Three phone screens. The same 3D person signs a Tamil, a Hindi and an English sentence, and the word they are signing lights up.](pictures/signs.png)
+
+*Tamil, Hindi and English, in Indian Sign Language. The movements come from recordings of real signers. It is a trial: no deaf signer has checked it yet.*
 
 ## Try it in two minutes
 
@@ -38,6 +42,7 @@ Built for the Sarvam Year-End Hackathon 2026. **Live link:** https://naanum.deve
 2. **Listen.** Tap a flower. Someone speaks Malayalam, Bengali or Kannada, and you read it in your language.
 3. **Find.** Tap Find and say, or type, "I failed two college papers and I'm scared to tell my family". Try it in Tamil or Hindi too.
 4. **Share.** Hold the round button, say what you feel, let go, and post. A person listens to it once before it goes out.
+5. **See it signed.** Tap the hands under any voice. Or open [/sign](https://naanum.development.catalystappsail.in/sign) and type a sentence in your language.
 
 ## Sarvam is the heart of it
 
@@ -68,7 +73,7 @@ translation starts when someone finishes speaking, so that the whole sentence ca
 | Content Studio voice cloning | Lets someone hear a storyteller in their own language and in **that person's own voice**. Only with a separate yes from the storyteller, off until they give it, and always labelled |
 | Document AI | Reads a photographed letter or notice, so that you can find someone who has been through the same |
 | Token Factory (`glm5.3-flash`) | A second judge of tone next to Prism in the Kind Filter, the one-sentence explanation of a letter, and the order of the signs in Indian Sign Language |
-| Sarvam 105B | Names the words to beep, suggests gentler ones, writes a one-line summary used only for matching, and translated the screens into eight languages |
+| Sarvam 105B | Names the words to beep, suggests gentler ones, writes a one-line summary used only for matching, and translated the screens into eight languages. It also puts the signs in order when GLM can't |
 
 ## Languages
 
@@ -170,7 +175,7 @@ Python with FastAPI, SQLite, ffmpeg and plain JavaScript, around the Sarvam mode
 Live talk needs no special connection: each page asks for what is new, and the answer waits until something happens. So it also
 suits hosts that allow only ordinary requests.
 
-The person who signs is a character from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT licence). The app draws and moves him itself in
+The 3D person is a character from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT licence). The app draws and moves the character itself in
 WebGL2, without a 3D library: every finger follows the finger of a real signer. The movements were read from four open sets of recordings of real signers:
 INCLUDE, ISL-CSLTR, Amrita SLR and ISLAN (all CC BY 4.0). [signs/README.md](signs/README.md) says who made them and how we used them. Sarvam puts the words
 into the order of Indian Sign Language, using only the 398 signs and 25 letters we have. Our code checks that every sign exists, and that a "not" is never lost.
