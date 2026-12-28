@@ -1,14 +1,15 @@
 import { arrive } from './motion.js';
 import { t } from './i18n.js';
 import { fillLanguages } from './languages.js';
-import { call, drawProblem, drawTexts, firstLanguage, follow, keepLanguage, whenTextsArrive } from './page.js';
+import { call, drawProblem, drawTexts, firstLanguage, follow, keepLanguage, leavePage, paint, whenTextsArrive } from './page.js';
 
 const $ = (id) => document.getElementById(id);
-const now = { screen: 'start', language: firstLanguage(), busy: null, problem: null, side: 'seeker', fresh: new Set(), before: 'start' };
+const now = { screen: 'start', language: firstLanguage(), busy: null, problem: null, side: 'seeker', fresh: new Set() };
 const say = (key, blanks) => t(key, now.language, blanks);
 const NAMES = { seeker: 'your_side', teller: 'raahi_side' };
 
-function go(screen) {
+function go(screen, { remember = true } = {}) {
+  if (remember && screen !== now.screen) history.pushState({ screen }, '');
   now.screen = screen;
   draw();
   scrollTo(0, 0);
@@ -21,7 +22,7 @@ function draw() {
   drawTexts(now.language);
   for (const section of document.querySelectorAll('[data-screen]')) {
     section.hidden = section.dataset.screen !== now.screen;
-    if (!section.hidden) document.body.dataset.sky = section.dataset.sky;
+    if (!section.hidden) paint(section.dataset.sky);
   }
   for (const button of document.querySelectorAll('button[data-side]')) {
     const { side } = button.dataset, name = say(side === 'seeker' ? 'your_side' : 'raahi_side');
@@ -68,11 +69,18 @@ addEventListener('message', ({ origin, source, data }) => {
 for (const button of document.querySelectorAll('button[data-side]')) {
   button.addEventListener('click', () => { now.side = button.dataset.side; now.fresh.delete(now.side); draw(); });
 }
-$('again').addEventListener('click', () => { $('sides').replaceChildren(); go('start'); });
-const help = () => { now.before = now.screen; go('help'); };
+$('again').addEventListener('click', () => history.back());
+$('go-back').addEventListener('click', leavePage);
+/** Going back from the talk ends it, on both sides. */
+addEventListener('popstate', ({ state }) => {
+  const talking = Boolean($('sides').firstChild), screen = state?.screen ?? 'start';
+  if (screen === 'start') $('sides').replaceChildren();
+  go(screen === 'sides' && !talking ? 'start' : screen, { remember: false });
+});
+const help = () => go('help');
 $('get-help').addEventListener('click', help);
 $('problem-help').addEventListener('click', help);
-$('help-back').addEventListener('click', () => go(now.before));
+$('help-back').addEventListener('click', () => history.back());
 whenTextsArrive(draw);
 $('language').addEventListener('change', (event) => {
   const { language, other } = $('start').elements;
@@ -86,4 +94,4 @@ $('language').addEventListener('change', (event) => {
 for (const name of ['language', 'other']) fillLanguages($('start').elements[name]);
 $('start').elements.language.value = now.language;
 $('start').elements.other.value = now.language === 'hi-IN' ? 'ta-IN' : 'hi-IN';
-go('start');
+go(history.state?.screen === 'help' ? 'help' : 'start', { remember: false });

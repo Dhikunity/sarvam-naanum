@@ -1,0 +1,627 @@
+"""Walks through the whole app like a person with a phone, and says what doesn't work. Uses the practice server, so it costs nothing.
+
+Run: uv run --with playwright python -m checks.walk            every walk
+     uv run --with playwright python -m checks.walk back menu  only these
+Needs Google Chrome.
+"""
+
+import asyncio
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+from pathlib import Path
+
+from playwright.async_api import async_playwright
+
+PORT = 8772
+HOME = f"http://localhost:{PORT}"
+PHONE = {"viewport": {"width": 390, "height": 760}, "has_touch": True, "is_mobile": True, "device_scale_factor": 2}
+LOG = Path(tempfile.gettempdir()) / f"naanum-walk-{PORT}.txt"
+WALKS = {}
+
+
+def walk(run):
+    WALKS[run.__name__] = run
+    return run
+
+
+class Phone:
+    """One person with one phone. `see` notes what should be true."""
+
+    def __init__(self, name, context, page):
+        self.name, self.context, self.page, self.good, self.bad = name, context, page, 0, []
+        page.set_default_timeout(6000)
+        page.on("pageerror", lambda error: self.bad.append(f"script error: {str(error)[:200]}"))
+
+    def see(self, true, what, found=""):
+        if true:
+            self.good += 1
+        else:
+            self.bad.append(f"{what}{f'  (found: {str(found)[:160]})' if found != '' else ''}")
+
+    async def open(self, path="/", ready=900):
+        await self.page.goto("about:blank")  # the same address again would only refresh what is there
+        await self.page.goto(HOME + path)
+        await self.page.wait_for_timeout(ready)
+
+    async def tap(self, what, wait=450):
+        target = self.page.locator(what).locator("visible=true").first
+        await target.scroll_into_view_if_needed()
+        await target.tap()
+        await self.page.wait_for_timeout(wait)
+
+    async def back(self, wait=700):
+        await self.page.go_back(wait_until="commit")
+        await self.page.wait_for_timeout(wait)
+
+    async def screen(self):
+        return await self.page.evaluate("document.querySelector('[data-screen]:not([hidden])')?.dataset.screen + '@' + location.pathname")
+
+    async def on(self, screen, path, what):
+        for _ in range(20):
+            found = await self.screen()
+            if found == f"{screen}@{path}":
+                break
+            await self.page.wait_for_timeout(100)
+        self.see(found == f"{screen}@{path}", what, found)
+
+    async def until(self, true, seconds=12):
+        """The page allows no code from outside, so this asks again and again."""
+        for _ in range(int(seconds * 10)):
+            if await self.page.evaluate(true):
+                return await self.page.wait_for_timeout(300)
+            await self.page.wait_for_timeout(100)
+
+    async def tab(self, name):
+        await self.tap(f'[data-tab="{name}"]')
+
+    async def scrolled(self):
+        return await self.page.evaluate("Math.max(scrollY, document.querySelector('main').scrollTop)")
+
+    async def text(self, what="body"):
+        return await self.page.locator(what).first.inner_text()
+
+    async def find(self, words):
+        await self.tab("find")
+        if await self.page.locator("#home-speaker textarea").is_hidden():
+            await self.tap("#home-speaker .swap")
+        await self.page.locator("#home-speaker textarea").fill(words)
+        await self.tap("#home-speaker .main", 300)
+        await self.until("document.querySelector('[data-screen=\"find\"]').hidden")
+
+
+SCREENS = {"feed": "home", "find": "find", "timeline": "timeline", "settings": "settings"}
+
+
+@walk
+async def tabs(me):
+    await me.open()
+    for name in ("find", "timeline", "settings", "feed"):
+        await me.tab(name)
+        await me.on(SCREENS[name], "/", f"the {name} icon opens its screen")
+        now = await me.page.locator(".tabs [aria-current]").get_attribute("data-tab")
+        me.see(now == name, f"the {name} icon is marked as the one we are on", now)
+    for screen in ("settings", "timeline", "find", "home"):
+        await me.back()
+        await me.on(screen, "/", f"back goes through the screens, to {screen}")
+    await me.page.go_forward()
+    await me.on("find", "/", "forward works")
+
+
+@walk
+async def refresh(me):
+    for name in ("find", "timeline", "settings"):
+        await me.open()
+        await me.tab(name)
+        await me.page.reload()
+        await me.page.wait_for_timeout(800)
+        await me.on(SCREENS[name], "/", f"pulling down to refresh stays on {name}")
+    await me.open()
+    await me.tap('#feed [data-do="responded"]', 900)
+    name = await me.text("#story-title")
+    await me.page.reload()
+    await me.page.wait_for_timeout(1200)
+    await me.on("story", "/", "refresh stays on the voice")
+    me.see(await me.text("#story-title") == name, "refresh shows the same voice", await me.text("#story-title"))
+
+
+@walk
+async def places(me):
+    await me.open()
+    third = me.page.locator('#feed .post [data-do="responded"]').nth(3)
+    await third.scroll_into_view_if_needed()
+    await me.page.wait_for_timeout(300)
+    before = await me.scrolled()
+    await third.tap()
+    await me.page.wait_for_timeout(900)
+    await me.on("story", "/", "the reply icon opens the voice")
+    await me.tap("#story-back", 900)
+    await me.on("home", "/", "the arrow goes back to the feed")
+    after = await me.scrolled()
+    me.see(before > 100 and abs(after - before) < 60, "back returns to the same place in the feed", f"{before} then {after}")
+
+
+@walk
+async def pages(me):
+    """Back from another page returns to the screen someone left."""
+    for name in ("find", "timeline"):
+        await me.open()
+        await me.tab(name)
+        await me.page.evaluate("document.querySelector('#speak-out').dispatchEvent(new Event('x')); location.assign('/tell?q=open&write=1')")
+        await me.page.wait_for_timeout(1000)
+        await me.on("answer", "/tell", "speaking opens the page to share")
+        await me.back(1200)
+        await me.on(SCREENS[name], "/", f"back from sharing returns to {name}")
+    await me.open()
+    await me.tap('#feed [data-do="responded"]', 900)
+    name = await me.text("#story-title")
+    await me.page.evaluate("location.assign('/tell?q=open&write=1')")
+    await me.page.wait_for_timeout(1000)
+    await me.back(1500)
+    await me.on("story", "/", "back from responding returns to the voice")
+    me.see(await me.text("#story-title") == name, "and it is the same voice", await me.text("#story-title"))
+
+
+@walk
+async def signs(me):
+    await me.open()
+    await me.tap(".to-signs", 1500)
+    await me.on("sign", "/sign", "the hands icon opens signing")
+    me.see(await me.page.locator(".tabs:visible").count() == 1, "the signing page has the icons at the bottom")
+    me.see(await me.page.locator(".back:visible").count() == 1, "the signing page has a back arrow")
+    button, icons = [await me.page.locator(one).bounding_box() for one in ("#speak .main", ".tabs")]
+    me.see(button["y"] + button["height"] <= icons["y"], "the box and its button are above the icons", f"{button} {icons}")
+    await me.tap("#get-help")
+    await me.on("help", "/sign", "help opens on the signing page")
+    await me.back()
+    await me.on("sign", "/sign", "back from help returns to signing")
+    await me.tap("#get-help")
+    await me.tap("#help-back")
+    await me.on("sign", "/sign", "the go back button in help returns to signing")
+    await me.back()
+    await me.on("home", "/", "back from signing returns to the feed")
+
+
+@walk
+async def voices(me):
+    """From a voice to the one it responds to, and back."""
+    await me.open()
+    await me.tap('#feed [data-do="responded"]', 900)
+    first = await me.text("#story-title")
+    if await me.page.locator("#responses .post").count():
+        ids = await me.page.evaluate("fetch('/api/voices?lang=en-IN').then(r=>r.json()).then(v=>v.voices[0].id)")
+        inner = await me.page.evaluate("id=>fetch('/api/stories/'+id+'?lang=en-IN').then(r=>r.json()).then(s=>s.responses[0].id)", ids)
+        await me.open(f"/?voice={inner}", 1200)
+        await me.on("story", "/", "a link to a response opens it")
+        second = await me.text("#story-title")
+        await me.tap("#story-to", 900)
+        me.see(await me.text("#story-title") == first, "it leads to the voice it responds to", await me.text("#story-title"))
+        await me.back(1200)
+        await me.on("story", "/", "back from there stays on a voice")
+        me.see(await me.text("#story-title") == second, "back returns to the response", await me.text("#story-title"))
+        await me.back(1000)
+        await me.on("home", "/", "and back again to the feed")
+
+
+@walk
+async def menu(me):
+    await me.open()
+    await me.tap('#feed [data-do="responded"]', 900)
+    opened = "document.querySelector('.menu').open"
+    await me.tap(".menu summary")
+    me.see(await me.page.evaluate(opened), "the three dots open")
+    box = await me.page.locator(".menu > div").bounding_box()
+    me.see(box["x"] >= 0 and box["x"] + box["width"] <= 390 and box["y"] + box["height"] <= 760, "the menu is inside the screen", box)
+    await me.page.locator("#story-title").tap()
+    await me.page.wait_for_timeout(200)
+    me.see(not await me.page.evaluate(opened), "a tap elsewhere closes the menu")
+    await me.page.evaluate("document.querySelector('.menu').open = true")
+    await me.page.keyboard.press("Escape")
+    me.see(not await me.page.evaluate(opened), "Escape closes the menu")
+    await me.page.evaluate("document.querySelector('.menu').open = true")
+    await me.tap('.menu [data-do="saved"]', 700)
+    me.see(await me.page.locator('.menu [data-do="saved"]').get_attribute("aria-pressed") == "true", "save works")
+    me.see(not await me.page.evaluate(opened), "choosing something closes the menu")
+    await me.page.evaluate("document.querySelector('.menu').open = true")
+    await me.tap('.menu [data-do="reposted"]', 700)
+    await me.back()
+    await me.tab("timeline")
+    await me.page.wait_for_timeout(700)
+    me.see(await me.page.locator("#saved .post").count() == 1, "a saved voice is in the timeline")
+    me.see(await me.page.locator("#reposted .post").count() == 1, "a reposted voice is in the timeline")
+    await me.page.locator("#saved .post [data-do='responded']").tap()
+    await me.page.wait_for_timeout(900)
+    await me.on("story", "/", "a saved voice opens")
+    me.see(not await me.page.evaluate(opened), "the menu starts closed on the next voice")
+    await me.back()
+    await me.on("timeline", "/", "back returns to the timeline")
+
+
+@walk
+async def helping(me):
+    await me.open()
+    for name in ("find", "timeline", "settings", "feed"):
+        await me.tab(name)
+        await me.tap("#get-help")
+        await me.on("help", "/", f"help opens from {name}")
+        calls = await me.page.evaluate("[...document.querySelectorAll('[data-screen=help] a')].map(a=>a.href).join()")
+        me.see("tel:14416" in calls and "tel:112" in calls, "help has both numbers", calls)
+        await me.tap("#help-back")
+        await me.on(SCREENS[name], "/", f"go back returns to {name}")
+    await me.tab("settings")
+    await me.tap("#settings-help")
+    await me.on("help", "/", "help in settings opens")
+    await me.page.reload()
+    await me.page.wait_for_timeout(700)
+    await me.on("help", "/", "refreshing help keeps it on the screen")
+    await me.tap("#help-back")
+    await me.on("settings", "/", "and go back still works")
+
+
+@walk
+async def finding(me):
+    await me.open()
+    await me.find("I failed my exam")
+    await me.on("results", "/", "typing finds people")
+    await me.tap('#results [data-do="responded"]', 900)
+    await me.on("story", "/", "a result opens")
+    await me.back()
+    await me.on("results", "/", "back returns to the results")
+    me.see(await me.page.locator("#results .post").count() > 0, "the results are still there")
+    await me.back()
+    await me.on("find", "/", "back returns to find")
+    for theme in ("motivation", "abroad", "legal", "confidence", "exam", "job", "money"):
+        await me.tap(f'[data-theme="{theme}"]', 1200)
+        found = await me.screen()
+        me.see(found in ("results@/", "none@/"), f"the topic {theme} opens", found)
+        await me.tab("find")
+    await me.find("zzz qqq")
+    await me.on("none", "/", "nobody found says so")
+    await me.tap("#none-again")
+    await me.on("find", "/", "say it another way returns to find")
+
+
+@walk
+async def asking(me):
+    await me.open()
+    await me.find("I failed my exam")
+    await me.tap('#results [data-do="responded"]', 900)
+    await me.tap("#ask-speaker .swap")
+    await me.page.locator("#ask-speaker textarea").fill("Who helped you?")
+    await me.tap("#ask-speaker .main", 3500)
+    me.see("Who helped you?" in await me.text("#story-question"), "a question is shown on the voice")
+    await me.tap("#back-to-story")
+    me.see(await me.page.locator("#story-question").is_hidden(), "back to the story hides the question")
+    await me.back()
+    await me.on("results", "/", "back returns to the results")
+
+
+@walk
+async def letters(me):
+    await me.open("/?go=find")
+    await me.tap("#to-letter")
+    await me.on("letter", "/", "the letter screen opens")
+    photo = Path("pictures").glob("*.png").__next__()
+    await me.page.locator("#letter-photo").set_input_files(str(photo))
+    await me.page.wait_for_selector("#letter-read:not([hidden])", timeout=12000)
+    await me.page.wait_for_timeout(300)
+    me.see(len(await me.text("#letter-about")) > 10, "the letter is explained")
+    await me.tap("#letter-find", 300)
+    await me.until("document.querySelector('[data-screen=\"letter\"]').hidden")
+    await me.back()
+    await me.on("letter", "/", "back returns to the letter")
+    await me.tap("#letter-again")
+    me.see(await me.page.locator("#letter-ask").is_visible(), "another letter can be read")
+    await me.tap("#letter-back")
+    await me.on("find", "/", "go back returns to find")
+
+
+@walk
+async def listening(me):
+    await me.open()
+    playing = "!document.querySelector('#feed-audio').paused"
+    await me.tap("#feed .flower-play", 900)
+    me.see(await me.page.evaluate(playing), "a flower plays its voice")
+    await me.tap("#feed .flower-play")
+    me.see(not await me.page.evaluate(playing), "the same flower pauses it")
+    await me.tap("#feed .flower-play", 500)
+    await me.tab("find")
+    me.see(not await me.page.evaluate(playing), "the sound stops on another screen")
+    await me.back()
+    count = me.page.locator('#feed [data-do="naanum"]').first
+    await count.tap()
+    await me.page.wait_for_timeout(500)
+    me.see(await count.get_attribute("aria-pressed") == "true", "the Naanum icon counts")
+    await me.page.reload()
+    await me.page.wait_for_timeout(900)
+    me.see(await count.get_attribute("aria-pressed") == "true", "and is remembered")
+    await count.tap()
+    await me.page.wait_for_timeout(500)
+    me.see(await count.get_attribute("aria-pressed") == "false", "and can be taken back")
+    names = await me.page.evaluate("[...document.querySelectorAll('#topics option')].map(o=>o.value)")
+    for name in names:
+        await me.page.locator("#topics").select_option(name)
+        await me.page.wait_for_timeout(500)
+        me.see(await me.page.locator("#feed .post").count() > 0, f"the topic {name} has voices")
+    await me.tap("#feed .in-signs", 3500)
+    me.see(await me.page.locator("#feed .signing").count() == 1, "a voice is shown in signs")
+    await me.tap("#feed .in-signs")
+    me.see(await me.page.locator("#feed .signing").count() == 0, "a second tap puts the signs away")
+
+
+@walk
+async def speaking(me):
+    """Records with a pretend microphone, posts, hears it back, and removes it."""
+    await me.open()
+    await me.tab("find")
+    await me.tap("#speak-out", 1500)
+    me.see(await me.page.locator(".speaking:visible").count() == 1, "one tap starts recording")
+    await me.back(700)
+    me.see(await me.page.locator(".speaking:visible").count() == 0, "back stops recording")
+    await me.on("find", "/", "back while recording only stops the recording")
+    await me.tap("#speak-out", 900)
+    await me.tap(".speaking .cancel")
+    me.see(await me.page.locator(".speaking:visible").count() == 0, "discard closes it")
+    await me.tap("#speak-out", 2600)
+    await me.page.locator(".speaking .stage").tap()
+    await me.page.wait_for_timeout(1500)
+    await me.on("agree", "/tell", "a recording leads to its form")
+    me.see(await me.page.locator("#held .play").is_visible(), "the recording can be heard first")
+    await me.page.locator("[name=nickname]").fill("Walker")
+    await me.page.locator("[name=adult]").check()
+    await me.page.locator("[name=consent]").check()
+    await me.tap("#agree-go", 4500)
+    if (await me.screen()).startswith("choose"):
+        await me.tap("#choose-beep", 3500)
+        await me.tap("#next", 3000)
+    await me.on("story", "/tell", "the voice is posted")
+    await me.tab("timeline")
+    await me.page.wait_for_timeout(900)
+    me.see("Walker" in await me.text("#mine"), "it is in the timeline")
+    await me.tap("#mine .voice-row", 1200)
+    await me.on("story", "/tell", "and opens from there")
+    await me.back(1200)
+    await me.on("timeline", "/", "back returns to the timeline")
+    await me.tab("feed")
+    await me.page.wait_for_timeout(800)
+    me.see(await me.page.locator("#waiting:visible").count() == 1, "it waits above the feed")
+    await me.tap("#waiting .voice-row", 1200)
+    me.page.once("dialog", lambda box: asyncio.ensure_future(box.accept()))
+    if not await me.page.evaluate("document.querySelector('#more').open"):
+        await me.tap("#more summary")
+    await me.tap("#remove", 1200)
+    await me.on("end", "/tell", "it can be removed")
+    await me.tap('[data-screen="end"] .main', 1000)
+    me.see(await me.page.locator("#waiting:visible").count() == 0, "and is gone from the feed")
+
+
+@walk
+async def typing(me):
+    await me.open()
+    await me.tap("#speak-out", 900)
+    await me.tap(".speaking .write", 1000)
+    await me.on("answer", "/tell", "type instead opens a box")
+    await me.page.locator("#answer-speaker textarea").fill("I spoke in front of my whole class today.")
+    await me.tap("#answer-speaker .main", 700)
+    await me.on("agree", "/tell", "then the form")
+    await me.back()
+    await me.on("answer", "/tell", "back returns to the box")
+    me.see("whole class" in await me.page.locator("#answer-speaker textarea").input_value(), "and the words are still there")
+    await me.back(1000)
+    await me.on("home", "/", "back again returns to the feed")
+
+
+@walk
+async def links(me):
+    for path, screen in (("/?voice=999999", "home@/"), ("/?timeline=nothing", "home@/"), ("/tell#nothing", "end@/tell"), ("/?q=hackathon", "home@/"), ("/?go=nothing", "home@/")):
+        await me.open(path, 1300)
+        found = await me.screen()
+        me.see(found == screen, f"the link {path} is handled", found)
+    for path in ("/live", "/both", "/helper", "/sign/check", "/tell"):
+        await me.open(path, 1000)
+        words = (await me.text()).strip()
+        me.see(len(words) > 20 and "Internal" not in words, f"{path} says something", words)
+        me.see(await me.page.locator('a[href="/"]:visible').count() > 0, f"{path} has a way home")
+    reply = await me.page.goto(HOME + "/nothing-here")
+    words = await me.text()
+    me.see(reply.status == 404 and "{" not in words, "a wrong address gets a page, not code", words)
+
+
+@walk
+async def offline(me):
+    await me.open()
+    await me.context.set_offline(True)
+    await me.tap('#feed [data-do="responded"]', 700)
+    me.see(await me.page.locator("#problem:visible").count() == 1, "without internet it says so")
+    await me.context.set_offline(False)
+    await me.tap('#feed [data-do="responded"]', 900)
+    await me.on("story", "/", "and works again when it is back")
+    me.see(await me.page.locator("#problem:visible").count() == 0, "the message goes away")
+
+
+async def post_typed(me, words, nickname="Walker"):
+    await me.tap("#speak-out", 900)
+    await me.tap(".speaking .write", 1000)
+    await me.page.locator("#answer-speaker textarea").fill(words)
+    await me.tap("#answer-speaker .main", 700)
+    await me.page.locator("[name=nickname]").fill(nickname)
+    for name in ("adult", "consent"):
+        await me.page.locator(f"[name={name}]").check()
+    await me.tap("#agree-go", 300)
+    await me.until("!document.querySelector('[data-screen=story]').hidden")
+
+
+@walk
+async def posted(me):
+    """After posting, back skips the forms and returns to where someone was."""
+    await me.open()
+    await me.tab("timeline")
+    await post_typed(me, "I baked my first cake today.")
+    await me.on("story", "/tell", "typed words are posted")
+    await me.back(2000)
+    await me.on("timeline", "/", "back after posting returns to the timeline, not to the form")
+    me.see("Walker" in await me.text("#mine"), "which already shows the new voice")
+    await me.tap("#speak-out", 900)
+    await me.tap(".speaking .write", 1000)
+    me.see(await me.page.locator("#go-back").is_visible(), "the page to share has an arrow")
+    await me.tap("#get-help")
+    await me.on("help", "/tell", "help opens while sharing")
+    await me.tap("#help-back")
+    await me.on("answer", "/tell", "and go back returns to sharing")
+    await me.tap("#go-back", 1200)
+    await me.on("timeline", "/", "the arrow leaves to the timeline")
+
+
+@walk
+async def approving(me):
+    """What someone posts reaches everyone once the administrator says yes."""
+    await me.open()
+    await post_typed(me, "My grandmother taught me to swim at sixty.", "Swimmer")
+    boss = await (await me.context.browser.new_context()).new_page()
+    boss.on("pageerror", lambda error: me.bad.append(f"administrator page: {error}"))
+    await boss.goto(HOME + "/admin")
+    card = boss.locator("article", has_text="Swimmer").first
+    await card.wait_for(timeout=8000)
+    for box in await card.locator(".steps input[type=checkbox]:visible").all():
+        await box.check()
+    boss.once("dialog", lambda box: asyncio.ensure_future(box.accept()))
+    await card.locator(".steps button", has_text="ublish").first.click()
+    await boss.wait_for_timeout(1500)
+    await boss.context.close()
+    other = await (await me.context.browser.new_context(**PHONE)).new_page()
+    await other.goto(HOME + "/?q=open")
+    await other.wait_for_timeout(1500)
+    me.see("Swimmer" in await other.locator("#feed").inner_text(), "a stranger sees it in the feed")
+    await other.context.close()
+
+
+@walk
+async def talking(me):
+    """Two phones in a live talk."""
+    link = next(line for line in LOG.read_text().splitlines() if "/tell#" in line).split("localhost:")[1].split("/", 1)[1]
+    key = link.split("#")[1]
+    context = await me.context.browser.new_context(**PHONE, permissions=["microphone"])
+    them = Phone("them", context, await context.new_page())
+    await them.open("/" + link, 1200)
+    number = await them.page.evaluate("key => fetch('/api/teller', {headers: {'X-Naanum-Story': key}}).then(r => r.json()).then(s => s.id)", key)
+    await them.tap("#live-on", 900)
+    me.see(await them.page.locator("#live-off").is_visible(), "a storyteller can be free to talk")
+    await me.open("/#room=practice-room")
+    await me.page.goto(f"{HOME}/?voice={number}")
+    await me.until("document.querySelector('#free-now')?.checkVisibility()", 5)
+    await me.tap("#free-talk")
+    await me.on("meet", "/", "the form to ask for a talk opens")
+    await me.tap("#meet-back")
+    await me.on("story", "/", "and goes back")
+    await me.until("document.querySelector('#free-now')?.checkVisibility()", 5)
+    await me.tap("#free-talk")
+    await me.page.locator("#meet [name=adult]").check()
+    await me.tap("#meet .main", 900)
+    await me.on("asking", "/", "asking shows the wait")
+    await me.tap("#stop-asking", 900)
+    await me.on("story", "/", "stopping returns to the voice")
+    await me.until("document.querySelector('#free-now')?.checkVisibility()", 5)
+    await me.tap("#free-talk")
+    if not await me.page.locator("#meet [name=adult]").is_checked():
+        await me.page.locator("#meet [name=adult]").check()
+    await me.tap("#meet .main", 900)
+    await them.until("document.querySelector('#talk-now')?.checkVisibility()", 5)
+    await them.tap("#talk-now", 1800)
+    for one in (me, them):
+        await one.on("talk", "/live", "the talk opens on both phones")
+    await me.tap("#talk-speaker .swap")
+    await me.page.locator("#talk-speaker textarea").fill("Hello, how did you do it?")
+    await me.tap("#talk-speaker .main", 300)
+    await them.until("document.querySelectorAll('#turns li').length > 0", 9)
+    me.see("Hello" in await them.text("#turns"), "the other person gets the words")
+    await me.tap("#report")
+    await me.on("report", "/live", "report opens")
+    await me.back()
+    await me.on("talk", "/live", "back returns to the talk")
+    await me.tap("#get-help")
+    await me.back()
+    await me.on("talk", "/live", "back from help returns to the talk")
+    await me.tap("#leave", 1200)
+    for one in (me, them):
+        await one.on("end", "/live", "leaving ends it for both")
+    await me.tap("#to-stories", 1200)
+    await me.on("home", "/", "and leads to the feed")
+    await them.tap("#to-my-story", 1200)
+    await them.on("story", "/tell", "the storyteller returns to their story")
+    me.bad += them.bad
+    me.good += them.good
+    await context.close()
+
+
+@walk
+async def both(me):
+    await me.open("/both")
+    await me.tap("#start .main", 2500)
+    await me.on("sides", "/both", "both sides open")
+    await me.tap("#get-help")
+    await me.back()
+    await me.on("sides", "/both", "back from help returns to the talk")
+    await me.back()
+    await me.on("start", "/both", "back again returns to the start")
+    me.see(await me.page.locator("#sides iframe").count() == 0, "and the talk is over")
+
+
+@walk
+async def settings(me):
+    await me.open()
+    await me.tab("settings")
+    for language in ("ta-IN", "hi-IN", "mr-IN", "ur-IN", "en-IN"):
+        await me.page.locator("#settings-language").select_option(language)
+        await me.page.wait_for_timeout(500)
+        me.see(await me.page.locator("#language").input_value() == language, f"both lists show {language}")
+    await me.page.locator("#language").select_option("ta-IN")
+    await me.page.wait_for_timeout(300)
+    await me.tab("feed")
+    await me.page.reload()
+    await me.page.wait_for_timeout(1000)
+    me.see(await me.page.evaluate("document.documentElement.lang") == "ta", "the language is remembered")
+    await me.tap(".to-signs", 1200)
+    me.see(await me.page.evaluate("document.documentElement.lang") == "ta", "also on the next page")
+
+
+async def main(names):
+    server = subprocess.Popen([sys.executable, "-u", "-c", f"import checks.practice as p; p.PORT = {PORT}; p.main()"], stdout=LOG.open("w"), stderr=subprocess.DEVNULL)
+    begun, failed = time.time(), 0
+    try:
+        for _ in range(240):
+            try:
+                urllib.request.urlopen(HOME + "/api/voices", timeout=1)
+                break
+            except OSError:
+                await asyncio.sleep(0.25)
+        async with async_playwright() as p:
+            chrome = await p.chromium.launch(channel="chrome", args=["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"])
+            room = asyncio.Semaphore(7)
+
+            async def go(name):
+                async with room:
+                    context = await chrome.new_context(**PHONE, permissions=["microphone"])
+                    me = Phone(name, context, await context.new_page())
+                    try:
+                        await asyncio.wait_for(WALKS[name](me), 80)
+                    except Exception as error:
+                        me.bad.append(f"stopped: {str(error).splitlines()[0][:200] or type(error).__name__}")
+                        if "Timeout" in str(error):
+                            me.bad.append("  " + " ".join(line.strip() for line in str(error).splitlines()[1:4])[:240])
+                    await context.close()
+                    return me
+
+            for me in await asyncio.gather(*(go(name) for name in names or WALKS)):
+                print(f"{'ok ' if not me.bad else 'BAD'} {me.name}: {me.good} right" + "".join(f"\n      - {bad}" for bad in me.bad))
+                failed += len(me.bad)
+            await chrome.close()
+    finally:
+        server.terminate()
+    print(f"{failed} wrong, {time.time() - begun:.0f} s")
+    return 1 if failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main(sys.argv[1:])))

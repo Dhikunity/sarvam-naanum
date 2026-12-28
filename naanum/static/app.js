@@ -9,7 +9,7 @@ import { arrive, createBridge, createKolam, createLooking, createTurning, petals
 import { createNotices } from './notices.js';
 import { smaller } from './photo.js';
 import { createSpeakOut } from './speakout.js';
-import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, forgetVoice, keepLanguage, keptVoices, sendLink, stillWaiting, whenTextsArrive, scrollPage } from './page.js';
+import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, forgetVoice, keepLanguage, keptVoices, paint, scrolled, sendLink, stillWaiting, whenTextsArrive, scrollPage } from './page.js';
 import { createVoiceSigning } from './signing.js';
 
 const $ = (id) => document.getElementById(id);
@@ -38,6 +38,7 @@ const now = {
   timeline: null,  // what this browser saved and reposted: {saved, reposted, link}
   passedOn: null,  // reposts that someone sent a link to
   tapping: false, copied: null,
+  marked: null,    // 'saved' or 'reposted', right after someone chose it
   replies: [],     // replies to this browser's questions that haven't been opened: {id, nickname}
 };
 let request = 0; // answers to anything the person has moved on from are dropped
@@ -78,12 +79,45 @@ function hush() { // nothing plays, and no microphone stays on behind another sc
 
 // ---------- moving between screens
 
-function go(screen, { remember = true } = {}) {
+// Each step of the phone's history remembers its screen, how far down it was, and which voices it showed, so that back,
+// forward and refresh all bring back the same thing. What someone said stays only in this page, never in the history.
+const SHOWN = ['message', 'letter', 'results', 'story', 'others', 'different', 'question', 'questionLanguage', 'clip', 'closest', 'sent', 'passedOn'];
+const visits = new Map(); // what each step showed, while this page is open
+let step = null;          // the one we are on: {screen, at, top, voice, voices, topic}
+let placeTo = 0;          // how far down to go once a list has arrived
+
+const ids = (voices) => voices?.map(({ id }) => id);
+function stepFor(screen) {
+  return {
+    screen, at: Math.random().toString(36).slice(2), top: 0, topic: now.picked,
+    voice: ['story', 'meet', 'asking'].includes(screen) ? now.story?.id : null,
+    voices: { results: ids(now.results), theirs: ids(now.passedOn) }[screen] ?? null,
+  };
+}
+/** Phones refuse this when it is done very often, and a lost place is not worth an error. */
+function note(change) {
+  step = { ...step, ...change };
+  try { history.replaceState(step, ''); } catch { /* the next one will do */ }
+}
+let settling = null;
+addEventListener('scroll', () => {
+  clearTimeout(settling);
+  settling = setTimeout(() => { if (step && Math.abs(scrolled() - step.top) > 4) note({ top: scrolled() }); }, 300);
+}, { capture: true, passive: true });
+history.scrollRestoration = 'manual';
+
+function go(screen, { remember = true, top = 0 } = {}) {
+  if (remember && (screen !== now.screen || (screen === 'story' && now.story.id !== step.voice))) {
+    note({ top: scrolled() });
+    step = stepFor(screen);
+    history.pushState(step, '');
+  }
   speakers.forEach((speaker) => speaker.cancel());
-  if (screen !== now.screen && remember) history.pushState({ screen }, '');
+  closeMenus();
   now.screen = screen;
   draw();
-  scrollPage(0);
+  placeTo = top;
+  scrollPage(top);
   const section = document.querySelector(`[data-screen="${screen}"]`);
   arrive(section);
   if (screen === 'home') lookForVoices();
@@ -93,12 +127,58 @@ function go(screen, { remember = true } = {}) {
   section.querySelector('h1').focus({ preventScroll: true });
 }
 
-addEventListener('popstate', (event) => {
-  const screen = event.state?.screen ?? 'home';
-  const ready = { said: now.message, letter: true, results: now.results, story: now.story, meet: now.free, theirs: now.passedOn }[screen] !== null && screen !== 'asking';
+/** Shows a step of the history again, from memory or, after a refresh, from the server. */
+function show(to) {
+  step = { ...stepFor('home'), ...to };
+  Object.assign(now, visits.get(step.at) ?? {});
   leave();
-  go(ready ? screen : 'home', { remember: false });
+  if (step.topic && step.topic !== now.picked) Object.assign(now, { picked: step.topic, today: { question: step.topic, questions: now.today?.questions ?? [], voices: null } });
+  const { screen, top, voice, voices } = step, again = { remember: false, top };
+  const missing = () => { if (now.screen === null) go('home', { remember: false }); };
+  if (['story', 'meet', 'asking'].includes(screen)) {
+    if (screen === 'meet' && now.free === voice && now.story?.id === voice) return go('meet', again);
+    if (visits.has(step.at) && now.story?.id === voice) {
+      if (now.free !== voice) now.free = null;
+      whoIsFree();
+      openClip(now.clip);
+      return go('story', again);
+    }
+    now.screen = null;
+    return work('finding', () => read(`/stories/${voice}`), (story) => openStory(story, again)).then(missing);
+  }
+  const kept = { results: 'results', theirs: 'passedOn' }[screen];
+  if (kept && !visits.has(step.at)) {
+    now.screen = null;
+    return work('finding', () => Promise.all((voices ?? []).map((id) => read(`/stories/${id}`).catch(() => null))), (found) => {
+      now[kept] = found.filter(Boolean);
+      go(now[kept].length ? screen : screen === 'results' ? 'find' : 'home', again);
+    }).then(missing);
+  }
+  go(screen === 'said' && !now.message ? 'find' : screen, again);
+}
+
+addEventListener('popstate', (event) => {
+  if (speakOut.isOpen() || document.querySelector('.menu[open]')) { // back closes what lies on top, and stays here
+    speakOut.cancel();
+    closeMenus();
+    return history.pushState(step, '');
+  }
+  show(event.state);
 });
+// Many phones keep a page as it was and show it again. What it lists may have changed on the page in between.
+addEventListener('pageshow', ({ persisted }) => {
+  if (!persisted) return;
+  setLanguage(firstLanguage());
+  refreshCaption();
+  if (now.screen === 'home') lookForVoices();
+  if (now.screen === 'timeline') lookAtTimeline();
+  lookForReplies();
+});
+
+/** The three dots close by themselves, as on any phone: after a choice, a tap elsewhere, Escape, or on another screen. */
+function closeMenus(except = null) { for (const menu of document.querySelectorAll('.menu[open]')) if (!menu.contains(except)) menu.open = false; }
+addEventListener('pointerdown', ({ target }) => closeMenus(target));
+addEventListener('keydown', ({ key }) => { if (key === 'Escape') closeMenus(); });
 
 // ---------- what the person does
 
@@ -165,16 +245,16 @@ function found(result, again) {
   go('none');
 }
 
-function openStory(story, { others = [], different = false } = {}) {
+function openStory(story, { others = [], different = false, ...how } = {}) {
   Object.assign(now, { story, others, different, question: null, sent: null, felt: false, free: null, declined: false });
   whoIsFree();
   openClip(story.clip);
   speakers.forEach((speaker) => speaker.clear());
-  go('story');
+  go('story', how);
 }
 
 function openClip(clip) {
-  Object.assign(now, { clip, showOriginal: false, played: false, thanks: false, copied: null });
+  Object.assign(now, { clip, showOriginal: false, played: false, thanks: false, copied: null, marked: null });
   forgetTheirs();
   if (clip) { audio.src = clip.audio; } else { audio.removeAttribute('src'); audio.load(); }
   if (clip) { clip.shownIn ??= now.language; refreshCaption(); }
@@ -190,13 +270,19 @@ async function lookForVoices(question = now.today?.question) {
   now.mine = mine;
   if (!today || (question && now.today && now.today.question !== question)) return; // another topic was chosen meanwhile
   now.today = today;
-  if (now.screen === 'home') draw();
+  if (now.screen === 'home') { draw(); settle(); }
 }
 
 async function lookAtTimeline() {
   const [marked, mine] = await Promise.all([read('/timeline').catch(() => now.timeline), myVoices()]);
   if (marked) now.timeline = { ...marked, mine };
-  if (now.screen === 'timeline') draw();
+  if (now.screen === 'timeline') { draw(); settle(); }
+}
+
+/** Back to where someone was in a list, unless they have already moved. */
+function settle() {
+  if (placeTo && !scrolled()) scrollPage(placeTo);
+  placeTo = 0;
 }
 
 /** This person's own voices, and how each is doing. One that has been removed is forgotten here too. */
@@ -228,6 +314,7 @@ async function tap(voice, kind, button) {
   try {
     Object.assign(voice, await call(`/stories/${voice.id}/${kind}`, { method: taken ? 'DELETE' : 'POST' }));
     if (kind === 'naanum' && !taken) petals(button);
+    now.marked = kind !== 'naanum' && !taken ? kind : null;
   } catch (problem) { now.problem = problem; }
   now.tapping = false;
   draw();
@@ -281,6 +368,7 @@ $('topics').addEventListener('change', ({ target: { value } }) => {
   feed.pause();
   now.copied = null;
   now.picked = now.today.question = value;
+  note({ topic: value, top: 0 });
   now.today.voices = null;
   draw();
   lookForVoices(value);
@@ -459,7 +547,7 @@ let asking = null;
 function stopAsking() { asking?.close(); asking = null; }
 
 function askToTalk() {
-  const declined = () => { stopAsking(); Object.assign(now, { free: null, declined: true }); go('story'); };
+  const declined = () => { stopAsking(); Object.assign(now, { free: null, declined: true }); history.go(-2); }; // past the form, to their story
   Object.assign(now, { declined: false, answerBy: Date.now() + 60000 });
   asking = connect({ as: 'seeker', code: roomCode(), story: now.story.id, language: now.language, adult: true }, {
     onAway: () => { if (asking) declined(); },
@@ -558,7 +646,7 @@ function draw() {
   $('language').disabled = Boolean(now.busy); // an answer on its way is in the language it was asked in
   for (const section of document.querySelectorAll('[data-screen]')) {
     section.hidden = section.dataset.screen !== now.screen;
-    if (!section.hidden) document.body.dataset.sky = section.dataset.sky;
+    if (!section.hidden) paint(section.dataset.sky);
   }
   for (const button of document.querySelectorAll('main .actions button, .chip')) button.disabled = Boolean(now.busy);
   $('help-back').disabled = $('im-safe').disabled = false;
@@ -606,6 +694,7 @@ function draw() {
     else link.removeAttribute('aria-current');
   }
   $('home-both').hidden = $('try-both').hidden = !now.both;
+  if (step) visits.set(step.at, Object.fromEntries(SHOWN.map((name) => [name, now[name]])));
 }
 
 function drawStory() {
@@ -646,7 +735,7 @@ function drawStory() {
   $('send-question').disabled = Boolean(now.busy);
   $('sent').textContent = now.sent ? say(`question_${now.sent}`, { name }) : '';
   if (!clip) return;
-  $('counts').textContent = now.copied === story.id ? say('link_ready') : heardBy(story);
+  $('counts').textContent = now.copied === story.id ? say('link_ready') : now.marked ? say(now.marked) : heardBy(story);
   nameIcons($('story-does'), story, say, { busy: Boolean(now.busy) });
   if ($('play').dataset.shown !== String(story.id)) { $('play').dataset.shown = story.id; plant($('play').querySelector('.flower'), story.id); }
   drawProgress();
@@ -729,7 +818,7 @@ on('settings-help', () => needHelp());
 on('theirs-home', startAgain);
 for (const button of $('story-does').querySelectorAll('[data-do]')) {
   const kind = button.dataset.do;
-  button.addEventListener('click', () => (kind === 'send' ? sendVoice(now.story) : tap(now.story, kind, button)));
+  button.addEventListener('click', () => { closeMenus(); if (kind === 'send') sendVoice(now.story); else tap(now.story, kind, button); });
 }
 for (const chip of document.querySelectorAll('[data-theme]')) {
   chip.addEventListener('click', () => { now.message = null; work('finding', () => read(`/themes/${chip.dataset.theme}`), found); });
@@ -741,7 +830,7 @@ for (const chip of document.querySelectorAll('[data-feeling]')) {
 on('free-talk', () => go('meet'));
 on('story-back', () => history.back());
 on('meet-back', () => history.back());
-on('stop-asking', () => { stopAsking(); go('story'); });
+on('stop-asking', () => { stopAsking(); history.go(-2); });
 $('send').addEventListener('submit', (event) => { event.preventDefault(); sendQuestion(); });
 $('meet').addEventListener('submit', (event) => { event.preventDefault(); askToTalk(); });
 addEventListener('hashchange', () => { roomCode(); whoIsFree(); });
@@ -758,8 +847,12 @@ if (isQuestion(opened.get('q'))) now.picked = opened.get('q');
 if (now.picked) now.today = { question: opened.get('q'), questions: [], voices: null };
 const firstScreen = { find: 'find', timeline: 'timeline', settings: 'settings' }[opened.get('go')] ?? 'home';
 forgetCarried(); // a voice that never reached the next page
-history.replaceState({ screen: firstScreen }, '', location.pathname);
-go(firstScreen, { remember: false });
+if (!location.search && history.state?.screen) show(history.state); // refreshed, or back from another page
+else {
+  step = stepFor(firstScreen);
+  history.replaceState(step, '', location.pathname);
+  go(firstScreen, { remember: false });
+}
 lookForReplies();
 if (/^\d+$/.test(opened.get('voice') ?? '')) openVoice(Number(opened.get('voice')));
 else if (opened.get('timeline')) openTheirs(opened.get('timeline'));

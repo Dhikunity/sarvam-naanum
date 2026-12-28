@@ -7,7 +7,7 @@ import { TOPICS, about, isQuestion, t, translatedNote } from './i18n.js';
 import { fillLanguages, hasVoice, htmlLang, languageOf } from './languages.js';
 import { createNotices } from './notices.js';
 import { createSpeakOut } from './speakout.js';
-import { call, callSound, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, follow, forgetVoice, keepLanguage, keepVoice, keptVoices, scrollPage } from './page.js';
+import { call, callSound, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, follow, forgetVoice, keepLanguage, keepVoice, keptVoices, leavePage, paint, scrollPage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
 const asks = new URLSearchParams(location.search);
@@ -29,6 +29,7 @@ const now = {
   free: null,      // 'on' while people can see this person is free to talk, 'off' after it has stopped
   wanted: null,    // someone asking to talk: {language, by}
   missed: false,
+  doneAt: null,    // the step of the history where this voice was posted. Nothing before it is worth going back to.
 };
 let request = 0; // answers to anything the person has moved on from are dropped
 
@@ -86,13 +87,21 @@ const look = async () => { now.story = await mine(); };
 
 // ---------- moving between screens
 
+const deep = () => history.state?.deep ?? 0; // how many steps into this page we are
+/** Back to the page someone came from, past every step of this one. */
+function leaveFrom(steps) {
+  history.go(-steps - 1);
+  const none = setTimeout(() => location.replace('/'), 600); // nothing came before this page
+  addEventListener('pagehide', () => clearTimeout(none), { once: true });
+}
+
 function go(screen, { prompt = now.prompt, asked = null, redo = false, remember = true } = {}) {
   const moved = prompt !== now.prompt || asked !== now.asked, same = screen === now.screen && !moved;
   audio.pause();
   speaker.cancel();
   if (moved) speaker.clear();
   Object.assign(now, { screen, prompt, asked, redo });
-  if (remember && !same) history.pushState({ screen, prompt, asked }, '');
+  if (remember && !same) history.pushState({ screen, prompt, asked, deep: deep() + 1 }, '');
   draw();
   scrollPage(0);
   const section = document.querySelector(`[data-screen="${screen}"]`);
@@ -106,7 +115,7 @@ function finish(end) {
   stopTalking();
   forgetVoice(now.key);
   Object.assign(now, { end, busy: null, story: null, key: '', problem: null });
-  history.replaceState({ screen: 'end' }, '', '/tell');
+  history.replaceState({ screen: 'end', deep: deep() }, '', '/tell');
   go('end', { remember: false });
 }
 
@@ -121,6 +130,8 @@ function resume() {
 
 addEventListener('popstate', (event) => {
   const { screen, prompt = 1, asked = null } = event.state ?? {};
+  if (speakOut.isOpen()) { speakOut.cancel(); return history.forward(); }
+  if (now.screen === 'end' || deep() < (now.doneAt ?? 0)) return leaveFrom(deep());
   if (location.hash.slice(1) !== now.key) return begin();
   request += 1;
   Object.assign(now, { busy: null, problem: null });
@@ -182,7 +193,7 @@ $('agree').addEventListener('submit', (event) => {
   work('opening', async () => {
     now.key = (await post('', agreed)).token;
     // From here on, the address of this page is the person's private link.
-    history.replaceState({ screen: 'answer', prompt: 1 }, '', `#${now.key}`);
+    history.replaceState({ screen: 'answer', prompt: 1, deep: deep() }, '', `#${now.key}`);
     await look();
   }, () => {
     go('answer', { prompt: 1, remember: false });
@@ -211,7 +222,7 @@ function send(form) {
     if (result === 'refused') now.problem = { code: 'refused' };
     now.held = null;
     if (result !== 'refused') speaker.clear();
-    if (result === 'posted') { if (now.keeps) remember(); go('story'); petals($('story-title')); }
+    if (result === 'posted') { if (now.keeps) remember(); go('story'); now.doneAt = deep(); petals($('story-title')); }
     if (result === 'choose') go('choose', place);
     if (result === 'added') go('answer', place);
     if (danger) { now.afterDanger = true; go('help'); }
@@ -242,7 +253,7 @@ function choose(choice) {
   work('making', async () => { await post(`/waiting/${waiting.id}/choice`, { choice }); await look(); }, () => go('answer', place));
 }
 
-function approve() { shareIt('/approve', now.story.revision, () => { if (now.keeps) remember(); }); }
+function approve() { shareIt('/approve', now.story.revision, () => { if (now.keeps) remember(); go('story'); now.doneAt = deep(); }); }
 function shareReply() { shareIt(`/questions/${now.asked}/approve`, questionOf(now.asked).reply.revision); }
 function shareIt(path, revision, then = () => {}) {
   work('sending', async () => {
@@ -576,12 +587,12 @@ function draw() {
   $('know-voice').textContent = agree.other_voice.checked ? say('know_other_voice') : say('know_voice');
   for (const section of document.querySelectorAll('[data-screen]')) {
     section.hidden = section.dataset.screen !== now.screen;
-    if (!section.hidden) document.body.dataset.sky = section.dataset.sky;
+    if (!section.hidden) paint(section.dataset.sky);
   }
   for (const option of $('topic').options) option.textContent = say(`t_${option.value}`);
   for (const button of document.querySelectorAll('main .actions button:not(#approve), #agree .main, #remove, #answers .link, #questions button')) button.disabled = Boolean(now.busy);
   $('help-back').disabled = false;
-  $('get-help').hidden = now.screen === 'help';
+  $('get-help').hidden = $('go-back').hidden = now.screen === 'help';
   $('busy').textContent = now.busy ? say(now.busy) : '';
   drawProblem(now.problem, now.language);
   $('problem-retry').hidden = now.screen !== null; // only when the story could not be opened at all
@@ -634,8 +645,8 @@ $('agree').elements.language.value = now.language;
 $('agree').elements.nickname.value = keptVoices()[0]?.nickname ?? ''; // only if they chose to keep a voice on this phone
 createBeside();
 createTurning($('held-ring'));
-createSpeakOut({ say, onStart: () => { audio.pause(); now.problem = null; }, onError: (code) => { now.problem = { code }; draw(); } })
-  .attach($('speak-out'), () => ({ href: '/tell?q=open', title: say('q_open') }));
+const speakOut = createSpeakOut({ say, onStart: () => { audio.pause(); now.problem = null; }, onError: (code) => { now.problem = { code }; draw(); } });
+speakOut.attach($('speak-out'), () => ({ href: '/tell?q=open', title: say('q_open') }));
 if (['mic_blocked', 'mic_missing'].includes(asks.get('write'))) now.problem = { code: asks.get('write') };
 $('knowing').open = !keptVoices().length;
 $('topic').append(...TOPICS.map((name) => new Option('', name)));
@@ -646,7 +657,10 @@ $('topic').addEventListener('change', (event) => {
   draw();
 });
 // Before leaving a voice that isn't posted yet, for example with the logo.
-document.querySelector('.brand').addEventListener('click', (event) => {
-  if ((now.held || (single() && now.story?.status === 'draft')) && !confirm(say('leave_draft'))) event.preventDefault();
+const mayLeave = () => !(now.held || (single() && now.story?.status === 'draft')) || confirm(say('leave_draft'));
+document.querySelector('.brand').addEventListener('click', (event) => { if (!mayLeave()) event.preventDefault(); });
+on('go-back', () => {
+  if (now.screen === 'end' || (now.doneAt !== null && deep() <= now.doneAt)) return leaveFrom(deep());
+  if (deep() || mayLeave()) leavePage();
 });
 begin();

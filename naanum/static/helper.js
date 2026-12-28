@@ -19,7 +19,8 @@ class Sound extends BrowserAudioInterface {
   loadWorklet(context) { return context.audioWorklet.addModule('/static/capture.js'); }
 }
 
-function go(screen) {
+function go(screen, { remember = screen === 'help' } = {}) {
+  if (remember && history.state?.screen !== screen) history.pushState({ screen }, '');
   now.screen = screen;
   draw();
   scrollPage(0);
@@ -88,9 +89,10 @@ on('start', begin);
 on('stop', () => now.talk?.end());
 on('get-help', needHelp);
 on('problem-help', needHelp);
-on('help-back', () => go('begin'));
+on('help-back', () => history.back());
+addEventListener('popstate', ({ state }) => { now.talk?.end(); go(state?.screen ?? 'begin', { remember: false }); });
 $('language').addEventListener('change', (event) => { now.language = event.target.value; keepLanguage(now.language); draw(); drawTurns(); });
 addEventListener('pagehide', () => now.talk?.end()); // no microphone stays on
 setInterval(drawTime, 500);
 whenTextsArrive(draw);
-go('begin');
+go(history.state?.screen ?? 'begin', { remember: false });

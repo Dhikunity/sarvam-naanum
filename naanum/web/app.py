@@ -15,9 +15,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException
 from starlette.requests import ClientDisconnect
 
 from naanum.budget import Budget, network_of
@@ -132,6 +134,12 @@ def create_app(settings: Settings, client: Sarvam, conn: sqlite3.Connection, kee
     async def bad_request(_: Request, error: RequestValidationError):
         # The usual reply repeats what was sent. Ours never does.
         return JSONResponse({"code": "invalid", "message": "That request wasn't complete."}, 422)
+
+    @app.exception_handler(HTTPException)
+    async def lost(request: Request, error: HTTPException):
+        if error.status_code == 404 and not request.url.path.startswith(("/api", "/admin", "/static")):
+            return FileResponse(STATIC / "lost.html", 404)
+        return await http_exception_handler(request, error)
 
     async def kept(request: Request, call_next):
         """Answers once everything is here, and after a change only once the change is kept."""

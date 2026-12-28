@@ -49,10 +49,10 @@ test('the signing page has its own icon above the feed: the same hands as under 
 });
 
 test('the pages people move between have the same icons at the bottom, around the button to hold', () => {
-  const bars = ['index', 'teller'].map((page) => readFileSync(new URL(`../naanum/static/${page}.html`, import.meta.url), 'utf8').match(/<nav class="tabs"[^]*?<\/nav>/)[0]);
-  assert.equal(bars[0], bars[1]);
-  assert.deepEqual([...bars[0].matchAll(/data-tab="(\w+)"/g)].map(([, name]) => name), ['feed', 'find', 'timeline', 'settings']);
-  assert.match(bars[0], /<button class="speak-out holds" id="speak-out" data-t-label="hold_to_speak">/);
+  const [first, ...bars] = ['index', 'teller', 'sign'].map((page) => readFileSync(new URL(`../naanum/static/${page}.html`, import.meta.url), 'utf8').match(/<nav class="tabs"[^]*?<\/nav>/)[0]);
+  for (const bar of bars) assert.equal(bar, first);
+  assert.deepEqual([...first.matchAll(/data-tab="(\w+)"/g)].map(([, name]) => name), ['feed', 'find', 'timeline', 'settings']);
+  assert.match(first, /<button class="speak-out holds" id="speak-out" data-t-label="hold_to_speak">/);
 });
 
 test('the key to a voice is kept on a phone only when its owner says so, since phones are shared', () => {
@@ -157,5 +157,12 @@ test('a voice looks the same wherever it is listed: every row starts with its fl
     const rows = code.match(/'voice-row'/g) ?? [], flowers = code.match(/\bflower\(/g) ?? [];
     assert.ok(rows.length > 0 && rows.length === flowers.length, name);
     assert.doesNotMatch(code, /voice-card/);
+  }
+});
+
+test('a page reached from another has an arrow back, for phones without a back button', () => {
+  for (const page of ['teller', 'sign', 'both']) {
+    const html = readFileSync(new URL(`../naanum/static/${page}.html`, import.meta.url), 'utf8');
+    assert.match(html.slice(html.indexOf('<header'), html.indexOf('</header>')), /<button class="back" id="go-back" data-t-label="go_back"><svg[^>]*aria-hidden="true"/, page);
   }
 });

@@ -2,7 +2,7 @@ import { about, t, translatedNote } from './i18n.js';
 import { hasVoice, htmlLang } from './languages.js';
 import { connect } from './connection.js';
 import { arrive, speakUp } from './motion.js';
-import { call, callSound, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage, whenTextsArrive, scrollPage } from './page.js';
+import { call, callSound, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage, paint, whenTextsArrive, scrollPage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
 const framed = window !== window.parent; // one half of the Try both sides page
@@ -72,7 +72,12 @@ function finish(reason) {
 
 // ---------- moving between screens. The talk itself carries on behind them.
 
+const OVER_IT = ['help', 'report']; // what opens on top of a talk, and closes with the phone's back button
+const closeIt = () => (OVER_IT.includes(history.state?.screen) ? history.back() : go(now.over ? 'end' : 'talk'));
+addEventListener('popstate', ({ state }) => { if (now.over || now.state) go(OVER_IT.includes(state?.screen) ? state.screen : now.over ? 'end' : 'talk'); });
+
 function go(screen) {
+  if (OVER_IT.includes(screen) && history.state?.screen !== screen) history.pushState({ screen }, '');
   if (screen !== 'talk') speaker.cancel();
   now.screen = screen;
   draw();
@@ -267,7 +272,7 @@ function draw() {
   $('to-stories').hidden = told;
   for (const section of document.querySelectorAll('[data-screen]')) {
     section.hidden = section.dataset.screen !== now.screen;
-    if (!section.hidden) document.body.dataset.sky = section.dataset.sky;
+    if (!section.hidden) paint(section.dataset.sky);
   }
   $('get-help').hidden = now.screen === 'help';
   $('busy').textContent = now.screen === null ? say('live_connecting') : now.warned && now.screen === 'talk' ? say('two_left') : '';
@@ -281,19 +286,19 @@ function draw() {
 const on = (id, action) => $(id).addEventListener('click', action);
 on('get-help', () => needHelp());
 on('problem-help', () => needHelp());
-on('help-back', () => go(now.over ? 'end' : 'talk'));
+on('help-back', closeIt);
 on('leave', () => connection.send({ type: 'leave' }));
 on('report', () => go('report'));
 on('end-report', () => go('report'));
-on('report-back', () => go(now.over ? 'end' : 'talk'));
-on('to-my-story', () => history.back());
+on('report-back', closeIt);
+on('to-my-story', () => history.go(OVER_IT.includes(history.state?.screen) ? -2 : -1));
 for (const button of document.querySelectorAll('[data-report]')) {
   button.addEventListener('click', async () => {
     now.problem = null;
     now.reported = true; // the talk may end before the answer comes back
     try {
       await live('/report', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reason: button.dataset.report }) });
-      if (now.over) go('end');
+      if (now.over) closeIt();
     } catch (problem) {
       Object.assign(now, { reported: false, problem });
       draw();

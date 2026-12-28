@@ -3,12 +3,13 @@
 import { t } from './i18n.js';
 import { hasVoice, htmlLang, languageOf } from './languages.js';
 import { arrive } from './motion.js';
-import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage, scrollPage, whenTextsArrive } from './page.js';
+import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage, leavePage, paint, scrollPage, whenTextsArrive } from './page.js';
 import { createSigning } from './signing.js';
+import { createSpeakOut } from './speakout.js';
 
 const $ = (id) => document.getElementById(id);
 const TRIES = [['ta-IN', 'என் அம்மா ரொம்ப சந்தோஷமா இருக்காங்க'], ['hi-IN', 'कल मैं स्कूल नहीं जाऊँगा'], ['en-IN', 'Where is the hospital?'], ['te-IN', 'నాకు సహాయం కావాలి']];
-const now = { screen: 'sign', language: firstLanguage(), problem: null, busy: null };
+const now = { screen: null, language: firstLanguage(), problem: null, busy: null };
 const say = (key, blanks) => t(key, now.language, blanks);
 
 const signing = createSigning({ say, onProblem(problem) { now.problem = problem; draw(); } });
@@ -58,8 +59,10 @@ async function readOut(asked) {
   return null;
 }
 
-function go(screen) {
+function go(screen, { remember = true } = {}) {
   signing.stop();
+  speaker.cancel();
+  if (remember && screen !== now.screen) history.pushState({ screen }, '');
   now.screen = screen;
   draw();
   scrollPage(0);
@@ -70,12 +73,17 @@ function go(screen) {
 
 function draw() {
   drawTexts(now.language);
-  for (const section of document.querySelectorAll('[data-screen]')) section.hidden = section.dataset.screen !== now.screen;
+  for (const section of document.querySelectorAll('[data-screen]')) {
+    section.hidden = section.dataset.screen !== now.screen;
+    if (!section.hidden) paint(section.dataset.sky);
+  }
+  $('tabs').hidden = now.screen === 'help';
   $('get-help').hidden = now.screen === 'help';
   $('busy').textContent = now.busy ? say(now.busy) : '';
   for (const button of $('tries').children) button.disabled = Boolean(now.busy);
   drawProblem(now.problem, now.language);
   speaker.draw();
+  $('speak').querySelector('textarea').placeholder = say('sign_label');
   signing.draw();
 }
 
@@ -86,10 +94,15 @@ $('tries').append(...TRIES.map(([language, text]) => {
 }));
 $('get-help').addEventListener('click', () => { now.problem = null; go('help'); });
 $('problem-help').addEventListener('click', () => { now.problem = null; go('help'); });
-$('help-back').addEventListener('click', () => go('sign'));
+$('help-back').addEventListener('click', () => history.back());
+$('go-back').addEventListener('click', leavePage);
+const speakOut = createSpeakOut({ say, onStart() { signing.stop(); now.problem = null; draw(); }, onError(code) { now.problem = { code }; draw(); } });
+speakOut.attach($('speak-out'), () => ({ href: '/tell?q=open', title: say('q_open') }));
+addEventListener('popstate', ({ state }) => go(state?.screen ?? 'sign', { remember: false }));
 $('language').addEventListener('change', (event) => { now.language = event.target.value; keepLanguage(now.language); draw(); });
 addEventListener('pagehide', () => speaker.cancel());
 whenTextsArrive(draw);
 $('person').append(signing.element);
+$('speak').querySelector('textarea').rows = 2; // so that its button is above the icons
 signing.ready();
-go('sign');
+go(history.state?.screen ?? 'sign', { remember: false });

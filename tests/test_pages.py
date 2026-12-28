@@ -80,3 +80,9 @@ def test_a_real_person_still_comes_before_a_sample_in_another_language(api, stor
     add(store, theme="abroad", language="hi-IN", is_sample=True)
     real = add(store, theme="abroad", language="ta-IN", is_sample=False)
     assert api.get("/api/themes/abroad?lang=ta-IN").json()["voices"][0]["id"] == real.id
+
+
+def test_a_wrong_address_gets_a_page_with_a_way_home(api):
+    lost = api.get("/nothing-here")
+    assert lost.status_code == 404 and "text/html" in lost.headers["content-type"] and 'href="/"' in lost.text
+    assert "text/html" not in api.get("/api/nothing-here").headers["content-type"]

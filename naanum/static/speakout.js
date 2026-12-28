@@ -46,6 +46,7 @@ export function createSpeakOut({ say, onStart, onError }) {
 
   return {
     cancel: () => active?.recorder.cancel(),
+    isOpen: () => !screen.hidden,
     /** `place` says where the voice goes when someone uses this button: {href, title}. */
     attach(button, place) {
       const recorder = createRecorder({

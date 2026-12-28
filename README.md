@@ -238,6 +238,13 @@ uv run pytest
 node --test tests/*.test.mjs
 ```
 
+To walk through the whole app in a phone-sized Chrome: every icon, menu and form, back, forward and refresh, recording, and a live talk
+between two phones. It uses the stand-in, so it costs nothing.
+
+```bash
+uv run --with playwright python -m checks.walk
+```
+
 These never call Sarvam. How well the real models judge is measured separately, and that uses credits:
 
 ```bash

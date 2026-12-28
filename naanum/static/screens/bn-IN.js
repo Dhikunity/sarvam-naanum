@@ -53,7 +53,7 @@ export default {
   edit: "সম্পাদনা করুন",
   writing_down: "আপনি যা বলেছেন তা লিখে নিচ্ছি…",
   finding: "এমন কাউকে খুঁজছি যে এই অবস্থা থেকে বেরিয়ে এসেছে…",
-  finding_answer: "{{name}} যা শেয়ার করেছেন তা খুঁজছি…",
+  finding_answer: "{name} যা শেয়ার করেছেন তা খুঁজছি…",
   been_through: "{name} এও এই পরিস্থিতির মধ্য দিয়ে গেছে, এবং এগিয়ে গেছে",
   different_story: "এই গল্পটি আপনার বলা কথার চেয়ে ভিন্ন কিছু নিয়ে",
   speaks_other: "{language} বলে",

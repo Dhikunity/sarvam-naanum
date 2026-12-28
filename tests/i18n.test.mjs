@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import test from 'node:test';
 import { AUTOMATIC, STRINGS, TOPICS, WRITTEN, about, isQuestion, loadTexts, screenLanguage, t, translatedNote } from '../naanum/static/i18n.js';
 import { LANGUAGES, hasVoice, languageOf, htmlLang, nameOf } from '../naanum/static/languages.js';
@@ -119,4 +119,9 @@ test('people are warned where translations are often wrong', () => {
 test('no two texts share a name, because the later one would silently win', () => {
   const names = [...readFileSync(new URL('../naanum/static/i18n.js', import.meta.url), 'utf8').matchAll(/^ {2}(\w+): \{$/gm)].map(([, name]) => name);
   assert.deepEqual(names.filter((name, i) => names.indexOf(name) !== i), []);
+});
+
+test('no text has a doubled bracket, which would show on the screen', () => {
+  const folder = new URL('../naanum/static/', import.meta.url);
+  for (const file of ['i18n.js', ...readdirSync(new URL('screens/', folder)).map((name) => `screens/${name}`)]) assert.doesNotMatch(readFileSync(new URL(file, folder), 'utf8'), /\{\{|\}\}['"`]/, file);
 });
