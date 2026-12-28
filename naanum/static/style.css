@@ -458,9 +458,9 @@ mark { padding: 0 .3rem; border-radius: .3rem; background: var(--me); color: var
 .checking [aria-pressed="true"] { background: var(--ink); color: #fff; }
 .tries { display: flex; flex-wrap: wrap; gap: .6rem; }
 .tries .chip { font-size: 1rem; }
-.in-signs[aria-busy="true"] { animation: signs-wait 1s ease-in-out infinite alternate; }
+.in-signs[aria-busy="true"], .signing [aria-busy="true"] { animation: signs-wait 1s ease-in-out infinite alternate; }
 @keyframes signs-wait { to { opacity: .3; } }
-@media (prefers-reduced-motion: reduce) { .in-signs[aria-busy="true"] { animation: none; opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .in-signs[aria-busy="true"], .signing [aria-busy="true"] { animation: none; opacity: .5; } }
 .turns { flex: 1; margin: 0; padding: 0 0 .6rem; list-style: none; display: flex; flex-direction: column; justify-content: flex-end; gap: 1rem; }
 .turns li, .unsent { max-width: 90%; padding: .8rem 1rem; display: flex; flex-direction: column; gap: .5rem; }
 .turns .words, .unsent .words { font-size: 1.25rem; }

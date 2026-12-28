@@ -2233,6 +2233,11 @@ export const STRINGS = {
     'hi-IN': 'इशारे दिखाएँ',
     'en-IN': 'Show the signs',
   },
+  sign_hear: {
+    'ta-IN': 'குரல கேளுங்க',
+    'hi-IN': 'आवाज़ सुनें',
+    'en-IN': 'Hear the voice',
+  },
   sign_again: {
     'ta-IN': 'மறுபடியும்',
     'hi-IN': 'फिर से',

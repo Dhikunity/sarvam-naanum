@@ -133,6 +133,46 @@ def test_empty_and_long_texts_are_refused(api):
     assert send(api, "a" * 501).json()["code"] == "too_long"
 
 
+def read_out(api, text="I am happy", language="en-IN"):
+    return api.post("/api/signs/voice", json={"text": text, "language": language})
+
+
+def test_the_words_can_be_heard_while_they_are_signed(api, fake):
+    reply = read_out(api)
+    assert reply.content == b"mp3:I am happy" and reply.headers["content-type"] == "audio/mpeg"
+    assert "no-store" in reply.headers["cache-control"]
+
+
+def test_nothing_dangerous_is_read_out(api, fake):
+    fake.yes = 0.9
+    assert read_out(api).json() == {"result": "help"}
+    assert "speak" not in fake.called()
+
+
+def test_the_english_is_checked_before_reading_out_too(api, fake):
+    async def only_in_english(state, _):
+        return 0.9 if state.startswith("[en-IN]") else 0.0
+    fake.yes_probability = only_in_english
+    assert read_out(api, "నేను", "te-IN").json() == {"result": "help"}
+    assert "speak" not in fake.called()
+
+
+def test_nothing_is_read_out_without_a_check(api, fake):
+    fake.fail_on = {"yes_probability"}
+    assert read_out(api).status_code == 503
+    assert "speak" not in fake.called()
+
+
+def test_a_language_without_a_computer_voice_is_refused_before_it_costs_anything(api, fake):
+    assert read_out(api, "میں خوش ہوں", "ur-IN").json()["code"] == "language"
+    assert not fake.calls
+
+
+def test_empty_and_long_texts_are_not_read_out(api):
+    assert read_out(api, " ").json()["code"] == "silent"
+    assert read_out(api, "a" * 501).json()["code"] == "too_long"
+
+
 # ---------- a published voice
 
 def test_a_voice_is_turned_into_signs_once_for_everyone(api, fake, store):

@@ -123,6 +123,23 @@ async def sign(request: Request, message: Message):
         raise ApiError("unavailable") from None
 
 
+@router.post("/signs/voice")
+async def read_out(request: Request, message: Message):
+    """What someone typed, in a computer voice, to hear while it is signed. Naanum doesn't keep it."""
+    text = _text(message)
+    language = written_in(text, message.language)
+    if language not in VOICES:
+        raise ApiError("language")
+    try:  # checked again, because anyone could ask for this without asking for the signs first
+        if await _worrying(request, text, language) or (language not in CAPTIONED and await _second_look(request, text, language) is None):
+            return {"result": "help"}
+        _spend(request, text_paise(len(text)))
+        sound = await request.app.state.client.speak(text, language)
+    except (SafetyUnavailable, SarvamError):
+        raise ApiError("unavailable") from None
+    return Response(sound, media_type="audio/mpeg", headers={"Cache-Control": "private, no-store"})
+
+
 @router.post("/letter")
 async def letter(request: Request, photo: UploadFile, written: Annotated[str, Form()], lang: Annotated[str, Form()],
                  safe_once: Annotated[bool, Form()] = False):

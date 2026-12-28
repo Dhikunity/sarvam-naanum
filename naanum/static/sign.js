@@ -1,9 +1,9 @@
 // Type or say anything, in any language, and see it in Indian Sign Language. Nothing here is posted.
 
 import { t } from './i18n.js';
-import { htmlLang, languageOf } from './languages.js';
+import { hasVoice, htmlLang, languageOf } from './languages.js';
 import { arrive } from './motion.js';
-import { call, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage, scrollPage, whenTextsArrive } from './page.js';
+import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, keepLanguage, scrollPage, whenTextsArrive } from './page.js';
 import { createSigning } from './signing.js';
 
 const $ = (id) => document.getElementById(id);
@@ -11,7 +11,7 @@ const TRIES = [['ta-IN', 'என் அம்மா ரொம்ப சந்த
 const now = { screen: 'sign', language: firstLanguage(), problem: null, busy: null };
 const say = (key, blanks) => t(key, now.language, blanks);
 
-const signing = createSigning({ say });
+const signing = createSigning({ say, onProblem(problem) { now.problem = problem; draw(); } });
 const speaker = createSpeaker($('speak'), {
   say, busy: () => Boolean(now.busy), label: () => say('sign_label'), write: true, draw,
   onStart() { signing.stop(); now.problem = null; },
@@ -21,7 +21,7 @@ const speaker = createSpeaker($('speak'), {
     form.append('language', now.language);
     work('writing_down', async () => {
       const { text, language } = await call('/hear', { method: 'POST', body: form });
-      await turn(text, language);
+      await turn(text, language, blob);
     });
   },
   onText: (text) => work('sign_making', () => turn(text, languageOf(text, now.language))),
@@ -38,15 +38,24 @@ async function work(busy, job) {
   draw();
 }
 
-async function turn(text, language) {
+/** `spoken` is their own recording, when they spoke. It never leaves the phone again: only what is typed needs a computer voice. */
+async function turn(text, language, spoken) {
   now.busy = 'sign_making';
   draw();
-  const { result, sentences } = await call('/signs', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, language }) });
+  const asked = { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, language }) };
+  const { result, sentences } = await call('/signs', asked);
   if (result === 'help') return go('help');
   $('lead').hidden = true;
   $('speak').querySelector('textarea').value = text;
-  await signing.show(sentences, language);
+  await signing.show(sentences, language, spoken ? { load: async () => spoken } : hasVoice(language) ? { label: 'computer_voice', load: () => readOut(asked) } : null);
   scrollPage(0);
+}
+
+async function readOut(asked) {
+  const sound = await callSound('/signs/voice', asked);
+  if (sound.type.startsWith('audio/')) return sound;
+  go('help');
+  return null;
 }
 
 function go(screen) {

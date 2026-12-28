@@ -68,7 +68,7 @@ translation starts when someone finishes speaking, so that the whole sentence ca
 | Sarvam Prism | Checks every message for danger, spots hurtful words, and picks the closest story or answer |
 | Mayura (`mayura:v1`) | Translates live turns, captions and questions in everyday language, between 11 languages |
 | Sarvam-Translate (`sarvam-translate:v1`) | Does the same whenever one of the other 12 languages is involved |
-| Bulbul (`bulbul:v4-flash`) | Reads translations, typed answers and samples aloud, always labelled as a computer voice |
+| Bulbul (`bulbul:v4-flash`) | Reads translations, typed answers, samples and typed sentences that are being signed aloud, always labelled as a computer voice |
 | Dictate | Tidies a spoken question before you send it: it drops the "um"s and false starts. You see it first, and can keep your exact words. The exact words are always checked for danger, and nobody's story or live talk is ever tidied |
 | Content Studio voice cloning | Lets someone hear a storyteller in their own language and in **that person's own voice**. Only with a separate yes from the storyteller, off until they give it, and always labelled |
 | Document AI | Reads a photographed letter or notice, so that you can find someone who has been through the same |
@@ -147,7 +147,8 @@ National Legal Services Authority. Stories about life abroad point to the neares
 - **Know when someone answers.** If you turn it on, your phone tells you when someone says Naanum to your voice, answers you, or shares something
   you have lived too. It never shows anyone's words, name or topic.
 - **See it in Indian Sign Language (a trial).** The hands under every voice show it signed by a 3D person, and at `/sign` anyone can type or say something in
-  any of the 23 languages and see it signed. The words light up with the signs. A name is spelled by hand, and a word we have no sign for is shown as
+  any of the 23 languages and see it signed. The words light up with the signs. Tap the sound icon to hear the voice while
+  the signs play, so that a deaf person and their family can follow it together. Under a voice it is the person's own recording. For a typed sentence it is a computer voice. A name is spelled by hand, and a word we have no sign for is shown as
   a word, never made up.
 - **Try both sides** of a live talk on your own, at `/both`.
 
