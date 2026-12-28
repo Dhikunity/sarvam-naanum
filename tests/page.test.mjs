@@ -40,6 +40,14 @@ test('every page has the same two icons on top, each with a name to read out, an
   assert.match(first, /<button class="icon help" id="get-help" data-t-label="help"><svg[^>]*aria-hidden="true"/);
 });
 
+test('the signing page has its own icon above the feed: the same hands as under every voice, with a name to read out', () => {
+  const html = readFileSync(new URL('../naanum/static/index.html', import.meta.url), 'utf8');
+  const top = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
+  const [, onTop] = top.match(/<a class="icon to-signs" href="\/sign" data-t-label="sign_title">(<svg[^]*?<\/svg>)<\/a>/);
+  const [, underAVoice] = html.match(/<button[^>]*class="[^"]*in-signs[^"]*"[^>]*>\s*(<svg[^]*?<\/svg>)/);
+  assert.equal(onTop, underAVoice);
+});
+
 test('the pages people move between have the same icons at the bottom, around the button to hold', () => {
   const bars = ['index', 'teller'].map((page) => readFileSync(new URL(`../naanum/static/${page}.html`, import.meta.url), 'utf8').match(/<nav class="tabs"[^]*?<\/nav>/)[0]);
   assert.equal(bars[0], bars[1]);

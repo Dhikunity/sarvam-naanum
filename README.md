@@ -42,7 +42,7 @@ Built for the Sarvam Year-End Hackathon 2026. **Live link:** https://naanum.deve
 2. **Listen.** Tap a flower. Someone speaks Malayalam, Bengali or Kannada, and you read it in your language.
 3. **Find.** Tap Find and say, or type, "I failed two college papers and I'm scared to tell my family". Try it in Tamil or Hindi too.
 4. **Share.** Hold the round button, say what you feel, let go, and post. A person listens to it once before it goes out.
-5. **See it signed.** Tap the hands under any voice. Or open [/sign](https://naanum.development.catalystappsail.in/sign) and type a sentence in your language.
+5. **See it signed.** Tap the hands under any voice. Or tap the hands at the top of the feed (or open [/sign](https://naanum.development.catalystappsail.in/sign)) and type a sentence in your language.
 
 ## Sarvam is the heart of it
 
