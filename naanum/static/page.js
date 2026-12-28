@@ -108,7 +108,7 @@ export function drawTexts(language, automatic = true) {
   }
   for (const part of document.querySelectorAll('[data-t]')) part.textContent = t(part.dataset.t, language);
   for (const part of document.querySelectorAll('[data-t-label]')) part.setAttribute('aria-label', t(part.dataset.tLabel, language));
-  for (const part of document.querySelectorAll('.icon [data-t-label], .icon[data-t-label]')) part.title = part.getAttribute('aria-label'); // an icon says what it is when pointed at
+  for (const part of document.querySelectorAll('.icon [data-t-label], .icon[data-t-label], .round[data-t-label]')) part.title = part.getAttribute('aria-label'); // an icon says what it is when pointed at
 }
 
 export function drawProblem(problem, language) {
@@ -118,11 +118,43 @@ export function drawProblem(problem, language) {
   $('problem-help').hidden = !problem.show_help;
 }
 
+/** The bar to type in. It shows `other`, a button to speak, until there are words to send. */
+export function createComposer(form, other, { busy, onText }) {
+  const box = form.querySelector('textarea'), send = form.querySelector('.main');
+  const fit = () => {
+    const empty = !box.value.trim();
+    send.hidden = empty;
+    other.hidden = !empty;
+    box.style.height = '';
+    if (box.value && box.scrollHeight) box.style.height = `${box.scrollHeight}px`; // as tall as the words, up to a limit in the styles
+  };
+  const submit = () => {
+    const text = box.value.trim();
+    if (!text || busy()) return box.focus();
+    onText(text);
+  };
+  box.addEventListener('input', fit);
+  form.addEventListener('submit', (event) => { event.preventDefault(); submit(); });
+  box.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); submit(); }
+  });
+  return {
+    box,
+    clear() { box.value = ''; fit(); },
+    draw(label, hint) {
+      box.setAttribute('aria-label', label);
+      box.placeholder = hint;
+      send.disabled = other.disabled = busy();
+      fit();
+    },
+  };
+}
+
 /** The button to hold, and the box to type in. */
-export function createSpeaker(holder, { say, busy, label, canType = () => true, write = false, onStart, onCancel, onBlob, onText, onError, draw }) {
+export function createSpeaker(holder, { say, busy, label, hint = () => say('your_words'), canType = () => true, write = false, onStart, onCancel, onBlob, onText, onError, draw }) {
   holder.append($('speaker').content.cloneNode(true));
   const part = (name) => holder.querySelector(name);
-  const mic = part('.mic'), form = part('.typing'), box = part('textarea');
+  const mic = part('.mic'), form = part('.typing'), swap = part('.swap');
   let state = { phase: 'idle' }, typing = write;
   const tell = (phase) => dispatchEvent(new CustomEvent('speaking', { detail: phase }));
   const recorder = createRecorder({
@@ -132,24 +164,16 @@ export function createSpeaker(holder, { say, busy, label, canType = () => true, 
     onStream: (stream) => holder.dispatchEvent(new CustomEvent('voice', { detail: stream })),
     onError: (code) => { if (code !== 'mic_ready') typing = true; onError(code); },
   });
-  part('.swap').addEventListener('click', () => {
+  const composer = createComposer(form, swap, { busy, onText });
+  swap.addEventListener('click', () => {
     typing = !typing;
     recorder.cancel();
     draw();
-    (typing ? box : mic).focus();
-  });
-  const submit = () => {
-    const text = box.value.trim();
-    if (!text || busy()) return box.focus();
-    onText(text);
-  };
-  form.addEventListener('submit', (event) => { event.preventDefault(); submit(); });
-  box.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); submit(); }
+    (typing ? composer.box : mic).focus();
   });
   return {
     cancel: () => recorder.cancel(),
-    clear: () => { box.value = ''; },
+    clear: composer.clear,
     draw() {
       const recording = state.phase === 'recording';
       typing &&= canType();
@@ -160,10 +184,14 @@ export function createSpeaker(holder, { say, busy, label, canType = () => true, 
       part('.mic-hint').textContent = !recording ? say('mic_hint') : state.mode === 'tap' ? say('tap_to_stop') : say('let_go');
       part('.voice').hidden = typing;
       form.hidden = !typing;
-      box.setAttribute('aria-label', label());
-      part('.typing .main').disabled = busy();
-      part('.swap').hidden = !canType();
-      part('.swap').textContent = typing ? say('speak_instead') : say('type_instead');
+      // One button for both ways: beside the words while they are typed, under the microphone otherwise.
+      const place = typing ? form.firstElementChild : holder;
+      if (swap.parentNode !== place) place.append(swap);
+      swap.dataset.to = typing ? 'speak' : 'keys';
+      swap.title = typing ? say('speak_instead') : say('type_instead');
+      swap.setAttribute('aria-label', swap.title);
+      composer.draw(label(), hint());
+      if (!typing) swap.hidden = !canType();
     },
   };
 }

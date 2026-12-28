@@ -29,12 +29,6 @@ export function arrive(section) {
   const parts = [...section.children].filter((part) => !part.hidden && !part.matches('.stage, .bridge'));
   arriving = gsap.timeline();
   arriving.from(parts, { y: 26, opacity: 0, duration: 0.55, ease: 'power3.out', stagger: 0.07, clearProps: 'transform,opacity' });
-  const chips = section.querySelectorAll('.voices .chip');
-  if (chips.length) {
-    arriving.from(chips, {
-      x: (i) => (i % 2 ? 60 : -60), scale: 0.8, opacity: 0, duration: 0.6, ease: 'back.out(1.6)', stagger: 0.08, clearProps: 'transform,opacity',
-    }, 0.7);
-  }
 }
 
 // ---------- the logo

@@ -14,7 +14,7 @@ const say = (key, blanks) => t(key, now.language, blanks);
 
 const signing = createSigning({ say, onProblem(problem) { now.problem = problem; draw(); } });
 const speaker = createSpeaker($('speak'), {
-  say, busy: () => Boolean(now.busy), label: () => say('sign_label'), write: true, draw,
+  say, busy: () => Boolean(now.busy), label: () => say('sign_label'), hint: () => say('sign_label'), write: true, draw,
   onStart() { signing.stop(); now.problem = null; },
   onBlob(blob) {
     const form = new FormData();
@@ -83,7 +83,6 @@ function draw() {
   for (const button of $('tries').children) button.disabled = Boolean(now.busy);
   drawProblem(now.problem, now.language);
   speaker.draw();
-  $('speak').querySelector('textarea').placeholder = say('sign_label');
   signing.draw();
 }
 
@@ -103,6 +102,5 @@ $('language').addEventListener('change', (event) => { now.language = event.targe
 addEventListener('pagehide', () => speaker.cancel());
 whenTextsArrive(draw);
 $('person').append(signing.element);
-$('speak').querySelector('textarea').rows = 2; // so that its button is above the icons
 signing.ready();
 go(history.state?.screen ?? 'sign', { remember: false });

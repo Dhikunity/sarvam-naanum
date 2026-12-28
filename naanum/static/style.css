@@ -77,7 +77,17 @@ section { flex: 1; display: flex; flex-direction: column; gap: 1.1rem; }
 .asking .mic { width: 8.5rem; height: 8.5rem; font-size: 1.05rem; padding: .9rem; }
 .asking .mic-left { font-size: .95rem; }
 
-.typing { width: 100%; display: flex; flex-direction: column; gap: .75rem; }
+.typing { width: 100%; }
+/* One bar to type in: it grows with the words, and its button is a microphone until there are some */
+.compose { display: flex; align-items: flex-end; gap: .4rem; padding: .3rem .3rem .3rem 1.2rem; border-radius: 1.85rem; background: var(--paper); color: var(--ink); }
+[data-sky="paper"] .compose { background: #eef0fa; }
+.compose:focus-within { box-shadow: 0 0 0 .16rem var(--me); }
+.compose textarea { flex: 1; min-width: 0; max-height: 10rem; padding: .75rem 0; border-radius: 0; background: none; line-height: 1.5rem; resize: none; outline: none; scrollbar-width: none; }
+.compose textarea::placeholder { color: rgb(26 31 77 / .66); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#find-mic { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.swap { border: 1.5px solid currentColor; }
+.compose .swap { border: 0; }
+.swap:not([data-to="speak"]) .speak, .swap[data-to="speak"] .keys { display: none; }
 textarea { width: 100%; padding: .8rem .9rem; border: 0; border-radius: .7rem; background: var(--paper); color: var(--ink); resize: vertical; }
 .chips, .actions { display: flex; flex-direction: column; gap: .75rem; }
 .row { display: flex; flex-wrap: wrap; gap: .6rem; margin-top: .6rem; }
@@ -86,6 +96,10 @@ textarea { width: 100%; padding: .8rem .9rem; border: 0; border-radius: .7rem; b
 .main, .plain { display: block; min-height: 3.25rem; padding: .95rem 1.25rem; border-radius: .9rem; font-weight: 600; text-align: center; color: inherit; text-decoration: none; }
 .main { background: var(--me); color: var(--on-me); }
 .plain { border: 1.5px solid currentColor; font-weight: 500; }
+.round { flex: none; box-sizing: border-box; width: 3rem; height: 3rem; min-height: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; touch-action: manipulation; }
+.round:focus-visible { border-radius: 50%; }
+.round svg { width: 1.5rem; height: 1.5rem; }
+.compose .round { background: var(--rani); color: #fff; }
 .link { align-self: center; display: inline-flex; align-items: center; color: inherit; min-height: 2.75rem; padding: .3rem .5rem; text-decoration: underline; text-underline-offset: .25em; }
 .call { background: var(--ink); color: var(--paper); font-size: 1.3rem; padding: 1.2rem 1rem; }
 
@@ -243,7 +257,8 @@ body[data-sky="feed"] .notices { margin-inline: 1rem; }
 .speaking .now { font-size: 1.35rem; font-weight: 700; }
 .speaking .hint { font-weight: 500; }
 .speaking .careful { max-width: 30ch; font-size: .95rem; line-height: 1.4; }
-.speaking .plain { min-height: 2.9rem; padding: .8rem 1.2rem; }
+.speaking .row { gap: 1.6rem; }
+.speaking .round { width: 3.4rem; height: 3.4rem; }
 .speaking:not([data-mode="tap"]) .row { visibility: hidden; } /* a finger that is holding can't press anything else */
 .speaking-now .tabs { z-index: 5; border-color: transparent; background: none; }
 .speaking-now .tabs a, .speaking-now .tabs:not(:has(.recording)), .speaking-now .coach { visibility: hidden; }
@@ -367,11 +382,23 @@ section[data-screen="answer"] h1 { font-size: clamp(1.6rem, 6vw, 2rem); }
 .kolam-dot { fill: var(--ink); }
 .kolam-spark { fill: var(--rani); }
 
-/* Things people come to say. Each one is said by someone, so each one is a speech bubble */
-.voices { display: flex; flex-direction: column; gap: .65rem; }
-.voices .chip { align-self: flex-start; max-width: 88%; padding: .95rem 1.2rem; border: 0; border-radius: 1.4rem 1.4rem 1.4rem .3rem; background: var(--paper); color: var(--ink); font-weight: 500; }
-.voices .chip:nth-child(even) { align-self: flex-end; border-radius: 1.4rem 1.4rem .3rem 1.4rem; background: var(--ink); color: var(--moon); }
-@media (hover: hover) { .voices .chip:hover:enabled { background: var(--rani); color: #fff; } }
+/* Things people come to say, as a list to tap */
+.choices { display: flex; flex-direction: column; margin-inline: -1.25rem; }
+.choice { --on: var(--rani); display: grid; grid-template-columns: 2.5rem minmax(0, 1fr) 1.1rem; align-items: center; gap: .9rem; min-height: 3.5rem; padding: .45rem 1.25rem; font-weight: 500; line-height: 1.35; text-align: start; transition: background .15s; }
+.choice::after { content: ""; width: .55rem; height: .55rem; border: solid rgb(26 31 77 / .4); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+.choice:active { background: #eef0fa; }
+@media (hover: hover) { .choice:hover:enabled { background: #f5f6fc; } }
+.choice:focus-visible { outline-offset: -3px; }
+.choice:nth-child(3n + 2) { --on: var(--leaf); }
+.choice:nth-child(3n) { --on: var(--small-hours); }
+.choice svg { width: 2.5rem; height: 2.5rem; padding: .55rem; border-radius: 50%; background: color-mix(in srgb, var(--on) 11%, #fff); color: var(--on); }
+.choice svg, .round svg { box-sizing: border-box; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+section[data-screen="find"] h1 { font-size: 1.55rem; }
+section[data-screen="find"] h2 { margin-top: .4rem; font-size: 1.1rem; }
+.mine { align-self: flex-end; max-width: 92%; padding: .9rem 1.2rem; border-radius: 1.5rem 1.5rem .35rem 1.5rem; background: var(--rani); color: #fff; font-size: 1.25rem; }
+[data-sky="paper"] #said-edit { border-radius: 1.4rem; background: #eef0fa; }
+.beside-icons { flex-direction: row; }
+.beside-icons .main { flex: 1; }
 
 /* An example: the same words, crossing from one language to another */
 .bridge { display: flex; flex-direction: column; gap: .7rem; margin-top: 1.5rem; }
@@ -455,7 +482,7 @@ mark { padding: 0 .3rem; border-radius: .3rem; background: var(--me); color: var
 .sign-words .unsigned { border-bottom: 2px dotted currentColor; border-radius: 0; }
 .signing .pace { padding: 0 .9rem; border-radius: .8rem; font-weight: 600; font-size: .95rem; }
 .signing .pace[aria-pressed="true"] { background: var(--ink); color: #fff; }
-#speak textarea { min-height: 5.5rem; border: 1.5px solid currentColor; border-radius: .8rem; }
+[data-screen="sign"] .compose { background: #eef0fa; }
 .checking { display: flex; gap: .75rem; }
 .checking button { flex: 1; }
 .checking [aria-pressed="true"] { background: var(--ink); color: #fff; }
@@ -477,13 +504,13 @@ mark { padding: 0 .3rem; border-radius: .3rem; background: var(--me); color: var
 .dock { position: sticky; bottom: 0; z-index: 1; margin: 0 -1.25rem -3rem; padding: .8rem 1.25rem max(1rem, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: .6rem; background: var(--small-hours); box-shadow: 0 -.6rem .8rem var(--small-hours); }
 .status { font-weight: 600; text-align: center; }
 .status[data-whose="theirs"] { color: #7fe0d2; }
-.dock .speaker { gap: .2rem; }
-.dock .voice { width: 100%; gap: .4rem; padding: 0; }
+.dock .speaker { flex-direction: row; align-items: flex-start; gap: .7rem; }
+.dock > .speaker > .swap { margin-top: .6rem; }
+.dock .voice { flex: 1; min-width: 0; gap: .4rem; padding: 0; }
 .dock .mic { width: 100%; height: auto; min-height: 4.2rem; padding: .6rem 1rem; border-radius: 1.2rem; }
 .dock .mic:focus-visible { border-radius: 1.2rem; }
 .dock .mic[data-phase="recording"] { box-shadow: 0 0 0 .35rem color-mix(in srgb, var(--me) 40%, transparent); }
 .dock .mic-hint { font-size: .95rem; }
-.dock .typing { gap: .5rem; }
 
 /* Trying both sides: two phones next to each other, or one at a time on a small screen */
 .wide main { max-width: 64rem; }

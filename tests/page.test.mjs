@@ -166,3 +166,23 @@ test('a page reached from another has an arrow back, for phones without a back b
     assert.match(html.slice(html.indexOf('<header'), html.indexOf('</header>')), /<button class="back" id="go-back" data-t-label="go_back"><svg[^>]*aria-hidden="true"/, page);
   }
 });
+
+test('the box to type in is one bar with icons: a microphone while it is empty, and an arrow to send', () => {
+  const page = (name) => readFileSync(new URL(`../naanum/static/${name}.html`, import.meta.url), 'utf8');
+  const bars = ['index', 'teller', 'live', 'sign'].map((name) => page(name).match(/<template id="speaker">[^]*?<\/template>/)[0].replace('Continue', ''));
+  for (const bar of bars) {
+    assert.match(bar, /<button class="main round" data-t-label="\w+"><svg/);
+    assert.match(bar, /<button type="button" class="swap round"><svg/);
+  }
+  const find = page('index').match(/<section data-screen="find"[^]*?<\/section>/)[0];
+  assert.match(find, /<button type="button" class="round" id="find-mic" data-t-label="hold_to_speak"><svg/);
+  assert.equal([...find.matchAll(/<button class="choice"/g)].length, 8);
+});
+
+test('the question in the Find bar is in every language the screens are written in', async () => {
+  const { WRITTEN, AUTOMATIC, loadTexts, t } = await import('../naanum/static/i18n.js');
+  for (const language of [...WRITTEN, ...AUTOMATIC].filter((code) => code !== 'en-IN')) {
+    await loadTexts(language);
+    assert.notEqual(t('q_open', language), t('q_open', 'en-IN'), language);
+  }
+});

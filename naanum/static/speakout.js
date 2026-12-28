@@ -11,7 +11,7 @@ const INSIDE = `
   <p class="now" role="status"></p>
   <p class="hint"></p>
   <p class="careful"></p>
-  <div class="row"><button class="plain cancel"></button><button class="plain write"></button></div>`;
+  <div class="row"><button class="plain round cancel"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><button class="plain round write"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h17v11h-17zM7.5 10.2h.01M12 10.2h.01M16.5 10.2h.01M8.5 14h7"/></svg></button></div>`;
 
 /** `onStart` quiets the page. `onError` gets a reason the page can say. */
 export function createSpeakOut({ say, onStart, onError }) {
@@ -35,19 +35,22 @@ export function createSpeakOut({ say, onStart, onError }) {
     if (part('.now').textContent !== say(recording ? 'speak_now' : 'starting')) part('.now').textContent = say(recording ? 'speak_now' : 'starting');
     part('.hint').textContent = say(mode === 'tap' ? 'tap_to_stop' : 'let_go');
     part('.careful').textContent = say('first_needed');
-    part('.cancel').textContent = say('discard');
-    part('.write').textContent = say('type_instead');
+    for (const [name, text] of [['.cancel', 'discard'], ['.write', 'type_instead']]) { part(name).title = say(text); part(name).setAttribute('aria-label', say(text)); }
   }
 
   // Anywhere on the screen ends a recording that was started with one tap.
   screen.addEventListener('click', (event) => { if (!event.target.closest('button') && screen.dataset.mode === 'tap') active?.recorder.stop(); });
   part('.cancel').addEventListener('click', () => active?.recorder.cancel());
-  part('.write').addEventListener('click', () => { const { href } = active.place(); active.recorder.cancel(); location.assign(`${href}&write=1`); });
+  part('.write').addEventListener('click', () => {
+    const { href, onWrite } = active.place();
+    active.recorder.cancel();
+    if (onWrite) onWrite(); else location.assign(`${href}&write=1`);
+  });
 
   return {
     cancel: () => active?.recorder.cancel(),
     isOpen: () => !screen.hidden,
-    /** `place` says where the voice goes when someone uses this button: {href, title}. */
+    /** `place` says where the voice goes when someone uses this button: {title, href}, or {title, onBlob, onWrite} to stay on this page. */
     attach(button, place) {
       const recorder = createRecorder({
         button, maxSeconds: 28,
@@ -60,11 +63,12 @@ export function createSpeakOut({ say, onStart, onError }) {
         onStream: (stream) => screen.dispatchEvent(new CustomEvent('voice', { detail: stream })),
         onCancel: () => tell('cancelled'),
         async onDone(blob) {
-          const { href } = place();
+          const { href, onBlob } = place();
+          if (onBlob) return onBlob(blob);
           try { await carry(blob); } catch { return onError('mic_missing'); }
           location.assign(`${href}&said=1`);
         },
-        onError(code) { if (code === 'mic_ready') onError(code); else location.assign(`${place().href}&write=${code}`); },
+        onError(code) { if (code === 'mic_ready' || place().onBlob) onError(code); else location.assign(`${place().href}&write=${code}`); },
       });
     },
   };

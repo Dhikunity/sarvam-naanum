@@ -5,11 +5,11 @@ import { createFeed, nameIcons } from './feed.js';
 import { about, isQuestion, shownIn, t, translatedNote } from './i18n.js';
 import { forgetCarried } from './held.js';
 import { fillLanguages, languageOf, htmlLang, nameOf } from './languages.js';
-import { arrive, createBridge, createKolam, createLooking, createTurning, petals } from './motion.js';
+import { arrive, createBridge, createLooking, createTurning, petals } from './motion.js';
 import { createNotices } from './notices.js';
 import { smaller } from './photo.js';
 import { createSpeakOut } from './speakout.js';
-import { call, callSound, createSpeaker, drawProblem, drawTexts, firstLanguage, forgetVoice, keepLanguage, keptVoices, paint, scrolled, sendLink, stillWaiting, whenTextsArrive, scrollPage } from './page.js';
+import { call, callSound, createComposer, createSpeaker, drawProblem, drawTexts, firstLanguage, forgetVoice, keepLanguage, keptVoices, paint, scrolled, sendLink, stillWaiting, whenTextsArrive, scrollPage } from './page.js';
 import { createVoiceSigning } from './signing.js';
 
 const $ = (id) => document.getElementById(id);
@@ -121,7 +121,6 @@ function go(screen, { remember = true, top = 0 } = {}) {
   const section = document.querySelector(`[data-screen="${screen}"]`);
   arrive(section);
   if (screen === 'home') lookForVoices();
-  if (screen === 'find') pattern.begin();
   if (screen === 'timeline') lookAtTimeline();
   if (screen === 'settings') notices.look();
   section.querySelector('h1').focus({ preventScroll: true });
@@ -574,11 +573,10 @@ const speakerFor = (holder, label, send) => createSpeaker(holder, {
   onError: (code) => { now.problem = { code }; draw(); },
 });
 
+const finder = createComposer($('home-speaker'), $('find-mic'), { busy: () => Boolean(now.busy), onText: (text) => share(typed(text)) });
 const speakers = [];
 speakers.push(
-  // Spoken words are shown first, because the computer may have misheard. Typed words are already theirs.
-  speakerFor($('home-speaker'), () => say('ask'),
-    (message, sure) => { if (sure) return share(message); hold(message); }),
+  { cancel() {}, clear: finder.clear, draw: () => finder.draw(say('ask'), say('q_open')) },
   speakerFor($('ask-speaker'), () => say('your_question'), (message) => askPerson(message)),
 );
 
@@ -609,7 +607,9 @@ const toThem = () => ({ href: `/tell?to=${now.story.id}`, title: say('respond_ti
 speakOut.attach($('speak-out'), () => (answerable() ? toThem() : answering(next())));
 speakOut.attach($('respond'), toThem);
 
-const pattern = createKolam($('kolam'), $('home-speaker'));
+// Spoken words are shown first, because the computer may have misheard. Typed words are already theirs.
+speakOut.attach($('find-mic'), () => ({ title: say('q_open'), onBlob: (blob) => hear(blob, hold), onWrite: () => finder.box.focus() }));
+
 const looking = createLooking($('looking'));
 
 // ---------- the sound
@@ -648,11 +648,10 @@ function draw() {
     section.hidden = section.dataset.screen !== now.screen;
     if (!section.hidden) paint(section.dataset.sky);
   }
-  for (const button of document.querySelectorAll('main .actions button, .chip')) button.disabled = Boolean(now.busy);
+  for (const button of document.querySelectorAll('main .actions button, .choice')) button.disabled = Boolean(now.busy);
   $('help-back').disabled = $('im-safe').disabled = false;
   $('get-help').hidden = now.screen === 'help';
 
-  pattern.look(Boolean(now.busy) && now.screen === 'find');
   looking(now.busy === 'finding');
   $('busy').textContent = now.busy ? say(now.busy, { name: now.story?.nickname }) : '';
   drawProblem(now.problem, now.language);
