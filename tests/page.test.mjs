@@ -52,6 +52,8 @@ test('the pages people move between have the same icons at the bottom, around th
   const [first, ...bars] = ['index', 'teller', 'sign'].map((page) => readFileSync(new URL(`../naanum/static/${page}.html`, import.meta.url), 'utf8').match(/<nav class="tabs"[^]*?<\/nav>/)[0]);
   for (const bar of bars) assert.equal(bar, first);
   assert.deepEqual([...first.matchAll(/data-tab="(\w+)"/g)].map(([, name]) => name), ['feed', 'find', 'timeline', 'settings']);
+  assert.deepEqual([...first.matchAll(/<a [^>]*data-t-label="tab_(\w+)"/g)].map(([, name]) => name), ['feed', 'find', 'timeline', 'settings']); // read out, not written
+  assert.doesNotMatch(first, /data-t=|<span/);
   assert.match(first, /<button class="speak-out holds" id="speak-out" data-t-label="hold_to_speak">/);
 });
 
@@ -111,7 +113,6 @@ test('no function on a page reuses a name the page imports, which would hide it'
 test('one voice on its own has a way back, and that is where it can be saved, reposted and sent on', () => {
   const html = readFileSync(new URL('../naanum/static/index.html', import.meta.url), 'utf8');
   const story = html.match(/<section data-screen="story"[^]*?<\/section>/)[0], post = html.match(/<template id="post">[^]*?<\/template>/)[0];
-  assert.match(story, /<button[^>]*id="story-back"[^>]*data-t-label="go_back"/);
   const kinds = (part) => [...part.matchAll(/data-do="(\w+)"/g)].map(([, kind]) => kind);
   assert.deepEqual(kinds(post), ['naanum', 'responded']);
   assert.deepEqual(kinds(story), ['naanum', 'reposted', 'saved', 'send']);
@@ -161,9 +162,9 @@ test('a voice looks the same wherever it is listed: every row starts with its fl
 });
 
 test('a page reached from another has an arrow back, for phones without a back button', () => {
-  for (const page of ['teller', 'sign', 'both']) {
+  for (const page of ['index', 'teller', 'sign', 'both']) {
     const html = readFileSync(new URL(`../naanum/static/${page}.html`, import.meta.url), 'utf8');
-    assert.match(html.slice(html.indexOf('<header'), html.indexOf('</header>')), /<button class="back" id="go-back" data-t-label="go_back"><svg[^>]*aria-hidden="true"/, page);
+    assert.match(html.slice(html.indexOf('<header'), html.indexOf('</header>')), /<button class="back" id="go-back" data-t-label="go_back"( hidden)?><svg[^>]*aria-hidden="true"/, page);
   }
 });
 

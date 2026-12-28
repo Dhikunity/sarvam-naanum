@@ -108,7 +108,7 @@ export function drawTexts(language, automatic = true) {
   }
   for (const part of document.querySelectorAll('[data-t]')) part.textContent = t(part.dataset.t, language);
   for (const part of document.querySelectorAll('[data-t-label]')) part.setAttribute('aria-label', t(part.dataset.tLabel, language));
-  for (const part of document.querySelectorAll('.icon [data-t-label], .icon[data-t-label], .round[data-t-label]')) part.title = part.getAttribute('aria-label'); // an icon says what it is when pointed at
+  for (const part of document.querySelectorAll('.icon [data-t-label], .icon[data-t-label], .round[data-t-label], .tabs a')) part.title = part.getAttribute('aria-label'); // an icon says what it is when pointed at
 }
 
 export function drawProblem(problem, language) {

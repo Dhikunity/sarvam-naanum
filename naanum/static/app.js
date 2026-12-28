@@ -79,6 +79,8 @@ function hush() { // nothing plays, and no microphone stays on behind another sc
 
 // ---------- moving between screens
 
+const INNER = ['said', 'results', 'none', 'letter', 'story', 'theirs', 'meet']; // screens opened from another one, with an arrow back
+
 // Each step of the phone's history remembers its screen, how far down it was, and which voices it showed, so that back,
 // forward and refresh all bring back the same thing. What someone said stays only in this page, never in the history.
 const SHOWN = ['message', 'letter', 'results', 'story', 'others', 'different', 'question', 'questionLanguage', 'clip', 'closest', 'sent', 'passedOn'];
@@ -651,6 +653,7 @@ function draw() {
   for (const button of document.querySelectorAll('main .actions button, .choice')) button.disabled = Boolean(now.busy);
   $('help-back').disabled = $('im-safe').disabled = false;
   $('get-help').hidden = now.screen === 'help';
+  $('go-back').hidden = !INNER.includes(now.screen);
 
   looking(now.busy === 'finding');
   $('busy').textContent = now.busy ? say(now.busy, { name: now.story?.nickname }) : '';
@@ -781,7 +784,7 @@ on('said-again', findAgain);
 on('said-change', () => { editing(true); draw(); });
 on('said-exact', () => hold({ text: now.message.said, language: now.message.language }));
 on('to-letter', () => { leave(); now.letter = null; go('letter'); });
-on('letter-back', () => history.back());
+on('go-back', () => history.back());
 on('letter-again', () => { now.letter = null; draw(); });
 on('letter-find', () => share({ text: now.letter.about, language: now.letter.language }));
 $('letter-photo').addEventListener('change', (event) => {
@@ -827,8 +830,6 @@ for (const chip of document.querySelectorAll('[data-feeling]')) {
 }
 
 on('free-talk', () => go('meet'));
-on('story-back', () => history.back());
-on('meet-back', () => history.back());
 on('stop-asking', () => { stopAsking(); history.go(-2); });
 $('send').addEventListener('submit', (event) => { event.preventDefault(); sendQuestion(); });
 $('meet').addEventListener('submit', (event) => { event.preventDefault(); askToTalk(); });

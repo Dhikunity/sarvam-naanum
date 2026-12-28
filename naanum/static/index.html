@@ -16,6 +16,7 @@
 <body class="app phone" data-sky="feed">
 
 <header class="bar">
+  <button class="back" id="go-back" data-t-label="go_back" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
   <button class="brand" id="to-start" lang="ta" data-t-label="to_start">நானும்</button>
   <a class="icon to-signs" href="/sign" data-t-label="sign_title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 20.5c-2.4-1.3-4-3.9-4.3-6.6l-.5-3.4c-.1-.9 1.200-1.300 1.600-.4l1.100 2.700L5 5.600c0-1 1.500-1.100 1.700-.1l1 5 .5-6c.1-1 1.600-1 1.600 0l.2 6.300 1-4.300c.2-1 1.700-.7 1.500.3L11.600 14"/><path d="M12.500 20.500c-1.500-1-2.300-2.700-2-4.300.3-1.500 1.400-2.400 2.800-2.500l5.200-.4M13.800 16.200h6.300M14 18.500h5.200M14.300 20.700h3.500"/></svg></a>
   <span class="icon picker">
@@ -128,12 +129,10 @@
         <button class="plain" id="letter-again" data-t="letter_again"></button>
       </div>
     </div>
-    <button class="link" id="letter-back" data-t="go_back"></button>
   </section>
 
   <section data-screen="story" data-sky="paper" hidden>
     <div class="who">
-      <button class="back" id="story-back" data-t-label="go_back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <div><h1 class="small" tabindex="-1" id="story-title"></h1><p class="note" id="story-speaks"></p></div>
     </div>
     <p class="tag" id="story-sample" data-t="sample" hidden></p>
@@ -275,7 +274,6 @@
       <label class="tick"><input type="checkbox" name="adult" required> <span data-t="agree_adult"></span></label>
       <button class="main" data-t="ask_to_talk"></button>
     </form>
-    <button class="link" id="meet-back" data-t="go_back"></button>
   </section>
 
   <section data-screen="asking" data-sky="night" hidden>
@@ -322,11 +320,11 @@
 </main>
 
 <nav class="tabs" id="tabs">
-  <a href="/" data-tab="feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5H14.5V15h-5v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></svg><span data-t="tab_feed"></span></a>
-  <a href="/?go=find" data-tab="find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.2 16.2L20.5 20.5"/></svg><span data-t="tab_find"></span></a>
+  <a href="/" data-tab="feed" data-t-label="tab_feed"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7v8a1.5 1.5 0 0 1-1.5 1.5H14.5V15h-5v5.5H5.5A1.5 1.5 0 0 1 4 19z"/></svg></a>
+  <a href="/?go=find" data-tab="find" data-t-label="tab_find"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.2 16.2L20.5 20.5"/></svg></a>
   <button class="speak-out holds" id="speak-out" data-t-label="hold_to_speak"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg></button>
-  <a href="/?go=timeline" data-tab="timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg><span data-t="tab_timeline"></span></a>
-  <a href="/?go=settings" data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.1 5.2L10.4 2.7L13.6 2.7L13.9 5.2L15.5 5.8L17.4 4.3L19.7 6.6L18.2 8.5L18.8 10.1L21.3 10.4L21.3 13.6L18.8 13.9L18.2 15.5L19.7 17.4L17.4 19.7L15.5 18.2L13.9 18.8L13.6 21.3L10.4 21.3L10.1 18.8L8.5 18.2L6.6 19.7L4.3 17.4L5.8 15.5L5.2 13.9L2.7 13.6L2.7 10.4L5.2 10.1L5.8 8.5L4.3 6.6L6.6 4.3L8.5 5.8z"/><circle cx="12" cy="12" r="2.9"/></svg><span data-t="tab_settings"></span></a>
+  <a href="/?go=timeline" data-tab="timeline" data-t-label="tab_timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg></a>
+  <a href="/?go=settings" data-tab="settings" data-t-label="tab_settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.1 5.2L10.4 2.7L13.6 2.7L13.9 5.2L15.5 5.8L17.4 4.3L19.7 6.6L18.2 8.5L18.8 10.1L21.3 10.4L21.3 13.6L18.8 13.9L18.2 15.5L19.7 17.4L17.4 19.7L15.5 18.2L13.9 18.8L13.6 21.3L10.4 21.3L10.1 18.8L8.5 18.2L6.6 19.7L4.3 17.4L5.8 15.5L5.2 13.9L2.7 13.6L2.7 10.4L5.2 10.1L5.8 8.5L4.3 6.6L6.6 4.3L8.5 5.8z"/><circle cx="12" cy="12" r="2.9"/></svg></a>
 </nav>
 <div class="coach" id="coach" hidden><p data-t="coach"></p><button id="coach-close" data-t-label="close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
 
