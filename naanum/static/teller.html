@@ -70,10 +70,6 @@
           <li data-t="know_remove"></li>
         </ul>
       </details>
-      <div id="agreeing">
-        <label class="tick"><input type="checkbox" name="adult" required> <span data-t="agree_adult"></span></label>
-        <label class="tick"><input type="checkbox" name="consent" required> <span data-t="agree_story"></span></label>
-      </div>
       <button class="link" type="button" id="held-again" data-t="say_again" hidden></button>
       <details id="extras">
         <summary data-t="more_choices"></summary>
@@ -82,6 +78,10 @@
         <label class="tick"><input type="checkbox" name="video_ok"> <span data-t="agree_video"></span></label>
       </details>
       <div class="posting">
+        <div id="agreeing">
+          <label class="tick"><input type="checkbox" name="adult" required> <span data-t="agree_adult"></span></label>
+          <label class="tick"><input type="checkbox" name="consent" required> <span data-t="agree_story"></span></label>
+        </div>
         <div id="keeping"><label class="tick"><input type="checkbox" name="keep" checked> <span data-t="keep_here"></span></label>
         <p class="note" data-t="keep_here_note"></p></div>
         <p class="note" id="agree-again" data-t="agree_again" hidden></p>

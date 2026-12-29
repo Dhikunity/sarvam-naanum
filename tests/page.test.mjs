@@ -75,7 +75,7 @@ test('the key to a voice is kept on a phone only when its owner says so, since p
   assert.equal(code.split('\n').filter((line) => line.includes('keepVoice(')).length, 1);
   assert.match(code, /const remember = [^\n]*keepVoice\(/);
   for (const line of code.split('\n').filter((one) => /\bremember\(\)/.test(one))) assert.match(line, /if \(now\.keeps\) remember\(\)|else remember\(\)/);
-  assert.doesNotMatch(code, /\$\('keeping'\)\.hidden/); // never hidden the first time. Later it is under More choices, as they left it
+  assert.doesNotMatch(code, /'keeping'/); // never hidden or moved, also not from someone who has agreed here before
   const bar = page.match(/<div class="posting">[^]*?id="agree-go"/)[0];
   assert.match(bar, /data-t="keep_here_note"/); // it stays in view, right above Post
   assert.match(bar, /id="agree-again"/);

@@ -572,6 +572,32 @@ async def typing(me):
 
 
 @walk
+async def ticking(me):
+    """What still has to be ticked is always in sight beside Post, in the phone frame on a computer and on phones."""
+    async def look(width, height, brief):
+        context = await me.context.browser.new_context(viewport={"width": width, "height": height})
+        try:
+            await context.add_init_script("localStorage.setItem('toured', 'yes'); localStorage.setItem('name', 'Walker');" + ("localStorage.setItem('agreed', 'keep');" if brief else ""))
+            page = await context.new_page()
+            await page.goto(HOME + "/tell?q=open")
+            await page.locator("#answer-speaker .swap").click()
+            await page.locator("#answer-speaker textarea").fill("I spoke in front of my whole class today.")
+            await page.locator("#answer-speaker .main").click()
+            await page.wait_for_timeout(1500)
+            where = f"{width}x{height}" + (", agreed before" if brief else "")
+            needed = ["#agree-go", "[name=keep]"] + ([] if brief else ["[name=adult]", "[name=consent]"])
+            hidden = await page.evaluate("""names => names.filter(name => {
+                const one = document.querySelector(name), at = one.getBoundingClientRect();
+                return document.elementFromPoint(at.x + at.width / 2, at.y + at.height / 2)?.closest(name) !== one; })""", needed)
+            me.see(not hidden, f"everything needed to post is in sight, {where}", ", ".join(hidden))
+            below = await page.evaluate("Math.min(innerHeight, document.querySelector('main').getBoundingClientRect().bottom) - document.querySelector('.posting').getBoundingClientRect().bottom")
+            me.see(abs(below) < 3, f"nothing slides past under Post, {where}", str(below))
+        finally:
+            await context.close()
+    await asyncio.gather(*(look(*size, brief) for size in ((1440, 900), (1024, 760), (390, 760)) for brief in (False, True)), look(320, 568, True))
+
+
+@walk
 async def once(me):
     """The rules are read and agreed to once. After that it is speak, and post."""
     await me.open()
@@ -589,12 +615,13 @@ async def once(me):
     await me.tap("#answer-speaker .mic", 2400)
     await me.tap("#answer-speaker .mic", 1500)
     await me.on("agree", "/tell", "the second voice can be heard before it goes")
-    asked = [name for name in ("adult", "consent", "nickname", "keep") if await me.page.locator(f"[name={name}]").is_visible()]
+    asked = [name for name in ("adult", "consent", "nickname") if await me.page.locator(f"[name={name}]").is_visible()]
     me.see(not asked and not await me.page.locator("#knowing").is_visible(), "and nothing is asked again", ", ".join(asked))
     me.see(await me.page.locator("#agree-again").is_visible(), "one line says what posting means")
+    me.see(await me.page.locator("[name=keep]").is_visible(), "and whether it is kept on this phone stays in view, since phones are shared")
     me.see(await me.page.evaluate("(r => r.top >= 0 && r.bottom <= innerHeight)(document.querySelector('#agree-go').getBoundingClientRect())"), "Post is in view")
     await me.tap("#extras > summary")
-    me.see(await me.page.locator("[name=nickname]").input_value() == "Walker" and await me.page.locator("[name=nickname]").is_visible() and await me.page.locator("[name=keep]").is_checked(), "the name and the rest are under More choices")
+    me.see(await me.page.locator("[name=nickname]").input_value() == "Walker" and await me.page.locator("[name=nickname]").is_visible(), "the name and the rest are under More choices")
     await me.page.locator("[name=nickname]").fill("")
     await me.tap("#extras > summary")
     await me.tap("#agree-go", 500)

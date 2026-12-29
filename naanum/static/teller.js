@@ -210,9 +210,9 @@ function hold(form, sound, words) {
   if (!now.brief && again() && $('agree').elements.nickname.value.trim()) {
     now.brief = true;
     $('agree').classList.add('brief');
-    const [name, topics, keep, rules] = ['name-field', 'topic-field', 'keeping', 'knowing'].map($);
+    const [name, topics, rules] = ['name-field', 'topic-field', 'knowing'].map($); // whether it is kept on this phone stays in view: the next person may be someone else
     $('extras').firstElementChild.after(name, topics);
-    $('extras').append(keep, rules);
+    $('extras').append(rules);
     rules.open = false;
   }
   if (words) $('agree').elements.language.value = languageOf(words, now.language); // a recording tells its language by itself
