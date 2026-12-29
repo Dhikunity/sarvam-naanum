@@ -67,7 +67,7 @@ while the words light up. Someone can speak in Tamil, and a deaf person can see 
 1. Open the [live link](https://naanum.development.catalystappsail.in). A short tour starts by itself. Choose your language with the icon at the top.
 2. **Listen.** Tap a flower. Someone speaks Malayalam, Bengali or Kannada, and you read it in your language.
 3. **Find.** Tap Find and say, or type, "I failed two college papers and I'm scared to tell my family". Try it in Tamil or Hindi too.
-4. **Share.** Tap the round button, hold the circle, say what you feel, let go, and post. A person listens to it once before it goes out.
+4. **Share.** Tap the round button, hold the circle, say what you feel, let go, and post. If the checks find nothing wrong, everyone can hear it at once.
 5. **See it signed.** Tap the yellow hands under any voice. Or tap the yellow strip at the top of the feed (or open [/sign](https://naanum.development.catalystappsail.in/sign)) and type a sentence in your language.
 
 ## Sarvam is the heart of it
@@ -122,7 +122,7 @@ and English only.
    have listened to it if you like, given a nickname, said you are 18 or older, and agreed. You're asked that only the first time on a phone.
    After that you speak and tap Post, and one line above the button says what posting means.
 2. **Post.** Sarvam hears which language you spoke, writes it down and checks it. If something could hurt someone or give away private details, you
-   choose what happens to it first. You see the words right away and can change or remove them, and the administrator listens once before it goes out.
+   choose what happens to it first. You see the words right away and can change or remove them, and it goes out at once if the checks find nothing wrong.
    If you choose to keep it in the timeline on your phone, you can see there how it is doing.
    Your answer also comes first in your own feed while it waits, and only you see it there. Phones are often shared, so nothing is kept
    without asking.
@@ -132,7 +132,7 @@ and English only.
    You see how many people listened, and in how many languages.
 4. **It spreads.** People save it to their own timeline, repost it, or send it as a link on WhatsApp. Nobody needs an account.
    A shared timeline shows only reposts, and doesn't say whose it is.
-5. **People respond.** Anyone can record a response under a voice. It is checked and approved like every other voice.
+5. **People respond.** Anyone can record a response under a voice. It is checked like every other voice.
 6. **You find others.** After sharing, you hear people who answered the same question or spoke on the same topic.
 
 On a computer, the card beside the phone shows each of these steps as the server really takes it: which Sarvam model is at work, how long it
@@ -158,8 +158,8 @@ National Legal Services Authority. Stories about life abroad point to the neares
 - **Speak and post** a short voice about anything, or on a topic, and send the topic to friends.
 - **Find people who have been there.** Speak or type what you're facing, and see up to five people who have lived it, the closest first. If nobody has,
   Naanum says so. On 27 December 2026, three typed searches in English, Tamil and Hindi took between 0.3 and 1.1 seconds on the real service.
-- **Respond with your own voice.** Under every voice anyone can leave theirs, in their own language. A response goes through the same checks, and the
-  same two approvals, as every other voice.
+- **Respond with your own voice.** Under every voice anyone can leave theirs, in their own language. A response goes through the same checks, and
+  goes live the same way, as every other voice.
 - **Listen, and watch it bloom.** Tap a flower to listen, and the words light up in your language. One voice follows another until you pause. After a topic it goes on with everyone else. Icons show how many
   people listened, said Naanum and answered. Tap the words twice to say Naanum.
 - **Open a voice.** You see all its words and everyone who answered, and can answer too. There you can also save it, repost it and send it on.
@@ -187,7 +187,9 @@ National Legal Services Authority. Stories about life abroad point to the neares
   danger, they see Tele MANAS (14416) and 112. If the check can't be made, nothing goes further.
 - **The speaker chooses.** The Kind Filter points out words that may hurt someone or give away private details. The
   speaker then chooses a beep, kinder words or a new recording.
-- **Two approvals.** A story or reply is public only after the storyteller and then the administrator approve that exact version.
+- **Yours to post, checked before anyone hears it.** Nothing goes out until its speaker says so. Then a voice goes live at once if the danger check, the Kind
+  Filter and a check of the name find nothing wrong. Any doubt, or a check that fails, keeps it back until the administrator has listened. A host can ask for that
+  every time with `PUBLISH_AT_ONCE=false`, and can remove any voice at `/admin`.
   After that, only translations can be corrected, never the speaker's own words.
 - **Honest labels.** Samples, computer voices, beeps, softened words and automatic translations are always marked,
   and so is a computer's copy of someone's voice.

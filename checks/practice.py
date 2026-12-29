@@ -170,7 +170,7 @@ def serve(page):
 
 def main():
     with tempfile.TemporaryDirectory() as folder:
-        settings = Settings(data_dir=Path(folder), proxy_hops=0, admin_password="practice only", room_codes=frozenset({ROOM}))
+        settings = Settings(data_dir=Path(folder), proxy_hops=0, admin_password="practice only", publish_at_once=True, room_codes=frozenset({ROOM}))
         app = create_app(settings, StandIn(), connect(settings.data_dir))
         asyncio.run(load_samples(StandIn(), app.state.stories, Path("samples/stories.json")))
         asyncio.run(add_own_voice(app.state.stories))

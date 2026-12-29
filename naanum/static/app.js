@@ -1,7 +1,7 @@
 import { connect } from './connection.js';
 import { createBeside } from './beside.js';
 import { COLOURS, bloom, flower, plant } from './flower.js';
-import { createFeed, nameIcons } from './feed.js';
+import { createFeed, nameIcons, peopleFirst } from './feed.js';
 import { about, isQuestion, shownIn, t, translatedNote } from './i18n.js';
 import { forgetCarried } from './held.js';
 import { fillLanguages, languageOf, htmlLang, nameOf } from './languages.js';
@@ -407,12 +407,26 @@ function drawToday() {
   $('feed-lead').textContent = say('feed_empty');
   last.hidden = !voices; // so that it isn't the first thing to flash up
   waiting.hidden = !own.length;
-  if (voices !== now.drawn) { now.drawn = voices; now.rows = [...(voices ?? []), ...(voices ? more : [])]; } // the same list until the server sends another
+  if (voices !== now.drawn) { now.drawn = voices; const all = [...(voices ?? []), ...(voices ? more : [])]; now.rows = now.picked ? all : peopleFirst(all); } // the same list until the server sends another
   feed.list($('feed'), now.rows ?? [], last, waiting);
   $('send-today').textContent = now.copied === 'today' ? say('link_ready') : say('send_topic');
 }
 
 /** One of this person's own voices, in their words, and how it is doing. */
+/** The icons a voice has in the feed, with what came back so far. The whole row opens the voice, so they aren't buttons. */
+function gotIcons(story) {
+  const row = Object.assign(document.createElement('span'), { className: 'does' }), post = $('post').content;
+  const got = { heard: ['.heard', story.reach], naanum: ['[data-do="naanum"]', story.naanum], responded: ['[data-do="responded"]', story.responded] };
+  for (const [icon, count] of Object.values(got)) {
+    const one = document.createElement('span');
+    one.append(post.querySelector(`${icon} svg`).cloneNode(true), Object.assign(document.createElement('b'), { textContent: count || '' }));
+    row.append(one);
+  }
+  row.setAttribute('role', 'img');
+  row.setAttribute('aria-label', heardBy({ ...story, heard: story.reach }));
+  return row;
+}
+
 function ownCard({ key, nickname, answers, to, story }) {
   const item = document.createElement('li'), link = Object.assign(document.createElement('a'), { className: 'voice-row', href: `/tell#${encodeURIComponent(key)}` });
   const told = Object.assign(document.createElement('span'), { className: 'told' });
@@ -421,7 +435,8 @@ function ownCard({ key, nickname, answers, to, story }) {
   if (to || isQuestion(answers)) line('answered', to ? say('response_to', { name: to }) : say(`q_${answers}`));
   const words = story?.clips[0]?.captions[story.language]?.text;
   if (words) line('said', words, story.language);
-  if (story) line('note', story.status === 'published' ? heardBy({ ...story, heard: story.reach }) : say({ draft: 'mine_draft', review: 'mine_review', declined: 'mine_declined' }[story.status] ?? 'mine_draft'));
+  if (story?.status === 'published') told.append(gotIcons(story));
+  else if (story) line('note', say({ draft: 'mine_draft', review: 'mine_review', declined: 'mine_declined' }[story.status] ?? 'mine_draft'));
   link.append(flower(story?.id ?? 0, story?.status === 'published'), told);
   item.append(link);
   return item;

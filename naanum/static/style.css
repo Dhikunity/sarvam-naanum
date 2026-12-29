@@ -190,6 +190,8 @@ textarea { width: 100%; padding: .8rem .9rem; border: 0; border-radius: .7rem; b
 .does button, .heard { min-width: 2.75rem; min-height: 2.75rem; padding: 0 .4rem; display: flex; align-items: center; justify-content: center; gap: .35rem; }
 .told .does { margin-left: -.5rem; gap: .2rem; }
 .told .does svg { width: 1.45rem; height: 1.45rem; }
+.voice-row .does { margin: .3rem 0 0; gap: 1.2rem; }
+.voice-row .does span { display: flex; align-items: center; gap: .35rem; }
 .does svg { width: 1.7rem; height: 1.7rem; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .does b { font-size: .95rem; font-weight: 700; }
 .does b:empty { display: none; }

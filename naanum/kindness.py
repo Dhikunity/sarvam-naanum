@@ -5,6 +5,7 @@ It only finds and suggests. Nothing is changed until the speaker chooses.
 
 import asyncio
 import json
+import re
 import unicodedata
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
@@ -98,6 +99,19 @@ async def classify(client: Sarvam, text: str) -> Kind:
     if second == "fine" and not sure and max(scores["hate"], scores["details"]) > HIDDEN_HARM:
         return "unsure"
     return second
+
+
+_NAME_TASK = (
+    "Someone chose this as their public name in an app. Would it be a swear word, an insult, sexual, or hateful to a person or group, "
+    "in any Indian language or English?"
+)
+_CONTACT = re.compile(r"(\d\D{0,2}){6}|@|https?:|www\.|\.(com|in|org|net)\b", re.IGNORECASE)
+
+
+async def decent_name(client: Sarvam, name: str) -> bool:
+    """The Kind Filter is made for sentences, and is unsure of "Priya". Asked like this, 23 ordinary names scored at most 0.11 on
+    29 December 2026, and 16 rude ones in four languages at least 0.89."""
+    return not _CONTACT.search(name) and await client.yes_probability(name, _NAME_TASK) < 0.4
 
 
 async def _second_judge(client: Sarvam, text: str) -> Kind | None:

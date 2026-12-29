@@ -13,11 +13,12 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, StringConstraints, model_validator
 
 from naanum import voices
-from naanum.budget import IST, answer_paise, speech_paise
+from naanum.budget import IST, answer_paise, judge_paise, speech_paise
 from naanum.config import MAX_TYPED_CHARS, VOICES, Language
-from naanum.kindness import MASK, Choice
+from naanum.kindness import MASK, Choice, decent_name
 from naanum.publishing import Prepared, beeped, describe
 from naanum.questions import Question
+from naanum.sarvam import SarvamError
 from naanum.stories import NotApproved, Story, Theme, Waiting
 from naanum.web import answers, own_voice
 from naanum.web.errors import ApiError
@@ -221,7 +222,27 @@ async def approve(request: Request, story: Mine, seen: Approval):
         raise ApiError("changed") from None
     if story.described is None:  # otherwise the administrator wrote it, and is asked to check it again
         store.describe(story.id, theme=story.theme, revision=seen.revision, drafted=True, **describe(store.clips(story.id), story.answers))
-    return {"status": "review"}
+    if not await _nothing_wrong(request, story):
+        return {"status": "review"}
+    try:
+        store.publish(story.id, revision=seen.revision)
+    except NotApproved:  # they changed or removed it while its name was being checked
+        raise ApiError("changed") from None
+    request.app.state.notices.published(story.id)
+    return {"status": "published"}
+
+
+async def _nothing_wrong(request: Request, story: Story) -> bool:
+    """Whether this voice can go out by itself. Any doubt leaves it to the administrator."""
+    state = request.app.state
+    now = state.stories.get(story.id)
+    if not state.settings.publish_at_once or now is None or now.flagged or any(clip.unsure for clip in state.stories.clips(story.id)):
+        return False
+    try:
+        _spend(request, story, judge_paise(len(story.nickname)))
+        return await decent_name(state.client, story.nickname)
+    except (ApiError, SarvamError):
+        return False
 
 
 @router.get("/questions/{question_id}/audio")
@@ -239,7 +260,12 @@ async def approve_reply(request: Request, story: Mine, question_id: int, seen: A
         request.app.state.questions.approve(question_id, revision=seen.revision)
     except NotApproved:
         raise ApiError("changed") from None
-    return {"status": "review"}
+    reply = request.app.state.questions.get(question_id).reply
+    if not request.app.state.settings.publish_at_once or reply.unsure or reply.flagged:
+        return {"status": "review"}
+    request.app.state.questions.publish(question_id, revision=seen.revision)
+    request.app.state.notices.reply(request.app.state.questions.get(question_id))
+    return {"status": "published"}
 
 
 @router.delete("/questions/{question_id}", status_code=204)

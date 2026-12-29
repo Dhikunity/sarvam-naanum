@@ -1604,9 +1604,9 @@ export const STRINGS = {
     'en-IN': 'Share this reply',
   },
   reply_shared: {
-    'ta-IN': 'நன்றி. ஒருத்தர் சரிபாத்ததும் உங்க பதில் வெளிய வரும்.',
+    'ta-IN': 'நன்றி. சரிபாத்ததும் உங்க பதில் வெளிய வரும்.',
     'hi-IN': 'शुक्रिया। जाँच के बाद आपका जवाब सबको सुनाई देगा।',
-    'en-IN': 'Thank you. Your reply goes out once someone has checked it.',
+    'en-IN': 'Thank you. Your reply goes out once it has been checked.',
   },
   reply_unshared: {
     'ta-IN': 'இந்த பதில நீங்க இன்னும் பகிரல.',
@@ -1889,9 +1889,9 @@ export const STRINGS = {
     'en-IN': 'Your yes comes first',
   },
   side_yes_more: {
-    'ta-IN': 'நீங்க சரின்னு சொல்லாம எதுவும் வெளிய போகாது. ஒவ்வொரு குரலையும் ஒருத்தர் கேட்ட பிறகு தான் வெளியிடுவோம்.',
-    'hi-IN': 'आपकी हाँ के बिना कुछ बाहर नहीं जाता। हर आवाज़ को कोई इंसान सुनता है, तभी वह सबको मिलती है।',
-    'en-IN': 'Nothing goes out without it. A person also listens to every voice before others can.',
+    'ta-IN': 'நீங்க சரின்னு சொல்லாம எதுவும் வெளிய போகாது. ஒவ்வொரு குரலும் தானா சரிபார்க்கப்படும். சந்தேகம் இருந்தா, வெளிய போகாம காத்திருக்கும்.',
+    'hi-IN': 'आपकी हाँ के बिना कुछ बाहर नहीं जाता। हर आवाज़ की अपने-आप जाँच होती है। शक हो तो वह रुकी रहती है।',
+    'en-IN': 'Nothing goes out without it. Every voice is checked automatically first, and one with a doubt waits.',
   },
   flow_title: {
     'ta-IN': 'உங்க குரல் போற வழி',
@@ -2029,9 +2029,9 @@ export const STRINGS = {
     'en-IN': 'Respond with your voice',
   },
   respond_note: {
-    'ta-IN': 'இந்த குரல திறக்குற எல்லாரும் உங்க பதில கேக்கலாம். அதுக்கு முன்னாடி நாங்க ஒரு தடவ கேப்போம்.',
-    'hi-IN': 'यह आवाज़ खोलने वाला हर इंसान आपका जवाब सुन सकेगा। उससे पहले हम उसे एक बार सुनेंगे।',
-    'en-IN': 'Everyone who opens this voice can hear your response. We listen to it once before that.',
+    'ta-IN': 'இந்த குரல திறக்குற எல்லாரும் உங்க பதில கேக்கலாம். அதுக்கு முன்னாடி அது தானா சரிபார்க்கப்படும்.',
+    'hi-IN': 'यह आवाज़ खोलने वाला हर इंसान आपका जवाब सुन सकेगा। उससे पहले उसकी अपने-आप जाँच होती है।',
+    'en-IN': 'Everyone who opens this voice can hear your response. It is checked automatically before that.',
   },
   response_to: {
     'ta-IN': '{name} க்கு பதில்',
@@ -2049,9 +2049,9 @@ export const STRINGS = {
     'en-IN': 'Your response',
   },
   respond_posted_note: {
-    'ta-IN': 'ஒரு தடவ கேட்டுட்டு எல்லாருக்கும் காட்டுவோம்.',
-    'hi-IN': 'एक बार सुनने के बाद सब सुन सकेंगे।',
-    'en-IN': 'One quick listen, then everyone hears it.',
+    'ta-IN': 'ஒரு தடவ சரிபாத்துட்டு எல்லாருக்கும் காட்டுவோம்.',
+    'hi-IN': 'एक बार जाँचने के बाद सब सुन सकेंगे।',
+    'en-IN': 'One more check, then everyone hears it.',
   },
   responded_by: {
     'ta-IN': '{count} பேர் பதில் சொன்னாங்க',
@@ -2298,10 +2298,15 @@ export const STRINGS = {
     'hi-IN': 'आपने कह दिया!',
     'en-IN': 'You said it!',
   },
+  live_now: {
+    'ta-IN': 'இப்போ எல்லாரும் கேக்கலாம்.',
+    'hi-IN': 'अब इसे सब सुन सकते हैं।',
+    'en-IN': 'Everyone can hear it now.',
+  },
   posted_note: {
-    'ta-IN': 'ஒரு தடவ கேட்டுட்டு ஃபீட்ல போடுவோம்.',
-    'hi-IN': 'एक बार सुनकर हम इसे फ़ीड में डालेंगे।',
-    'en-IN': 'One quick listen, then the feed.',
+    'ta-IN': 'இத ஒரு தடவ சரிபாத்துட்டு ஃபீட்ல போடுவோம்.',
+    'hi-IN': 'एक बार जाँचकर हम इसे फ़ीड में डालेंगे।',
+    'en-IN': 'One more check, then the feed.',
   },
   mine_draft: {
     'ta-IN': 'இன்னும் போஸ்ட் பண்ணல',
@@ -2309,9 +2314,9 @@ export const STRINGS = {
     'en-IN': 'Not posted yet',
   },
   mine_review: {
-    'ta-IN': 'போஸ்ட் ஆகுறதுக்கு முன்னாடி கேட்டுட்டு இருக்கோம்',
-    'hi-IN': 'फ़ीड में जाने से पहले सुना जा रहा है',
-    'en-IN': 'Being listened to before it goes out',
+    'ta-IN': 'போஸ்ட் ஆகுறதுக்கு முன்னாடி சரிபாத்துட்டு இருக்கோம்',
+    'hi-IN': 'फ़ीड में जाने से पहले जाँच हो रही है',
+    'en-IN': 'Being checked before it goes out',
   },
   mine_declined: {
     'ta-IN': 'இத வெளியிட முடியல',
@@ -2484,9 +2489,9 @@ export const STRINGS = {
     'en-IN': 'What is on your mind?',
   },
   held_lead: {
-    'ta-IN': 'இது இன்னும் இந்த போன்ல மட்டும் தான் இருக்கு. போஸ்ட் பண்ணதும் எழுத்தா மாத்தி சரிபார்ப்போம். ஒரு தடவ கேட்ட பிறகு தான் மத்தவங்க கேப்பாங்க.',
-    'hi-IN': 'यह अभी सिर्फ़ इस फ़ोन पर है। पोस्ट करने पर हम इसे लिखकर जाँचेंगे। एक बार सुनने के बाद ही दूसरे लोग इसे सुनेंगे।',
-    'en-IN': 'It is still only on this phone. When you post it, we write it down and check it, and listen to it once before anyone else can.',
+    'ta-IN': 'இது இன்னும் இந்த போன்ல மட்டும் தான் இருக்கு. போஸ்ட் பண்ணதும் எழுத்தா மாத்தி தானா சரிபார்ப்போம். அப்புறம் எல்லாரும் கேக்கலாம்.',
+    'hi-IN': 'यह अभी सिर्फ़ इस फ़ोन पर है। पोस्ट करने पर हम इसे लिखकर अपने-आप जाँचते हैं। फिर सब इसे सुन सकते हैं।',
+    'en-IN': 'It is still only on this phone. When you post it, we write it down and check it automatically. Then anyone can hear it.',
   },
   coach: {
     'ta-IN': 'இந்த பட்டன தட்டி மனசுல இருக்கறத சொல்லுங்க. இந்தியா முழுக்க அவங்கவங்க மொழியில புரிஞ்சுக்குவாங்க.',

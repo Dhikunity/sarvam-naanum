@@ -266,7 +266,6 @@ export default {
   tab_timeline: "ಕಾಲಗಣನೆ",
   tab_settings: "ಸೆಟ್ಟಿಂಗ್‌ಗಳು",
   mine_draft: "ಇನ್ನೂ ಪೋಸ್ಟ್ ಮಾಡಿಲ್ಲ",
-  mine_review: "ಹೊರಹೋಗುವ ಮೊದಲು ಯಾರಾದರೂ ಕೇಳಿಸಿಕೊಳ್ಳುವುದು",
   mine_declined: "ಇದು ಹೊರಹೋಗಲು ಸಾಧ್ಯವಾಗಲಿಲ್ಲ",
   t_unstuck: "ಈ ವಾರ",
   t_first_job: "ಮೊದಲ ಕೆಲಸ",

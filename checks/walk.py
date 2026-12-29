@@ -500,7 +500,7 @@ async def speaking(me):
     await me.tap("#answer-speaker .mic", 1500)
     await me.on("agree", "/tell", "a recording leads to its form")
     me.see(await me.page.locator("#held .play").is_visible(), "the recording can be heard first")
-    await me.page.locator("[name=nickname]").fill("Walker")
+    await me.page.locator("[name=nickname]").fill("Soloist")
     await me.page.locator("[name=adult]").check()
     await me.page.locator("[name=consent]").check()
     await me.tap("#agree-go", 4500)
@@ -510,22 +510,25 @@ async def speaking(me):
     await me.on("story", "/tell", "the voice is posted")
     await me.tab("timeline")
     await me.page.wait_for_timeout(900)
-    me.see("Walker" in await me.text("#mine"), "it is in the timeline")
+    me.see("Soloist" in await me.text("#mine"), "it is in the timeline")
     await me.tap("#mine .voice-row", 1200)
     await me.on("story", "/tell", "and opens from there")
     await me.back(1200)
     await me.on("timeline", "/", "back returns to the timeline")
     await me.tab("feed")
     await me.page.wait_for_timeout(800)
-    me.see(await me.page.locator("#waiting:visible").count() == 1, "it waits above the feed")
-    await me.tap("#waiting .voice-row", 1200)
+    order = await me.page.locator("#feed .post").evaluate_all("(posts) => posts.map((post) => (post.querySelector('.sampled').textContent ? 'sample' : post.querySelector('.name').textContent))")
+    me.see("Soloist" in order and order.index("Soloist") < order.index("sample"), "it is in the feed, before the samples", order[:6])
+    await me.tab("timeline")
+    await me.page.wait_for_timeout(700)
+    await me.tap("#mine .voice-row", 1200)
     me.page.once("dialog", lambda box: asyncio.ensure_future(box.accept()))
     if not await me.page.evaluate("document.querySelector('#more').open"):
         await me.tap("#more summary")
     await me.tap("#remove", 1200)
     await me.on("end", "/tell", "it can be removed")
     await me.tap('[data-screen="end"] .main', 1000)
-    me.see(await me.page.locator("#waiting:visible").count() == 0, "and is gone from the feed")
+    me.see(await me.page.locator("#feed .post", has_text="Soloist").count() == 0, "and is gone from the feed")
 
 
 @walk
@@ -701,13 +704,38 @@ async def posted(me):
 
 @walk
 async def approving(me):
-    """What someone posts reaches everyone once the administrator says yes."""
+    """What someone posts reaches everyone at once. One with a doubt waits for the administrator."""
+    async def stranger(name):
+        other = await (await me.context.browser.new_context(**PHONE)).new_page()
+        await other.add_init_script("localStorage.setItem('toured', 'yes')")
+        await other.goto(HOME + "/?q=open")
+        await other.wait_for_timeout(1500)
+        post = other.locator("#feed .post", has_text=name)
+        found = await post.count(), await post.locator(".does svg").count() if await post.count() else 0
+        await other.context.close()
+        return found
+
     await me.open()
     await post_typed(me, "My grandmother taught me to swim at sixty.", "Swimmer")
+    me.see(await me.text("#story-note") == "Everyone can hear it now.", "a clean voice is out at once, and says so", await me.text("#story-note"))
+    me.see(await stranger("Swimmer") == (1, 4), "a stranger sees it in the feed, with its four icons", await stranger("Swimmer"))
+    await me.back(1500)
+    await me.tab("timeline")
+    me.see(await me.page.locator("#mine .does svg").count() == 3, "and its owner sees what comes back as icons")
+    await me.open()
+    await me.tap("#speak-out", 1200)
+    await me.tap("#answer-speaker .swap")
+    await me.page.locator("#answer-speaker textarea").fill("I am learning to cook.")
+    await me.tap("#answer-speaker .main", 700)
+    await me.tap("#extras > summary", 200)
+    await me.page.locator("[name=nickname]").fill("Call 98765 43210")
+    await me.tap("#agree-go", 300)
+    await me.until("!document.querySelector('[data-screen=story]').hidden")
+    me.see((await stranger("98765"))[0] == 0, "a name with a phone number waits")
     boss = await (await me.context.browser.new_context()).new_page()
     boss.on("pageerror", lambda error: me.bad.append(f"administrator page: {error}"))
     await boss.goto(HOME + "/admin")
-    card = boss.locator("article", has_text="Swimmer").first
+    card = boss.locator("article", has_text="98765").first
     await card.wait_for(timeout=8000)
     for box in await card.locator(".steps input[type=checkbox]:visible").all():
         await box.check()
@@ -715,11 +743,7 @@ async def approving(me):
     await card.locator(".steps button", has_text="ublish").first.click()
     await boss.wait_for_timeout(1500)
     await boss.context.close()
-    other = await (await me.context.browser.new_context(**PHONE)).new_page()
-    await other.goto(HOME + "/?q=open")
-    await other.wait_for_timeout(1500)
-    me.see("Swimmer" in await other.locator("#feed").inner_text(), "a stranger sees it in the feed")
-    await other.context.close()
+    me.see((await stranger("98765"))[0] == 1, "until the administrator says yes")
 
 
 @walk

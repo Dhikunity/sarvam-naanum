@@ -15,6 +15,9 @@ export function wordsSaid(words, part) {
   return words.filter((word) => { const begun = before < part * letters; before += word.length; return begun; }).length;
 }
 
+/** Real people before the samples, for whoever hasn't chosen a topic. */
+export const peopleFirst = (rows) => [...rows.filter((voice) => !voice.is_sample), ...rows.filter((voice) => voice.is_sample)];
+
 /** Who comes after this voice in a list. */
 export const following = (rows, id) => (rows.some((voice) => voice.id === id) ? rows[rows.findIndex((voice) => voice.id === id) + 1] : undefined);
 

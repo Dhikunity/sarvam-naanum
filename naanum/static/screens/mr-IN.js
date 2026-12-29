@@ -266,7 +266,6 @@ export default {
   tab_timeline: "टाइमलाइन",
   tab_settings: "सेटिंग्ज",
   mine_draft: "अजून पोस्ट केलेलं नाही",
-  mine_review: "बाहेर जाण्यापूर्वी ऐकलं जात आहे",
   mine_declined: "हे बाहेर जाऊ शकलं नाही",
   t_unstuck: "या आठवड्यात",
   t_first_job: "पहिलं काम",

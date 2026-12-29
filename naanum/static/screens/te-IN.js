@@ -268,7 +268,6 @@ export default {
   tab_timeline: "కాలక్రమం",
   tab_settings: "సెట్టింగ్‌లు",
   mine_draft: "ఇంకా పోస్ట్ చేయలేదు",
-  mine_review: "బయటకు వెళ్ళే ముందు వింటున్నాం",
   mine_declined: "ఇది బయటకు వెళ్ళలేకపోయింది",
   t_unstuck: "ఈ వారం",
   t_first_job: "మొదటి ఉద్యోగం",

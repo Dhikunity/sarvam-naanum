@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-import { createTaps, following, underIcon, wordsSaid } from '../naanum/static/feed.js';
+import { createTaps, following, underIcon, wordsSaid, peopleFirst } from '../naanum/static/feed.js';
 
 test('words light up with the voice, longer words taking longer', () => {
   const words = ['I', 'remembered', 'you'];
@@ -47,4 +47,9 @@ test('a post has a place for everything the feed writes, above all that it is on
   const parts = [...code.matchAll(/(?:part|text)\('\.([\w-]+)/g)].map(([, name]) => name);
   assert.ok(parts.includes('sampled') && parts.length > 10);
   for (const name of parts) assert.match(post, new RegExp(`class="[^"]*\\b${name}\\b`), name);
+});
+
+test('real people come before the samples, each in the order they were', () => {
+  const row = (id, is_sample) => ({ id, is_sample });
+  assert.deepEqual(peopleFirst([row(1, true), row(5, false), row(2, true), row(9, false)]).map(({ id }) => id), [5, 9, 1, 2]);
 });

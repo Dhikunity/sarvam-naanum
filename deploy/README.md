@@ -42,6 +42,8 @@ Environment variables:
 | `BUCKET` | the bucket's name from step 2 |
 | `PROXY_HOPS` | `1` |
 | `ROOM_CODES` | a code of at least 12 characters, for live talk links |
+| `DAILY_LIMIT_PAISE` | optional: the most all visitors together may use in a day. One 25-second voice counts as about 180 (English, Tamil, Hindi) or 470 |
+| `PUBLISH_AT_ONCE` | optional: `false` makes every voice wait for you at `/admin`. Otherwise only one with a doubt waits |
 | `VOICE_AGENT_KEY`, `VOICE_AGENT_ORG`, `VOICE_AGENT_WORKSPACE`, `VOICE_AGENT_APP`, `VOICE_AGENT_MINUTES` | optional: all five switch on the helper, a Sarvam Voice Agent. The last is `2`, the same as **Max call length** in the agent's settings |
 
 Press **Deploy** and open the address Catalyst shows.
@@ -51,7 +53,7 @@ Press **Deploy** and open the address Catalyst shows.
 1. Open the address with `/admin` at the end and type your administrator password.
 2. Check that the 23 samples are there. They come with the app, and cost nothing.
 3. Press **Check the hosting**. If it asks for another `PROXY_HOPS`, change it in Catalyst and deploy again.
-4. Record a voice, approve it, and close the page. After 15 minutes open the address again. The voice should still be there.
+4. Record a voice, see it in the feed, and close the page. After 15 minutes open the address again. The voice should still be there.
 
 If live talk can't connect, add `LIVE_TALK` with the value `false`. Everything else still works.
 

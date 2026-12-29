@@ -266,7 +266,6 @@ export default {
   notices_title: "નોટિફિકેશન્સ",
   tab_settings: "સેટિંગ્સ",
   mine_draft: "હજુ પોસ્ટ નથી કરી",
-  mine_review: "બહાર જતા પહેલાં કોઈ સાંભળે",
   mine_declined: "આ બહાર ન જઈ શકે",
   t_unstuck: "આ અઠવાડિયે",
   t_first_job: "પહેલી નોકરી",

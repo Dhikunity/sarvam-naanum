@@ -77,6 +77,8 @@ class Settings:
     judge_in_english: bool = False
     # Turns off every live talk, including Try both sides. Without room codes, real people can't meet either.
     live_talk: bool = True
+    # A voice the checks find nothing wrong with goes to everyone's feed as soon as it is posted. A doubt still waits for the administrator.
+    publish_at_once: bool = False
     # How many proxies the host puts in front of the app. None means nobody has said, so it won't start.
     proxy_hops: int | None = None
 
@@ -98,5 +100,6 @@ class Settings:
             helper=VoiceAgent.from_env(env),
             judge_in_english=env.get("JUDGE_IN_ENGLISH", "").lower() == "true",
             live_talk=env.get("LIVE_TALK", "").lower() != "false",
+            publish_at_once=env.get("PUBLISH_AT_ONCE", "").lower() != "false",
             proxy_hops=int(env["PROXY_HOPS"]) if env.get("PROXY_HOPS") else None,
         )

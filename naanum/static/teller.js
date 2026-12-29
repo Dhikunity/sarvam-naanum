@@ -266,7 +266,7 @@ function choose(choice) {
 }
 
 function approve() { shareIt('/approve', now.story.revision, () => { if (now.keeps) remember(); go('story'); now.doneAt = deep(); }); }
-function shareReply() { shareIt(`/questions/${now.asked}/approve`, questionOf(now.asked).reply.revision); }
+function shareReply() { shareIt(`/questions/${now.asked}/approve`, questionOf(now.asked).reply.revision, () => { if (!questionOf(now.asked)) go('story'); }); } // it went out, so it isn't waiting any more
 function shareIt(path, revision, then = () => {}) {
   work('sending', async () => {
     let problem = null;
@@ -540,8 +540,10 @@ function drawStory() {
   drawSnap(brief);
   // Their answer again, with the way to change it, is a choice like the others once the card shows it.
   if (brief) $('more').firstElementChild.after($('whole')); else $('approving').before($('whole'));
-  $('story-title').textContent = out ? (reach ? say(reach === 1 ? 'reached_one' : 'reached_many', { count: reach }) : say('out_now')) : single() && status === 'review' ? say('posted') : say(`story_${status}`);
-  text('story-note', out && brief ? null : out ? (reach ? say('reached_note') : say('out_note')) : respondsTo() && status === 'review' ? say('respond_posted_note') : quick() && status === 'review' ? say('posted_note') : say(`story_${status}_note`));
+  // So is being free to talk, until someone wants to.
+  if (brief && !now.wanted) $('whole').after($('talking')); else $('snap').after($('talking'));
+  $('story-title').textContent = out ? (reach ? say(reach === 1 ? 'reached_one' : 'reached_many', { count: reach }) : say(brief ? 'posted' : 'out_now')) : single() && status === 'review' ? say('posted') : say(`story_${status}`);
+  text('story-note', out && brief ? (reach ? null : say('live_now')) : out ? (reach ? say('reached_note') : say('out_note')) : respondsTo() && status === 'review' ? say('respond_posted_note') : quick() && status === 'review' ? say('posted_note') : say(`story_${status}_note`));
   document.querySelector('[data-screen="story"]').dataset.sky = out && !brief ? 'leaf' : 'paper'; // the card brings its own colour
   const { heard_in: languages, naanum, reposted, responded } = story;
   text('hear-responses', out && responded > 0 && say('hear_responses', { count: responded }));
@@ -586,7 +588,7 @@ function drawStory() {
   $('own-voice-change').textContent = story.own_voice ? say('own_voice_off') : say('own_voice_on');
   $('own-voice-change').disabled = Boolean(now.busy);
   $('approving').hidden = status !== 'draft';
-  $('to-feed').hidden = status !== 'review' || !single();
+  $('to-feed').hidden = !single() || !(status === 'review' || (out && !responded));
   const missing = story.waiting.some((one) => !one.question) ? say('approve_choose') : !clipOf(1) ? say('approve_first') : null;
   text('approve-missing', missing);
   $('approve').textContent = single() ? say('post_voice') : say('approve');
