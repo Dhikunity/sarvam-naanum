@@ -281,6 +281,12 @@ async function lookForVoices(question = now.today?.question) {
 
 async function lookAtTimeline() {
   const [marked, mine] = await Promise.all([read('/timeline').catch(() => now.timeline), myVoices()]);
+  const out = mine.filter(({ story }) => story?.status === 'published');
+  const posts = out.length ? await read(`/posts?${out.slice(0, 60).map(({ story }) => `ids=${story.id}`).join('&')}`).catch(() => []) : [];
+  for (const one of out) {
+    one.post = posts.find(({ id }) => id === one.story.id);
+    if (one.post) one.post.manage = `/tell#${encodeURIComponent(one.key)}`;
+  }
   if (marked) now.timeline = { ...marked, mine };
   if (now.screen === 'timeline') { draw(); settle(); }
 }
@@ -341,7 +347,7 @@ const feed = createFeed({
   language: () => now.language, busy: () => Boolean(now.busy),
   topic: () => (now.screen === 'home' ? now.today?.question : null),
   under: () => (now.screen === 'story' ? now.story?.id : null),
-  onPlay: () => { audio.pause(); signs.close(); }, onTap: tap,
+  onPlay: () => { audio.pause(); signs.close(); $('coach').hidden = true; }, onTap: tap,
   onSign: (voice, button, place) => signs.toggle(voice, button, place), onHelp: () => needHelp(),
   onOpen: (voice, rows) => openVoice(voice.id, rows, () => $('responding').scrollIntoView()), // they came to respond
   onProblem: (problem) => { now.problem = problem; draw(); },
@@ -349,7 +355,7 @@ const feed = createFeed({
 
 const signs = createVoiceSigning({
   say, call, language: () => now.language,
-  onStart() { audio.pause(); feed.pause(); now.problem = null; draw(); },
+  onStart() { audio.pause(); feed.pause(); now.problem = null; $('coach').hidden = true; draw(); }, // the hint would cover the signer
   onProblem: (problem) => { now.problem = problem; draw(); },
 });
 
@@ -412,31 +418,16 @@ function drawToday() {
   $('send-today').textContent = now.copied === 'today' ? say('link_ready') : say('send_topic');
 }
 
-/** One of this person's own voices, in their words, and how it is doing. */
-/** The icons a voice has in the feed, with what came back so far. The whole row opens the voice, so they aren't buttons. */
-function gotIcons(story) {
-  const row = Object.assign(document.createElement('span'), { className: 'does' }), post = $('post').content;
-  const got = { heard: ['.heard', story.reach], naanum: ['[data-do="naanum"]', story.naanum], responded: ['[data-do="responded"]', story.responded] };
-  for (const [icon, count] of Object.values(got)) {
-    const one = document.createElement('span');
-    one.append(post.querySelector(`${icon} svg`).cloneNode(true), Object.assign(document.createElement('b'), { textContent: count || '' }));
-    row.append(one);
-  }
-  row.setAttribute('role', 'img');
-  row.setAttribute('aria-label', heardBy({ ...story, heard: story.reach }));
-  return row;
-}
-
+/** One of this person's own voices that isn't out yet, in their words, and how it is doing. */
 function ownCard({ key, nickname, answers, to, story }) {
   const item = document.createElement('li'), link = Object.assign(document.createElement('a'), { className: 'voice-row', href: `/tell#${encodeURIComponent(key)}` });
   const told = Object.assign(document.createElement('span'), { className: 'told' });
   const line = (className, words, lang) => told.append(Object.assign(document.createElement('span'), { className, textContent: words, ...(lang ? { lang: htmlLang(lang) } : {}) }));
   if (nickname) line('name', nickname);
-  if (to || isQuestion(answers)) line('answered', to ? say('response_to', { name: to }) : say(`q_${answers}`));
+  if (to || (answers !== 'open' && isQuestion(answers))) line('answered', to ? say('response_to', { name: to }) : say(`q_${answers}`));
   const words = story?.clips[0]?.captions[story.language]?.text;
   if (words) line('said', words, story.language);
-  if (story?.status === 'published') told.append(gotIcons(story));
-  else if (story) line('note', say({ draft: 'mine_draft', review: 'mine_review', declined: 'mine_declined' }[story.status] ?? 'mine_draft'));
+  if (story && story.status !== 'published') line('note', say({ draft: 'mine_draft', review: 'mine_review', declined: 'mine_declined' }[story.status] ?? 'mine_draft'));
   link.append(flower(story?.id ?? 0, story?.status === 'published'), told);
   item.append(link);
   return item;
@@ -456,13 +447,14 @@ function drawTimeline() {
   $('my-face').hidden = !name;
   $('my-ring').toggleAttribute('hidden', Boolean(name));
   if (name && mark.dataset.name !== name) { mark.dataset.name = name; plant(mark, seedOf(name)); bloom(mark, 1); }
-  const sum = (count) => mine.reduce((all, { story }) => all + (story?.[count] ?? 0), 0);
+  const sum = (count, shown = count) => mine.reduce((all, { story, post }) => all + (post?.[shown] ?? story?.[count] ?? 0), 0);
   $('stat-voices').textContent = mine.length;
-  $('stat-heard').textContent = sum('reach');
+  $('stat-heard').textContent = sum('reach', 'heard');
   $('stat-naanum').textContent = sum('naanum');
   feed.list($('saved'), saved);
   feed.list($('reposted'), reposted);
-  $('mine').replaceChildren(...mine.map(ownCard));
+  $('mine-held').replaceChildren(...mine.filter((one) => !one.post).map(ownCard));
+  feed.list($('mine'), mine.map((one) => one.post).filter(Boolean));
   $('send-timeline').textContent = now.copied === 'timeline' ? say('link_ready') : say('timeline_send');
 }
 

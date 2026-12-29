@@ -5,7 +5,7 @@ from dataclasses import replace
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Request, Response, UploadFile
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, Request, Response, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
@@ -374,6 +374,18 @@ async def my_timeline(request: Request, lang: str | None = None):
     store, browser = request.app.state.stories, request.state.browser_id
     saved, reposted = ([_post(request, story, lang) for story in store.marked(browser, kind)] for kind in ("saved", "reposted"))
     return {"saved": saved, "reposted": reposted, "link": store.timeline_link(browser) if reposted else None}
+
+
+@router.get("/posts")
+async def posts(request: Request, ids: Annotated[list[int], Query(max_length=60)] = [], lang: str | None = None):
+    """These voices as the feed shows them, for someone's own timeline. One that isn't out, or is gone, is left out."""
+    found = []
+    for story_id in ids:
+        try:
+            found.append(_post(request, _published(request, story_id), lang))
+        except ApiError:
+            continue
+    return found
 
 
 @router.get("/timelines/{link}")

@@ -98,14 +98,14 @@ async def test_a_name_is_judged_the_way_people_read_it(fake):
     assert [state for call, (state, _) in fake.calls if call == "yes_probability"] == ["Rude Name"]
 
 
-@pytest.mark.parametrize("name", ["\u202eemaN eduR", "Ru\u200bde", "\u2067Ravi\u2069", "Ra\u00advi", "Ru\u034fde", "ravi.\u034fcom", "Ru\u3164de", "Ru\u2800de", "Ru\U000e0101de", "Рude"])
+@pytest.mark.parametrize("name", ["\u202eemaN eduR", "Ru\u200bde", "\u2067Ravi\u2069", "Ra\u00advi", "Ru\u034fde", "ravi.\u034fcom", "Ru\u3164de", "Ru\u2800de", "Ru\U000e0101de", "Рude", "ravi.🅲🅾🅼", "🇷🇺🇩🇪", "Ru\U0001d159de", "Ru\ufffcde"])
 async def test_a_name_with_hidden_characters_waits(fake, name):
     assert not await decent_name(fake, name)
 
 
 @pytest.mark.parametrize("name", [
     "Starry Laddu", "José", "dev_99", "O'Neil (Chennai)", "ரவி", "मोहन", "রিমা", "પ્રિયા", "ಕಾವ್ಯ", "മഴ", "ଅନୁ", "ਗੁਰਪ੍ਰੀਤ", "పద్మ", "سارہ", "ᱥᱟᱱᱛᱟᱲ", "ꯃꯅꯤ",
-    "Ravi 🌻", "Asha ❤️"])
+    "Ravi 🌻", "Asha ❤️", "Meena ⭐", "Dev 👋🏽"])
 async def test_names_in_every_language_of_naanum_go_out(fake, name):
     assert await decent_name(fake, name)
 

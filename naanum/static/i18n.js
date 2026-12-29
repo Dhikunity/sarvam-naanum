@@ -429,9 +429,9 @@ export const STRINGS = {
     'en-IN': 'Computer voice',
   },
   computer_voice_real: {
-    'ta-IN': 'இது அவங்க சொன்ன வார்த்தைகள் தான். கம்ப்யூட்டர் குரல் படிக்குது',
-    'hi-IN': 'ये उन्हीं के शब्द हैं, कंप्यूटर की आवाज़ में',
-    'en-IN': 'These are their real words, read by a computer voice',
+    'ta-IN': 'சொந்த வார்த்தைகள், கம்ப்யூட்டர் குரல்ல',
+    'hi-IN': 'अपने शब्द, कंप्यूटर की आवाज़ में',
+    'en-IN': 'Real words, read by a computer voice',
   },
   automatic: {
     'ta-IN': 'தானியங்கி மொழிபெயர்ப்பு',

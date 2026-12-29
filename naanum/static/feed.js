@@ -182,7 +182,7 @@ export function createFeed({ audio, language, call, busy, topic, under, onPlay, 
       text('.speaks', about('speaks', now.language, reader));
       text('.sampled', now.is_sample && say('sample'));
       part('[data-do="responded"]').hidden = Boolean(now.to); // people respond to the first voice, not to each other's responses
-      text('.answered', now.to ? now.to.id !== under() && say('response_to', { name: now.to.nickname }) : now.answers !== topic() && isQuestion(now.answers) && say(`q_${now.answers}`));
+      text('.answered', now.to ? now.to.id !== under() && say('response_to', { name: now.to.nickname }) : now.answers !== 'open' && now.answers !== topic() && isQuestion(now.answers) && say(`q_${now.answers}`));
       const shown = clip.caption ?? clip.original;
       write(shown?.text ?? '', clip.caption ? reader : now.language);
       text('.labels', [
@@ -203,6 +203,8 @@ export function createFeed({ audio, language, call, busy, topic, under, onPlay, 
       part('.heard b').textContent = now.heard || '';
       part('.heard').title = now.heard ? say('heard_by', { count: now.heard }) : say('first_listener');
       part('.heard').setAttribute('aria-label', part('.heard').title);
+      part('.manage').hidden = !now.manage; // their own voice, on their own timeline
+      if (now.manage) Object.assign(part('.manage'), { href: now.manage, title: say('more_choices') }).setAttribute('aria-label', say('more_choices'));
       nameIcons(item, now, say, { few: true, busy: busy() });
       part('.in-signs').setAttribute('aria-label', part('.in-signs').title = say('sign_link'));
       post.progress();

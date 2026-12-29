@@ -511,7 +511,7 @@ async def speaking(me):
     await me.tab("timeline")
     await me.page.wait_for_timeout(900)
     me.see("Soloist" in await me.text("#mine"), "it is in the timeline")
-    await me.tap("#mine .voice-row", 1200)
+    await me.tap("#mine .manage", 1200)
     await me.on("story", "/tell", "and opens from there")
     await me.back(1200)
     await me.on("timeline", "/", "back returns to the timeline")
@@ -521,7 +521,7 @@ async def speaking(me):
     me.see("Soloist" in order and order.index("Soloist") < order.index("sample"), "it is in the feed, before the samples", order[:6])
     await me.tab("timeline")
     await me.page.wait_for_timeout(700)
-    await me.tap("#mine .voice-row", 1200)
+    await me.tap("#mine .manage", 1200)
     me.page.once("dialog", lambda box: asyncio.ensure_future(box.accept()))
     if not await me.page.evaluate("document.querySelector('#more').open"):
         await me.tap("#more summary")
@@ -711,7 +711,7 @@ async def approving(me):
         await other.goto(HOME + "/?q=open")
         await other.wait_for_timeout(1500)
         post = other.locator("#feed .post", has_text=name)
-        found = await post.count(), await post.locator(".does svg").count() if await post.count() else 0
+        found = await post.count(), await post.locator(".does svg").locator("visible=true").count() if await post.count() else 0
         await other.context.close()
         return found
 
@@ -721,7 +721,12 @@ async def approving(me):
     me.see(await stranger("Swimmer") == (1, 4), "a stranger sees it in the feed, with its four icons", await stranger("Swimmer"))
     await me.back(1500)
     await me.tab("timeline")
-    me.see(await me.page.locator("#mine .does svg").count() == 3, "and its owner sees what comes back as icons")
+    mine = me.page.locator("#mine .post").first
+    me.see(await mine.locator(".does svg").locator("visible=true").count() == 5, "its owner sees the same icons there, and three dots for its own page", await mine.locator(".does svg").locator("visible=true").count())
+    await me.tap("#mine .flower-play", 500)
+    me.see(await me.page.evaluate("document.querySelector('#feed-audio').src.includes('/clips/')"), "and can play it")
+    await me.tap("#mine .in-signs", 2500)
+    me.see(await mine.locator(".signing").is_visible(), "and see it in signs")
     await me.open()
     await me.tap("#speak-out", 1200)
     await me.tap("#answer-speaker .swap")

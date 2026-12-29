@@ -190,8 +190,11 @@ textarea { width: 100%; padding: .8rem .9rem; border: 0; border-radius: .7rem; b
 .does button, .heard { min-width: 2.75rem; min-height: 2.75rem; padding: 0 .4rem; display: flex; align-items: center; justify-content: center; gap: .35rem; }
 .told .does { margin-left: -.5rem; gap: .2rem; }
 .told .does svg { width: 1.45rem; height: 1.45rem; }
-.voice-row .does { margin: .3rem 0 0; gap: 1.2rem; }
-.voice-row .does span { display: flex; align-items: center; gap: .35rem; }
+.does .manage { min-width: 2.75rem; min-height: 2.75rem; display: grid; place-items: center; color: inherit; }
+.does .manage[hidden] { display: none; }
+.does .manage path { stroke-width: 3.2; }
+#mine .post { padding-inline: 0; }
+#mine .post.hearing { margin-inline: -1.25rem; padding-inline: 1.25rem; }
 .does svg { width: 1.7rem; height: 1.7rem; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .does b { font-size: .95rem; font-weight: 700; }
 .does b:empty { display: none; }
@@ -457,7 +460,7 @@ section[data-screen="find"] h2 { margin-top: .4rem; font-size: 1.1rem; }
 .beside-icons .main { flex: 1; }
 
 /* An example: the same words, crossing from one language to another */
-.bridge { display: flex; flex-direction: column; gap: .7rem; margin-top: 1.5rem; }
+.bridge { overflow: clip; overflow-clip-margin: .5rem; display: flex; flex-direction: column; gap: .7rem; margin-top: 1.5rem; }
 .bubble { max-width: 84%; padding: .8rem 1.1rem; display: flex; flex-direction: column; gap: .2rem; }
 .bubble p { font-size: 1.15rem; font-weight: 600; line-height: 1.45; }
 .bubble .note { font-size: .95rem; opacity: 1; }

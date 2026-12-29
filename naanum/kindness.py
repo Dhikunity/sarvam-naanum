@@ -113,14 +113,12 @@ MOST_DIGITS = 5  # a year is fine, a phone number isn't
 
 # Latin, Arabic for Urdu, Kashmiri and Sindhi, the scripts from Devanagari to Malayalam, Ol Chiki for Santali, and Meitei for Manipuri
 _SCRIPTS = ((0x20, 0x7E), (0xC0, 0x24F), (0x600, 0x6FF), (0x750, 0x77F), (0x900, 0xD7F), (0x1C50, 0x1C7F), (0xA8E0, 0xA8FF), (0xAAE0, 0xAAFF), (0xABC0, 0xABFF))
+_EMOJI = ((0x2600, 0x27BF), (0x2B50, 0x2B55), (0x1F300, 0x1F64F), (0x1F680, 0x1F6FF), (0x1F900, 0x1FAFF))  # not the letters drawn as emoji
 
 
 def _shows(letter: str) -> bool:
     """Whether everyone sees this character, in a script Naanum has. An emoji counts, a blank doesn't."""
-    kind, code = unicodedata.category(letter), ord(letter)
-    if kind[0] == "C":
-        return False
-    return any(first <= code <= last for first, last in _SCRIPTS) or (kind == "So" and not 0x2800 <= code <= 0x28FF)
+    return unicodedata.category(letter)[0] != "C" and any(first <= ord(letter) <= last for first, last in _SCRIPTS + _EMOJI)
 
 
 async def decent_name(client: Sarvam, name: str) -> bool:

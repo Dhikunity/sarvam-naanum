@@ -385,3 +385,11 @@ def test_a_real_voice_comes_before_the_samples(api, store, fake):
     asyncio.run(load_samples(fake, store, SAMPLES))
     mine = voice(store, question="hackathon")
     assert ids(api.get("/api/voices?question=hackathon").json()["voices"])[0] == mine.id
+
+
+def test_someones_own_voices_come_as_posts_when_they_are_out(api, store, fake):
+    first, second, held = voice(store), voice(store, language="ta-IN"), voice(store, published=False)
+    found = api.get(f"/api/posts?ids={second.id}&ids={first.id}&ids={held.id}&ids=9999&lang=en-IN")
+    assert [post["id"] for post in found.json()] == [second.id, first.id]
+    assert {"clip", "heard", "naanum", "responded", "mine"} <= found.json()[0].keys() and fake.calls == []
+    assert api.get("/api/posts?lang=en-IN").json() == []
