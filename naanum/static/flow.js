@@ -52,13 +52,13 @@ export function endOf(path, body) {
   return { next: { choose: 'choose', refused: 'stopped' }[body?.result] ?? 'ready' };
 }
 
-/** What Naanum really did with these two sentences on 26 December 2026: the Kind Filter beeped the insult, and Mayura translated the rest. */
+/** What Naanum really did with these two sentences on 29 December 2026: the Kind Filter beeped the insult, and Mayura translated the rest. */
 export const EXAMPLES = [
-  { from: 'hi-IN', said: 'तीन रात से सोया नहीं। उस बेवकूफ़ सीनियर ने हँसकर कहा, तुझसे नहीं होगा। आज सुबह मेरा ऐप हिंदी में बोला!', rough: 'बेवकूफ़',
-    read: { 'en-IN': 'I\'ve been up all night. The senior said with a laugh, it won\'t be possible for you. My app spoke in Hindi this morning!',
-      'ta-IN': 'நான் whole night-உம் தூங்கவே இல்ல. Senior சிரிச்சிட்டே, உங்களால முடியாதுன்னு சொன்னாரு. இன்னைக்கு காலைல என் app Hindi-ல பேசுச்சு!' } },
-  { from: 'ta-IN', said: 'மூணு நாளா தூங்கல. அந்த முட்டாள் சீனியர், உன்னால முடியாதுன்னு சிரிச்சான். இன்னைக்கு காலைல என் ஆப் பேச ஆரம்பிச்சுது!', rough: 'முட்டாள்',
-    read: { 'hi-IN': 'मैं तीन दिन तक जागती रही। Senior हँसे और बोले कि आप नहीं कर सकते। मेरा app आज सुबह ही मुझसे बात करना शुरू कर दिया है!' } },
+  { from: 'hi-IN', said: 'कल मैंने पहली बार स्टेज पर डांस किया! एक बेवकूफ़ आदमी हँस रहा था, लेकिन मेरे सारे दोस्त मेरे साथ नाचने लगे!', rough: 'बेवकूफ़',
+    read: { 'en-IN': 'Yesterday was my first time dancing on stage! One was laughing, but all my friends started dancing!',
+      'ta-IN': 'நேத்துதான் first time நான் stage-ல dance ஆடினேன்! ஒருத்தர் சிரிச்சிட்டு இருந்தாரு, ஆனா என் friends எல்லாரும் dance பண்ண ஆரம்பிச்சுட்டாங்க!' } },
+  { from: 'ta-IN', said: 'நேத்து எங்க காலேஜ் பேண்ட் முதல் தடவையா மேடை ஏறுச்சு. ஒரு முட்டாள் கத்திட்டே இருந்தான். ஆனா எல்லாரும் எங்க கூட சேர்ந்து பாடினாங்க!', rough: 'முட்டாள்',
+    read: { 'hi-IN': 'कल, हमारे college band ने first time stage पर perform किया। वो चिल्ला रहा था। लेकिन फिर भी, वे हमारे साथ sing कर रहे थे!' } },
 ];
 export function exampleFor(language) {
   const example = EXAMPLES.find(({ read }) => read[language]) ?? EXAMPLES[0], to = example.read[language] ? language : 'en-IN';

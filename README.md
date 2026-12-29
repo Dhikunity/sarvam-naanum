@@ -110,7 +110,7 @@ and English only.
 
 On a computer, the card beside the phone shows each of these steps as the server really takes it: which Sarvam model is at work, how long it
 took, and where it waits for your yes. Until you speak it plays an example, marked as one, with what the Kind Filter and Mayura really
-answered to that sentence on 26 December 2026. The server keeps only the names and times of the steps, in memory, and starts clearing them
+answered to that sentence on 29 December 2026. The server keeps only the names and times of the steps, in memory, and starts clearing them
 after a minute. It never keeps the words. If someone may be in danger, the card shows nothing about them.
 
 On the real service, one spoken Tamil answer was written down, checked, translated into two languages and ready to share in 3.1
@@ -119,7 +119,7 @@ seconds, and in Telugu 1.4 seconds after the first Telugu reader opened it. That
 ## What people bring to it
 
 An exam, a job, money, confidence, motivation, a legal worry, or a new life abroad. The two people don't need to share a
-language. A Tamil speaker who has just reached Berlin can hear how a Hindi speaker settled in Canada, in Tamil, and then
+language. A Tamil speaker fresh from a first open mic can hear a Hindi singer's story of their own, in Tamil, and then
 ask them a question.
 
 Legal stories are one person's experience, not legal advice. They come with 15100, the free legal aid number of India's
