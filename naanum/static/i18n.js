@@ -2214,9 +2214,9 @@ export const STRINGS = {
     'en-IN': 'See it in sign language',
   },
   side_sign_more: {
-    'ta-IN': 'எந்த குரலையும் ஒரு 3D மனிதர் இந்திய சைகை மொழியில காட்டுவாரு. சோதனை முயற்சி.',
-    'hi-IN': 'एक 3D व्यक्ति किसी भी आवाज़ को भारतीय सांकेतिक भाषा में दिखाता है। परीक्षण।',
-    'en-IN': 'A 3D person signs any voice in Indian Sign Language. A trial.',
+    'ta-IN': 'குரலுக்கு கீழ மஞ்சள் கைகள தட்டுங்க. ஒரு 3D மனிதர் இந்திய சைகை மொழியில காட்டுவாரு. சோதனை முயற்சி.',
+    'hi-IN': 'किसी भी आवाज़ के नीचे पीले हाथ छुइए। एक 3D व्यक्ति उसे भारतीय सांकेतिक भाषा में दिखाएगा। परीक्षण।',
+    'en-IN': 'Tap the yellow hands under any voice, and a 3D person signs it in Indian Sign Language. A trial.',
   },
   sign_title: {
     'ta-IN': 'எந்த மொழியும், இந்திய சைகை மொழியில',

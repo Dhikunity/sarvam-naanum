@@ -76,6 +76,14 @@ test('every step has a name, and the example is written in the language it says'
   for (const example of EXAMPLES) assert.ok(example.said.includes(example.rough) && !Object.values(example.read).join().includes(example.rough));
 });
 
+test('the example ends in sign language, only with words people read, and says which have no sign yet', () => {
+  for (const language of ['en-IN', 'ta-IN', 'hi-IN', 'kn-IN']) {
+    const { read, signs } = exampleFor(language);
+    for (const [word] of signs) assert.ok(read.includes(word), word);
+    assert.ok(signs.some(([, signed]) => signed) && signs.some(([, signed]) => !signed), language);
+  }
+});
+
 test('a card can follow a request without changing it, and a phone without one sends nothing more', async () => {
   const sent = [], told = [];
   globalThis.fetch = async (url, options) => { sent.push(options); return Response.json({ text: 'x' }); };

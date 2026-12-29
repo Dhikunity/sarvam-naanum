@@ -55,6 +55,9 @@ test('sign language has its own place at the top of the feed and beside the phon
   assert.match(strip, /data-t="sign_strip"[^]*data-t="sign_strip_more"/);
   assert.match(strip, /<img [^>]*alt=""/); // the words say it all
   for (const language of ['ta-IN', 'hi-IN', 'en-IN']) assert.match(STRINGS.sign_strip_more[language] + STRINGS.side_sign_more[language], { 'ta-IN': /சோதனை[^]*சோதனை/, 'hi-IN': /परीक्षण[^]*परीक्षण/, 'en-IN': /trial[^]*trial/i }[language]);
+  assert.match(beside, /href: '\/sign'/); // the card opens the page to try it
+  assert.match(beside, /\['signed', \d+, { by: \['GLM'\], signs/); // and the way of a voice ends in sign language
+  assert.doesNotMatch(readFileSync(new URL('../naanum/static/flow.js', import.meta.url), 'utf8'), /add\('signed'/); // never shown as done to a real voice
   assert.deepEqual([...beside.match(/const FEATURES = {[^]*?};/)[0].matchAll(/^ {2}(\w+):/gm)].map(([, name]) => name).slice(0, 3), ['find', 'share', 'sign']);
 });
 

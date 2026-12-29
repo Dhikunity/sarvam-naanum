@@ -135,8 +135,8 @@ and English only.
 6. **You find others.** After sharing, you hear people who answered the same question or spoke on the same topic.
 
 On a computer, the card beside the phone shows each of these steps as the server really takes it: which Sarvam model is at work, how long it
-took, and where it waits for your yes. Until you speak it plays an example, marked as one, with what the Kind Filter and Mayura really
-answered to that sentence on 29 December 2026. The server keeps only the names and times of the steps, in memory, and starts clearing them
+took, and where it waits for your yes. Until you speak it plays an example, marked as one, with what the Kind Filter, Mayura and
+GLM, for the signs, really answered to that sentence on 29 December 2026. The server keeps only the names and times of the steps, in memory, and starts clearing them
 after a minute. It never keeps the words. If someone may be in danger, the card shows nothing about them.
 
 On the real service, one spoken Tamil answer was written down, checked, translated into two languages and ready to share in 3.1
