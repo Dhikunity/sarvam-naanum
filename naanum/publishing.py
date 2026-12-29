@@ -194,10 +194,12 @@ def recording(path: Path, sample: dict, clip: dict) -> Path:
 
 def preload(store: StoryStore, path: Path) -> int:
     """Publishes the samples whose recordings come with the app, so that nobody ever finds it empty. Each only once: one that is removed stays removed."""
-    here = {story.nickname for story in store.all() if story.is_sample}
+    here = {story.nickname: story for story in store.all() if story.is_sample}
     added = 0
     for sample in json.loads(path.read_text("utf-8")):
         name, sounds = sample["nickname"], [recording(path, sample, clip) for clip in sample["clips"]]
+        if name in here and not here[name].replies_to and (here[name].theme, here[name].answers) != (sample["theme"], sample.get("answers")):
+            store.retag(here[name].id, sample["theme"], sample.get("answers"))  # its topic has changed since it was published
         if name in here or store.was_preloaded(name) or not all(sound.exists() for sound in sounds):
             continue
         if "responds_to" in sample and _responds_to(store, sample) is None:

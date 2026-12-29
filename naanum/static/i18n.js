@@ -2368,6 +2368,106 @@ export const STRINGS = {
     'hi-IN': 'गर्व',
     'en-IN': 'Proud moments',
   },
+  smile: {
+    'ta-IN': 'என்ன சிரிக்க வைங்க',
+    'hi-IN': 'मुझे हँसाइए',
+    'en-IN': 'Make me smile',
+  },
+  wins: {
+    'ta-IN': 'சின்னச் சின்ன வெற்றிகள்',
+    'hi-IN': 'छोटी-छोटी जीतें',
+    'en-IN': 'Small wins',
+  },
+  food: {
+    'ta-IN': 'சாப்பாடும் ஊரும்',
+    'hi-IN': 'खाना और जगहें',
+    'en-IN': 'Food and places',
+  },
+  theme_smile: {
+    'ta-IN': 'சிரிக்க வெச்ச ஒரு விஷயம்',
+    'hi-IN': 'जिससे चेहरे पर मुस्कान आई',
+    'en-IN': 'Something that made you smile',
+  },
+  theme_wins: {
+    'ta-IN': 'ஒரு சின்ன வெற்றி',
+    'hi-IN': 'एक छोटी जीत',
+    'en-IN': 'A small win',
+  },
+  theme_food: {
+    'ta-IN': 'சாப்பாடும் ஊரும்',
+    'hi-IN': 'खाना और जगहें',
+    'en-IN': 'Food and places',
+  },
+  q_smile: {
+    'ta-IN': 'இன்னைக்கு உங்கள சிரிக்க வெச்சது எது?',
+    'hi-IN': 'आज किस बात पर आप मुस्कुराए?',
+    'en-IN': 'What made you smile today?',
+  },
+  q_small_win: {
+    'ta-IN': 'எந்த சின்ன வெற்றி உங்களுக்கு சந்தோஷம் குடுத்துச்சு?',
+    'hi-IN': 'किस छोटी जीत से आप ख़ुश हैं?',
+    'en-IN': 'What small win are you happy about?',
+  },
+  q_song: {
+    'ta-IN': 'இப்போ திரும்பத் திரும்ப கேக்குற பாட்டு எது?',
+    'hi-IN': 'इन दिनों कौन सा गाना बार-बार सुन रहे हैं?',
+    'en-IN': 'Which song is on repeat for you?',
+  },
+  q_food: {
+    'ta-IN': 'உங்க பக்கத்துல சாப்பாடு எங்க செமையா இருக்கும்?',
+    'hi-IN': 'आपके आसपास सबसे अच्छा खाना कहाँ मिलता है?',
+    'en-IN': 'Where is the best food near you?',
+  },
+  q_laugh: {
+    'ta-IN': 'உங்கள எப்பவும் சிரிக்க வைக்கிறது யாரு?',
+    'hi-IN': 'आपको हमेशा कौन हँसाता है?',
+    'en-IN': 'Who always makes you laugh?',
+  },
+  q_city: {
+    'ta-IN': 'உங்க ஊர் எப்படி? ஒரே வரில சொல்லுங்க.',
+    'hi-IN': 'आपका शहर कैसा है? एक लाइन में बताइए।',
+    'en-IN': 'What is your city like, in one line?',
+  },
+  q_hot_take: {
+    'ta-IN': 'சாப்பாடு, சினிமா, கிரிக்கெட் பத்தி உங்க அதிரடி கருத்து என்ன?',
+    'hi-IN': 'खाने, फ़िल्मों या क्रिकेट पर आपकी सबसे बेबाक राय क्या है?',
+    'en-IN': 'What is your hot take on food, films or cricket?',
+  },
+  t_smile: {
+    'ta-IN': 'சிரிப்பு',
+    'hi-IN': 'मुस्कान',
+    'en-IN': 'Smiles',
+  },
+  t_small_win: {
+    'ta-IN': 'சின்ன வெற்றி',
+    'hi-IN': 'छोटी जीत',
+    'en-IN': 'Small wins',
+  },
+  t_song: {
+    'ta-IN': 'ரிப்பீட் பாட்டு',
+    'hi-IN': 'रिपीट पर गाना',
+    'en-IN': 'On repeat',
+  },
+  t_food: {
+    'ta-IN': 'சாப்பாடு',
+    'hi-IN': 'खाना',
+    'en-IN': 'Best food',
+  },
+  t_laugh: {
+    'ta-IN': 'சிரிக்க வைப்பவங்க',
+    'hi-IN': 'हँसाने वाले',
+    'en-IN': 'Funny people',
+  },
+  t_city: {
+    'ta-IN': 'என் ஊர்',
+    'hi-IN': 'मेरा शहर',
+    'en-IN': 'My city',
+  },
+  t_hot_take: {
+    'ta-IN': 'அதிரடி கருத்து',
+    'hi-IN': 'बेबाक राय',
+    'en-IN': 'Hot takes',
+  },
   t_hackathon: {
     'ta-IN': 'Sarvam ஹேக்கத்தான்',
     'hi-IN': 'Sarvam हैकाथॉन',
@@ -2422,6 +2522,91 @@ export const STRINGS = {
     'ta-IN': 'வேண்டாம்',
     'hi-IN': 'रहने दें',
     'en-IN': 'Discard',
+  },
+  tour_hear: {
+    'ta-IN': 'பூவ தட்டுங்க. ஒரு குரல் மொழிகள தாண்டி வரும்.',
+    'hi-IN': 'फूल छुइए। एक आवाज़ भाषाएँ पार करके आएगी।',
+    'en-IN': 'Tap the flower. Hear a voice cross languages.',
+  },
+  tour_example: {
+    'ta-IN': 'இது ஒரு மாதிரி, கம்ப்யூட்டர் குரல். குரல் மலையாளத்துலயே இருக்கும். வார்த்தைகள் மாறும்.',
+    'hi-IN': 'यह एक नमूना है, कंप्यूटर की आवाज़ में। आवाज़ मलयालम में रहती है, शब्द बदलते हैं।',
+    'en-IN': 'An example, in a computer voice. The voice stays in Malayalam. The words become yours.',
+  },
+  tour_naanum: {
+    'ta-IN': 'உங்களுக்கும் அப்படி தோணுச்சா? நானும்னு சொல்லுங்க.',
+    'hi-IN': 'आपको भी ऐसा लगा? नानुम कहिए।',
+    'en-IN': 'Felt that too? Say Naanum.',
+  },
+  tour_said: {
+    'ta-IN': 'அவ்வளவு தான்! எங்கயோ ஒருத்தர் இப்போ சிரிப்பாங்க.',
+    'hi-IN': 'बस इतना ही! यह तमिल में “मैं भी” है। कहीं कोई अभी मुस्कुराएगा।',
+    'en-IN': 'That’s it! It’s Tamil for “me too”. One tap, and someone far away smiles.',
+  },
+  tour_name: {
+    'ta-IN': 'இங்க நீங்க யாரு?',
+    'hi-IN': 'यहाँ आप कौन हैं?',
+    'en-IN': 'Who are you in here?',
+  },
+  tour_another: {
+    'ta-IN': 'வேற பேர்',
+    'hi-IN': 'दूसरा नाम',
+    'en-IN': 'Another one',
+  },
+  tour_name_note: {
+    'ta-IN': 'இந்த போன்லயே இருக்கும். நீங்க போஸ்ட் பண்ற குரல்ல மட்டும் தெரியும். அக்கவுண்ட் வேண்டாம்.',
+    'hi-IN': 'यह इसी फ़ोन पर रहता है, और सिर्फ़ आपकी पोस्ट की हुई आवाज़ों पर दिखता है। कोई अकाउंट नहीं।',
+    'en-IN': 'It stays on this phone, and shows only on voices you post. No account, no password.',
+  },
+  tour_name_yes: {
+    'ta-IN': 'இது நான் தான்',
+    'hi-IN': 'यही मैं हूँ',
+    'en-IN': 'That’s me',
+  },
+  tour_turn: {
+    'ta-IN': 'உங்க முறை, {name}',
+    'hi-IN': 'आपकी बारी, {name}',
+    'en-IN': 'Your turn, {name}',
+  },
+  tour_speak: {
+    'ta-IN': 'சொல்லுங்க',
+    'hi-IN': 'बोलिए',
+    'en-IN': 'Say it out loud',
+  },
+  tour_speak_note: {
+    'ta-IN': 'எந்த மொழியா இருந்தாலும் சரி. நீங்க போஸ்ட் பண்ற வரைக்கும் யாரும் கேக்க முடியாது.',
+    'hi-IN': 'किसी भी भारतीय भाषा में। जब तक आप पोस्ट नहीं करते, कोई नहीं सुनता।',
+    'en-IN': 'In any Indian language. Nobody hears it until you post it.',
+  },
+  tour_next: {
+    'ta-IN': 'அடுத்து',
+    'hi-IN': 'आगे',
+    'en-IN': 'Next',
+  },
+  tour_skip: {
+    'ta-IN': 'இத விட்டுடலாம்',
+    'hi-IN': 'छोड़ें',
+    'en-IN': 'Skip the tour',
+  },
+  tour_look: {
+    'ta-IN': 'முதல்ல சுத்தி பாக்குறேன்',
+    'hi-IN': 'पहले देख लूँ',
+    'en-IN': 'Look around first',
+  },
+  tour_again: {
+    'ta-IN': 'டூர மறுபடி பாருங்க',
+    'hi-IN': 'टूर फिर से देखें',
+    'en-IN': 'Watch the tour again',
+  },
+  settings_name: {
+    'ta-IN': 'உங்க பேர் இங்க',
+    'hi-IN': 'यहाँ आपका नाम',
+    'en-IN': 'Your name in here',
+  },
+  crossed: {
+    'ta-IN': 'உங்க வார்த்தைகள், மத்த மொழிகள்ல',
+    'hi-IN': 'आपके शब्द, दूसरी भाषाओं में',
+    'en-IN': 'Your words, in other languages',
   },
   close: {
     'ta-IN': 'மூடு',

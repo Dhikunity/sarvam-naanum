@@ -10,7 +10,7 @@ from typing import Literal
 
 from naanum.config import CAPTIONED
 
-Theme = Literal["exam", "job", "money", "confidence", "motivation", "legal", "abroad", "other"]
+Theme = Literal["exam", "job", "money", "confidence", "motivation", "legal", "abroad", "smile", "wins", "food", "other"]
 Status = Literal["draft", "review", "published", "declined"]
 Feeling = Literal["yes", "little", "no"]
 Source = Literal["admin", "invited", "visitor"]  # who made the story
@@ -118,6 +118,11 @@ class StoryStore:
     def mark_preloaded(self, nickname: str) -> None:
         with self._conn:
             self._conn.execute("INSERT OR IGNORE INTO preloaded VALUES (?)", (nickname,))
+
+    def retag(self, story_id: int, theme: str, answers: str | None) -> None:
+        """Moves a sample to another topic. Its words and approvals stay as they are."""
+        with self._conn:
+            self._conn.execute("UPDATE story SET theme = ?, answers = ? WHERE id = ? AND is_sample", (theme, answers, story_id))
 
     def invite(self) -> str:
         """Makes a private link for someone who will tell their story."""

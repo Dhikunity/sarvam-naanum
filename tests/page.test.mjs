@@ -112,7 +112,7 @@ test('every page hands its sounds over ready to play, not as a raw answer', () =
 });
 
 test('no function on a page reuses a name the page imports, which would hide it', () => {
-  for (const page of ['app', 'beside', 'feed', 'flow', 'live', 'teller', 'both', 'admin', 'page']) {
+  for (const page of ['app', 'beside', 'feed', 'flow', 'live', 'teller', 'both', 'admin', 'page', 'tour']) {
     const code = readFileSync(new URL(`../naanum/static/${page}.js`, import.meta.url), 'utf8');
     const names = [...code.matchAll(/^import \{([^}]+)\}/gm)].flatMap(([, list]) => list.split(',').map((one) => one.trim().split(' as ').pop()));
     const taken = [...code.matchAll(/function \w+\(([^)]*)\)/g)].flatMap(([, list]) => list.match(/\w+/g) ?? []);
@@ -186,7 +186,7 @@ test('the box to type in is one bar with icons: a microphone while it is empty, 
   }
   const find = page('index').match(/<section data-screen="find"[^]*?<\/section>/)[0];
   assert.match(find, /<button type="button" class="round" id="find-mic" data-t-label="hold_to_speak"><svg/);
-  assert.equal([...find.matchAll(/<button class="choice"/g)].length, 8);
+  assert.equal([...find.matchAll(/<button class="choice"/g)].length, 11);
 });
 
 test('the question in the Find bar is in every language the screens are written in', async () => {

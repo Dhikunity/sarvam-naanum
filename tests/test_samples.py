@@ -103,6 +103,28 @@ def test_the_feed_opens_with_a_mix_of_feelings(store):
     assert [s.nickname for s in voices.others(store, topic)][:len(FEELINGS)] == FEELINGS[::-1]
 
 
+def test_every_happy_topic_in_find_has_someone_to_hear(store):
+    preload(store, SAMPLES)
+    of = lambda theme: [s.nickname for s in store.published() if s.theme == theme]
+    assert (of("smile"), of("wins"), of("food")) == (["Mazha", "Vennela"], ["Mogra"], ["Lahari", "Shiuli", "Pepper"])
+
+
+def test_a_sample_that_is_already_there_moves_to_its_new_topic(store):
+    """The app that is online has these already. A restart must not leave the new topics empty."""
+    preload(store, SAMPLES)
+    [mazha] = [s for s in store.all() if s.nickname == "Mazha"]
+    store.retag(mazha.id, "other", "open")
+    assert preload(store, SAMPLES) == 0
+    moved = store.get(mazha.id)
+    assert (moved.theme, moved.answers, moved.status, moved.revision) == ("smile", "smile", "published", mazha.revision)
+
+
+def test_a_real_voice_with_the_name_of_a_sample_is_left_alone(store):
+    real = store.add_story(nickname="Mazha", language="ml-IN", theme="job", title_en="t", summary_en="s", consent_at="2026-12-29")
+    preload(store, SAMPLES)
+    assert store.get(real.id).theme == "job"
+
+
 def test_a_restart_adds_nothing_and_a_removed_sample_stays_removed(store):
     preload(store, SAMPLES)
     store.remove(next(s.id for s in store.all() if s.nickname == "Tuli"))

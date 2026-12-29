@@ -19,10 +19,10 @@ You speak in your own voice and your own language, in up to 28 seconds, and Sarv
 theirs. If they have lived it too, they say **Naanum**. They can save it, repost it, respond with their own voice, ask you
 something, or talk with you live while Sarvam translates.
 
-In the feed every voice is a flower. Tap one, and it opens petal by petal while they speak and their words light up. Then the next voice begins.
+In the feed every voice is a flower. Tap one, and its colour fills the row, it dances and opens petal by petal while they speak, and their words light up. Then the next voice begins.
 Under it all is one round button with two linked rings, the Naanum sign. Tap it to speak, on every main screen. Beside it are **Feed**, **Find**, **Timeline** and **Settings**, where you choose your language and turn notifications on. On a computer it is
 shown inside a phone, with a card on each side: what Naanum does, and the way your voice goes, step by step, while it happens.
-You can speak about anything, answer the question of the day, or pick a topic such as **Sarvam Hackathon**, where everyone taking part can say
+You can speak about anything, answer the question of the day, or slide through 17 topics such as **Smiles**, **Small wins**, **Best food** and **Sarvam Hackathon**, where everyone taking part can say
 what it has been like for them.
 
 > Everyone shares their success. Naanum shares how they got there.
@@ -32,6 +32,19 @@ Built for the Sarvam Year-End Hackathon 2026. **Live link:** https://naanum.deve
 ![Three phone screens. The feed, with a yellow strip for sign language on top and a yellow button with two hands under every voice. A voice playing, with its flower opening and its words lighting up. The same feed in Tamil, with a 3D person signing a voice.](pictures/feed.png)
 
 *The feed, a voice playing, and a voice in sign language in the Tamil feed. These are samples, and the app says so on each one.*
+
+## The first minute
+
+Nobody signs up, and nobody reads instructions. A new phone starts with four screens where you do things:
+
+![Four phone screens in pink, yellow, green and purple. A flower playing a Malayalam voice with English words. The two rings of Naanum with petals falling. A smiling flower with the name Cosmic Jalebi. A microphone with the question, what made you smile today?](pictures/tour.png)
+
+1. **Hear.** Tap a flower. Someone speaks Malayalam, and the words turn into Tamil, Hindi and English while you listen. It's a sample in a computer voice, and says so.
+2. **Say Naanum.** One tap, and petals fall.
+3. **Pick a playful name,** such as Cosmic Jalebi, or your own. It grows its own flower. It stays on your phone, and shows only on voices you post.
+4. **Speak.** The first question is "What made you smile today?" After you post, you see your words in other languages right away.
+
+You can skip it on any screen, and watch it again from Settings.
 
 ## Every voice, in Indian Sign Language
 
@@ -51,7 +64,7 @@ while the words light up. Someone can speak in Tamil, and a deaf person can see 
 
 ## Try it in two minutes
 
-1. Open the [live link](https://naanum.development.catalystappsail.in) and choose your language with the icon at the top.
+1. Open the [live link](https://naanum.development.catalystappsail.in). A short tour starts by itself. Choose your language with the icon at the top.
 2. **Listen.** Tap a flower. Someone speaks Malayalam, Bengali or Kannada, and you read it in your language.
 3. **Find.** Tap Find and say, or type, "I failed two college papers and I'm scared to tell my family". Try it in Tamil or Hindi too.
 4. **Share.** Tap the round button, hold the circle, say what you feel, let go, and post. A person listens to it once before it goes out.
@@ -131,7 +144,8 @@ seconds, and in Telugu 1.4 seconds after the first Telugu reader opened it. That
 
 ## What people bring to it
 
-An exam, a job, money, confidence, motivation, a legal worry, or a new life abroad. The two people don't need to share a
+Good days as well as hard ones: what made them smile, a small win, the song on repeat, the best food nearby, a hot take on cold pizza.
+And an exam, a job, money, confidence, motivation, a legal worry, or a new life abroad. The two people don't need to share a
 language. A Tamil speaker fresh from a first open mic can hear a Hindi singer's story of their own, in Tamil, and then
 ask them a question.
 

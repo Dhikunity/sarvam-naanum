@@ -22,13 +22,20 @@ class Question:
 
 QUESTIONS = {
     "unstuck": Question("What got you unstuck this week?", "motivation"),
+    "smile": Question("What made you smile today?", "smile"),
+    "small_win": Question("What small win are you happy about?", "wins"),
+    "song": Question("Which song is on repeat for you?", "smile"),
     "first_job": Question("What did your first job teach you?", "job"),
+    "food": Question("Where is the best food near you?", "food"),
+    "laugh": Question("Who always makes you laugh?", "smile"),
     "new_place": Question("What helped you feel at home in a new place?", "abroad"),
-    "kindness": Question("Who was kind to you when you needed it?", "confidence"),
+    "city": Question("What is your city like, in one line?", "food"),
     "money": Question("What is the best thing you have learned about money?", "money"),
+    "hot_take": Question("What is your hot take on food, films or cricket?", "food"),
+    "kindness": Question("Who was kind to you when you needed it?", "confidence"),
     "studies": Question("What helped you through a hard time in your studies?", "exam"),
+    "proud": Question("What are you quietly proud of?", "wins"),
     "change": Question("What would you like to change around you?", "other"),
-    "proud": Question("What are you quietly proud of?", "confidence"),
     "hackathon": Question("What has the Sarvam Hackathon been like for you?", "other", daily=False),
     "open": Question("What is on your mind?", "other", daily=False),
 }

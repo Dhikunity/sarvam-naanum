@@ -1,6 +1,6 @@
 import { connect } from './connection.js';
 import { createBeside } from './beside.js';
-import { bloom, flower, plant } from './flower.js';
+import { COLOURS, bloom, flower, plant } from './flower.js';
 import { createFeed, nameIcons } from './feed.js';
 import { about, isQuestion, shownIn, t, translatedNote } from './i18n.js';
 import { forgetCarried } from './held.js';
@@ -8,15 +8,17 @@ import { fillLanguages, languageOf, htmlLang, nameOf } from './languages.js';
 import { arrive, createBridge, createLooking, createTurning, petals } from './motion.js';
 import { createNotices } from './notices.js';
 import { smaller } from './photo.js';
+import { keepName, myName, rememberTour, seedOf, toured } from './playful.js';
 import { createSpeakOut } from './speakout.js';
 import { call, callSound, createComposer, createSpeaker, drawProblem, drawTexts, firstLanguage, forgetVoice, keepLanguage, keptVoices, paint, scrolled, sendLink, stillWaiting, whenTextsArrive, scrollPage } from './page.js';
 import { createVoiceSigning } from './signing.js';
+import { TOUR, createTour } from './tour.js';
 
 const $ = (id) => document.getElementById(id);
 const PLAY = 'M8 5v14l11.5-7z', PAUSE = 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z';
 const audio = $('audio');
 
-// Everything lives here and is gone when the page closes. Only the chosen language is remembered.
+// Everything lives here and is gone when the page closes. Only the language, the name and the tour are remembered, on this phone.
 const now = {
   screen: null, language: firstLanguage(), busy: null, problem: null,
   message: null,   // what the person shared, waiting for "Yes, that's it"
@@ -75,11 +77,12 @@ function hush() { // nothing plays, and no microphone stays on behind another sc
   feed.pause();
   speakers.forEach((speaker) => speaker.cancel());
   speakOut.cancel();
+  tour.hush();
 }
 
 // ---------- moving between screens
 
-const INNER = ['said', 'results', 'none', 'letter', 'story', 'theirs', 'meet']; // screens opened from another one, with an arrow back
+const INNER = ['said', 'results', 'none', 'letter', 'story', 'theirs', 'meet', ...TOUR.slice(1)]; // screens opened from another one, with an arrow back
 
 // Each step of the phone's history remembers its screen, how far down it was, and which voices it showed, so that back,
 // forward and refresh all bring back the same thing. What someone said stays only in this page, never in the history.
@@ -117,6 +120,8 @@ function go(screen, { remember = true, top = 0 } = {}) {
   speakers.forEach((speaker) => speaker.cancel());
   closeMenus();
   now.screen = screen;
+  tour.hush();
+  tour.enter(screen);
   draw();
   placeTo = top;
   scrollPage(top);
@@ -124,7 +129,7 @@ function go(screen, { remember = true, top = 0 } = {}) {
   arrive(section);
   if (screen === 'home') lookForVoices();
   if (screen === 'timeline') lookAtTimeline();
-  if (screen === 'settings') notices.look();
+  if (screen === 'settings') { notices.look(); $('settings-name').value = myName(); }
   section.querySelector('h1').focus({ preventScroll: true });
 }
 
@@ -357,15 +362,25 @@ const heardBy = ({ heard, naanum, reposted, responded }) => [
 const next = () => (now.screen === 'home' && now.picked) || 'open';
 
 function drawTopics() {
-  const { question, questions } = now.today, key = questions.join() + now.language + document.documentElement.lang;
-  if ($('topics').dataset.shown !== key) {
-    $('topics').dataset.shown = key;
-    $('topics').replaceChildren(...questions.map((name) => new Option(say(`t_${name}`), name)));
+  const { question, questions } = now.today, holder = $('topics'), key = questions.join() + now.language + document.documentElement.lang;
+  if (holder.dataset.shown !== key) {
+    holder.dataset.shown = key;
+    holder.replaceChildren(...questions.map((name, i) => {
+      const button = Object.assign(document.createElement('button'), { textContent: say(`t_${name}`) });
+      Object.assign(button.dataset, { topic: name, colour: i % COLOURS });
+      return button;
+    }));
   }
-  $('topics').value = question;
-  $('topics').hidden = !questions.length;
+  holder.hidden = !questions.length;
+  for (const button of holder.children) {
+    const on = button.dataset.topic === question;
+    if (on && button.getAttribute('aria-pressed') !== 'true') holder.scrollLeft = button.offsetLeft - (holder.clientWidth - button.offsetWidth) / 2;
+    button.setAttribute('aria-pressed', on);
+  }
 }
-$('topics').addEventListener('change', ({ target: { value } }) => {
+$('topics').addEventListener('click', ({ target }) => {
+  const value = target.closest('[data-topic]')?.dataset.topic;
+  if (!value || value === now.today.question) return;
   feed.pause();
   now.copied = null;
   now.picked = now.today.question = value;
@@ -374,6 +389,12 @@ $('topics').addEventListener('change', ({ target: { value } }) => {
   draw();
   lookForVoices(value);
 });
+// A mouse has no way to slide sideways, so its wheel does that here.
+$('topics').addEventListener('wheel', (event) => {
+  if (Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+  event.preventDefault();
+  $('topics').scrollLeft += event.deltaY;
+}, { passive: false });
 
 function drawToday() {
   const { question, voices, more = [] } = now.today;
@@ -414,6 +435,12 @@ function drawTimeline() {
   $('timeline-saved').hidden = !saved.length;
   $('timeline-reposted').hidden = !reposted.length;
   $('timeline-mine').hidden = !mine.length;
+  const name = myName(), mark = $('my-flower');
+  $('my-name').textContent = name;
+  $('my-name').hidden = !name;
+  $('my-face').hidden = !name;
+  $('my-ring').toggleAttribute('hidden', Boolean(name));
+  if (name && mark.dataset.name !== name) { mark.dataset.name = name; plant(mark, seedOf(name)); bloom(mark, 1); }
   const sum = (count) => mine.reduce((all, { story }) => all + (story?.[count] ?? 0), 0);
   $('stat-voices').textContent = mine.length;
   $('stat-heard').textContent = sum('reach');
@@ -610,6 +637,29 @@ speakOut.attach($('respond'), toThem);
 // Spoken words are shown first, because the computer may have misheard. Typed words are already theirs.
 speakOut.attach($('find-mic'), () => ({ title: say('q_open'), onBlob: (blob) => hear(blob, hold), onWrite: () => finder.box.focus() }));
 
+// ---------- the first visit
+
+const tour = createTour({ say, language: () => now.language, petals });
+for (const part of document.querySelectorAll('.steps')) part.querySelectorAll('i').forEach((dot, i) => dot.classList.toggle('done', i < part.dataset.step));
+
+/** Goes back to the screen under the tour, so that "back" never leads into it again, and then on to `next`. */
+function leaveTour(next = () => {}) {
+  const done = () => { clearTimeout(late); removeEventListener('popstate', done); next(); };
+  const late = setTimeout(() => { go('home'); done(); }, 800); // a browser that forgot where it came from
+  addEventListener('popstate', done);
+  history.go(-1 - TOUR.indexOf(now.screen));
+}
+const speakFirst = (more = '') => { rememberCoach(); $('coach').hidden = true; leaveTour(() => location.assign(`/tell?q=smile${more}`)); };
+for (const button of document.querySelectorAll('[data-tour]')) {
+  button.addEventListener('click', () => { if (now.screen === 'tour-name') tour.keep(); go(button.dataset.tour); });
+}
+for (const button of document.querySelectorAll('.tour-leave')) button.addEventListener('click', () => leaveTour());
+$('tour-nickname').addEventListener('keydown', ({ key, isComposing }) => { if (key === 'Enter' && !isComposing) { tour.keep(); go('tour-speak'); } });
+for (const id of ['tour-speak', 'tour-mic']) $(id).addEventListener('click', () => speakFirst());
+$('tour-type').addEventListener('click', () => speakFirst('&write=1'));
+$('tour-again').addEventListener('click', () => { leave(); go('tour-hear'); });
+$('settings-name').addEventListener('input', ({ target }) => keepName(target.value));
+
 const looking = createLooking($('looking'));
 
 // ---------- the sound
@@ -681,13 +731,14 @@ function draw() {
   }
   if (now.screen === 'timeline') drawTimeline();
   if (now.screen === 'settings') notices.draw();
+  tour.draw(now.screen);
   $('settings-language').value = now.language;
   if (now.passedOn) {
     $('theirs-note').textContent = now.passedOn.length ? say('timeline_theirs_note') : say('timeline_theirs_empty');
     feed.list($('theirs'), now.passedOn);
   }
   $('im-safe').hidden = !now.flagged;
-  $('tabs').hidden = ['help', 'meet', 'asking'].includes(now.screen);
+  $('tabs').hidden = ['help', 'meet', 'asking', ...TOUR].includes(now.screen);
   $('coach').classList.toggle('away', now.screen !== 'home');
   for (const link of document.querySelectorAll('[data-tab]')) {
     if (link.dataset.tab === { home: 'feed', find: 'find', said: 'find', results: 'find', letter: 'find', none: 'find', timeline: 'timeline', settings: 'settings' }[now.screen]) link.setAttribute('aria-current', 'page');
@@ -850,6 +901,7 @@ else {
   step = stepFor(firstScreen);
   history.replaceState(step, '', location.pathname);
   go(firstScreen, { remember: false });
+  if (!location.search && firstScreen === 'home' && !toured() && !roomCode() && !opened.size) { rememberTour(); go('tour-hear'); } // a link someone sent comes first
 }
 lookForReplies();
 if (/^\d+$/.test(opened.get('voice') ?? '')) openVoice(Number(opened.get('voice')));

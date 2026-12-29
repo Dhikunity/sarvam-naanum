@@ -111,6 +111,90 @@ async def tabs(me):
 
 
 @walk
+async def tour(me):
+    """The first visit, on a phone that has never been here."""
+    context = await me.context.browser.new_context(**PHONE, permissions=["microphone"])
+    new = Phone("new", context, await context.new_page())
+    await new.open()
+    await new.on("tour-hear", "/", "a new phone starts with the tour")
+    new.see(not await new.page.locator(".tabs").is_visible(), "nothing else is in the way")
+    await new.tap("#get-help")
+    await new.on("help", "/", "help is one tap away in the tour")
+    await new.tap("#help-back")
+    await new.on("tour-hear", "/", "and leads back into it")
+    await new.tap("#tour-play", 300)
+    new.see(await new.page.locator("#tour-words").get_attribute("lang") == "ml", "the words begin in the language that is spoken")
+    new.see(await new.until("document.querySelector('#tour-words').lang === 'en'"), "and become the reader's own while it plays")
+    await new.tap('#tour-languages [lang="ta"]')
+    new.see(await new.page.locator("#tour-words").get_attribute("lang") == "ta", "any of the languages can be picked")
+    await new.tap('[data-tour="tour-naanum"]')
+    await new.on("tour-naanum", "/", "next goes on")
+    await new.tap("#tour-say")
+    new.see("me too" in await new.text("#tour-said"), "saying Naanum tells what it means")
+    await new.page.reload()
+    await new.page.wait_for_timeout(700)
+    await new.on("tour-naanum", "/", "refresh stays in the tour")
+    await new.back()
+    await new.on("tour-hear", "/", "back goes one screen back")
+    await new.tap('[data-tour="tour-naanum"]')
+    await new.tap('[data-tour="tour-name"]')
+    first = await new.page.locator("#tour-nickname").input_value()
+    await new.tap("#tour-another")
+    second = await new.page.locator("#tour-nickname").input_value()
+    new.see(first and second and first != second, "another playful name is suggested", f"{first}, {second}")
+    await new.page.locator("#tour-nickname").fill("Turbo Laddu")
+    await new.tap('[data-tour="tour-speak"]')
+    new.see("Turbo Laddu" in await new.text("#tour-turn"), "the last screen says their name")
+    await new.tap("#tour-speak", 1500)
+    await new.on("answer", "/tell", "and opens the page to speak")
+    new.see("smile" in await new.text("#prompt"), "with the question it asked")
+    await new.tap("#answer-speaker .swap")
+    await new.page.locator("#answer-speaker textarea").fill("My dog danced to my song.")
+    await new.tap("#answer-speaker .main", 700)
+    new.see(await new.page.locator("[name=nickname]").input_value() == "Turbo Laddu", "their name is already filled in")
+    for name in ("adult", "consent"):
+        await new.page.locator(f"[name={name}]").check()
+    await new.tap("#agree-go", 300)
+    await new.until("!document.querySelector('[data-screen=story]').hidden")
+    new.see(await new.page.locator("#crossed li").count() >= 2, "their words are shown in other languages at once")
+    await new.back(2000)
+    await new.on("home", "/", "back leads to the feed, not into the tour")
+    await new.tab("timeline")
+    new.see("Turbo Laddu" in await new.text(".profile"), "their name is on their own page")
+    await new.open()
+    await new.on("home", "/", "the tour is shown once")
+    await new.tab("settings")
+    new.see(await new.page.locator("#settings-name").input_value() == "Turbo Laddu", "the name can be changed in settings")
+    await new.page.locator("#settings-name").fill("Cosmic Chai")
+    await new.tap("#tour-again")
+    await new.on("tour-hear", "/", "the tour can be watched again")
+    await new.tap('[data-tour="tour-naanum"]')
+    await new.tap('[data-tour="tour-name"]')
+    await new.tap('[data-screen="tour-name"] .tour-leave', 900)
+    await new.on("settings", "/", "skip returns to where it was opened")
+    new.see(await new.page.locator("#settings-name").input_value() == "Cosmic Chai", "and the new name is kept")
+    await context.close()
+    for step in range(4):  # skip works on each of them
+        context = await me.context.browser.new_context(**PHONE)
+        one = Phone("one", context, await context.new_page())
+        await one.open("/", 600)
+        for name in ("tour-naanum", "tour-name", "tour-speak")[:step]:
+            await one.tap(f'[data-tour="{name}"]', 250)
+        await one.tap(".tour-leave", 900)
+        await one.on("home", "/", f"skip on screen {step + 1} opens the feed")
+        new.good += one.good
+        new.bad += one.bad
+        await context.close()
+    context = await me.context.browser.new_context(**PHONE)
+    one = Phone("one", context, await context.new_page())
+    await one.open("/?q=smile")
+    await one.on("home", "/", "a link someone sent comes before the tour")
+    me.good += new.good + one.good
+    me.bad += new.bad + one.bad
+    await context.close()
+
+
+@walk
 async def refresh(me):
     for name in ("find", "timeline", "settings"):
         await me.open()
@@ -280,7 +364,7 @@ async def finding(me):
     me.see((await me.page.locator("#go-back").bounding_box())["y"] >= 0, "the arrow stays in place on a long list")
     await me.back()
     await me.on("find", "/", "back returns to find")
-    for theme in ("motivation", "abroad", "legal", "confidence", "exam", "job", "money"):
+    for theme in ("smile", "wins", "food", "motivation", "abroad", "legal", "confidence", "exam", "job", "money"):
         await me.tap(f'[data-theme="{theme}"]', 1200)
         found = await me.screen()
         me.see(found in ("results@/", "none@/"), f"the topic {theme} opens", found)
@@ -380,10 +464,11 @@ async def listening(me):
     await count.tap()
     await me.page.wait_for_timeout(500)
     me.see(await count.get_attribute("aria-pressed") == "false", "and can be taken back")
-    names = await me.page.evaluate("[...document.querySelectorAll('#topics option')].map(o=>o.value)")
+    names = await me.page.evaluate("[...document.querySelectorAll('#topics button')].map(o=>o.dataset.topic)")
+    me.see(len(names) == 17, "every topic has its button", len(names))
     for name in names:
-        await me.page.locator("#topics").select_option(name)
-        await me.page.wait_for_timeout(500)
+        await me.tap(f'#topics [data-topic="{name}"]', 350)
+        me.see(await me.page.locator("#topics [aria-pressed=true]").get_attribute("data-topic") == name, f"the button {name} is the one chosen")
         me.see(await me.page.locator("#feed .post").count() > 0, f"the topic {name} has voices")
     await me.tap("#feed .in-signs", 3500)
     me.see(await me.page.locator("#feed .signing").count() == 1, "a voice is shown in signs")
@@ -671,6 +756,7 @@ async def main(names):
             async def go(name):
                 async with room:
                     context = await chrome.new_context(**PHONE, permissions=["microphone"])
+                    await context.add_init_script("try { localStorage.setItem('toured', 'yes') } catch {}")  # everyone but the tour's own phones has seen it
                     me = Phone(name, context, await context.new_page())
                     try:
                         await asyncio.wait_for(WALKS[name](me), 80)

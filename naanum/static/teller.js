@@ -4,8 +4,9 @@ import { carried } from './held.js';
 import { arrive, createKolam, createTurning, petals } from './motion.js';
 import { connect } from './connection.js';
 import { TOPICS, about, isQuestion, t, translatedNote } from './i18n.js';
-import { fillLanguages, hasVoice, htmlLang, languageOf } from './languages.js';
+import { fillLanguages, hasVoice, htmlLang, languageOf, nameOf } from './languages.js';
 import { createNotices } from './notices.js';
+import { keepName, myName } from './playful.js';
 import { call, callSound, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, follow, forgetVoice, keepLanguage, keepVoice, keptVoices, leavePage, paint, scrollPage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
@@ -188,6 +189,7 @@ $('agree').addEventListener('submit', (event) => {
   };
   if (!agreed.nickname) return form.nickname.focus();
   now.keeps = form.keep.checked;
+  if (now.keeps && !myName()) keepName(agreed.nickname);
   work('opening', async () => {
     now.key = (await post('', agreed)).token;
     // From here on, the address of this page is the person's private link.
@@ -482,12 +484,28 @@ function drawQuestion(question) {
   return item;
 }
 
+/** Straight after posting: what they said, in other languages. */
+function drawCrossed() {
+  const { story } = now, clip = clipOf(1), shown = story.status === 'review' && single() && clip;
+  $('crossed').hidden = !shown;
+  if (!shown) return;
+  const others = Object.entries(clip.captions).filter(([language]) => language !== story.language);
+  $('crossed-words').replaceChildren(...others.map(([language, caption]) => {
+    const item = element('li', '', '');
+    item.append(element('b', '', nameOf(language, now.language)), element('p', '', caption.text, language));
+    return item;
+  }));
+  $('crossed-note').textContent = others.length ? translatedNote(story.language, others[0][0], now.language) : '';
+  $('crossed').hidden = !others.length;
+}
+
 const notices = createNotices($('notices'), { say, language: () => now.language, voice: () => now.key, voices: () => keptVoices().map(({ key }) => key) });
 
 function drawStory() {
   notices.draw();
   const { story } = now, { status, reach } = story;
   drawTalking();
+  drawCrossed();
   const out = status === 'published';
   $('story-title').textContent = out ? (reach ? say(reach === 1 ? 'reached_one' : 'reached_many', { count: reach }) : say('out_now')) : single() && status === 'review' ? say('posted') : say(`story_${status}`);
   text('story-note', out ? (reach ? say('reached_note') : say('out_note')) : respondsTo() && status === 'review' ? say('respond_posted_note') : quick() && status === 'review' ? say('posted_note') : say(`story_${status}_note`));
@@ -640,7 +658,7 @@ addEventListener('hashchange', () => { if (location.hash.slice(1) !== now.key) b
 $('agree').addEventListener('change', draw);
 fillLanguages($('agree').elements.language);
 $('agree').elements.language.value = now.language;
-$('agree').elements.nickname.value = keptVoices()[0]?.nickname ?? ''; // only if they chose to keep a voice on this phone
+$('agree').elements.nickname.value = myName() || (keptVoices()[0]?.nickname ?? ''); // the one from the tour, or of a voice they chose to keep on this phone
 createBeside();
 createTurning($('held-ring'));
 on('speak-out', () => location.assign('/tell?q=open'));

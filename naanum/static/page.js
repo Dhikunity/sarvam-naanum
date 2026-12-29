@@ -43,7 +43,7 @@ export const scrolled = () => Math.max(scrollY, document.querySelector('main').s
 /** Leaves for the page someone came from, or the feed when this one was opened by itself, for example from a notification. */
 export function leavePage() { if (history.length > 1) history.back(); else location.assign('/'); }
 
-const SKIES = { feed: '#ffffff', paper: '#ffffff', morning: '#e6f4f6', leaf: '#08796d', rani: '#c4175f', 'small-hours': '#2a3680', night: '#1a2360' };
+const SKIES = { feed: '#ffffff', paper: '#ffffff', morning: '#e6f4f6', leaf: '#08796d', sun: '#ffc93d', plum: '#5a2a8c', rani: '#c4175f', 'small-hours': '#2a3680', night: '#1a2360' };
 /** Colours the page, and the phone's own bar above it, to go with the screen. */
 export function paint(sky) {
   document.body.dataset.sky = sky;

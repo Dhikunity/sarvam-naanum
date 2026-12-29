@@ -60,6 +60,19 @@ def test_the_topics_start_with_the_hackathon_then_anything_at_all_and_then_today
     assert topics[:3] == ["hackathon", "open", today] and sorted(topics) == sorted(QUESTIONS)
 
 
+def test_most_questions_are_about_good_days(api):
+    """People come to share a smile as well as a hard time, so a happy question comes round at least every second day."""
+    happy = {"smile", "small_win", "song", "food", "laugh", "city", "hot_take", "proud", "kindness"}
+    daily = [name for name, question in QUESTIONS.items() if question.daily]
+    assert happy <= set(daily) and all({a, b} & happy for a, b in zip(daily, daily[1:]))
+
+
+def test_a_happy_topic_brings_in_voices_with_the_same_feeling(api, store):
+    laughing, winning = voice(store, "Rain", "smile"), voice(store, "Licence", "proud")
+    assert ids(api.get("/api/voices?question=song").json()["voices"]) == [laughing.id]
+    assert ids(api.get("/api/voices?question=small_win").json()["voices"]) == [winning.id]
+
+
 def test_a_topic_without_a_theme_shows_only_its_own_voices(api, store):
     mine = voice(store, question="hackathon")
     voice(store, "Elsewhere", "change")

@@ -20,7 +20,7 @@ test('every text exists in all three written languages, with the same blanks', (
 test('every text the pages ask for exists', () => {
   const used = [
     ...['index.html', 'teller.html', 'live.html', 'both.html', 'helper.html', 'sign.html'].flatMap((page) => [...read(page).matchAll(/data-t(?:-label)?="(\w+)"/g)]),
-    ...['app.js', 'beside.js', 'feed.js', 'notices.js', 'page.js', 'speakout.js', 'teller.js', 'live.js', 'both.js', 'helper.js', 'sign.js', 'signing.js'].flatMap((code) => [...read(code).matchAll(/\bsay\('(\w+)'/g)]),
+    ...['app.js', 'beside.js', 'feed.js', 'tour.js', 'notices.js', 'page.js', 'speakout.js', 'teller.js', 'live.js', 'both.js', 'helper.js', 'sign.js', 'signing.js'].flatMap((code) => [...read(code).matchAll(/\bsay\('(\w+)'/g)]),
     ...read('teller.js').matchAll(/\bwork\('(\w+)'/g),
   ].map((found) => found[1]);
   assert.ok(used.length > 20);
@@ -43,7 +43,7 @@ test('the storyteller sees the same six questions the server knows', () => {
 
 test('every shared question the server knows is on the pages, in the same words', () => {
   const asked = [...server('voices').matchAll(/^ {4}"(\w+)": Question\("(.+?)", /gm)].map(([, name, text]) => [name, text]);
-  assert.equal(asked.length, 10);
+  assert.equal(asked.length, 17);
   for (const [name, text] of asked) assert.equal(STRINGS[`q_${name}`]['en-IN'], text);
   assert.deepEqual([...TOPICS].sort(), asked.map(([name]) => name).sort());
   assert.ok(isQuestion('unstuck') && !isQuestion('nope') && !isQuestion(null));
