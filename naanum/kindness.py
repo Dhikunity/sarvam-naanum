@@ -114,7 +114,9 @@ MOST_DIGITS = 5  # a year is fine, a phone number isn't
 async def decent_name(client: Sarvam, name: str) -> bool:
     """The Kind Filter is made for sentences, and is unsure of "Priya". Asked like this, 23 ordinary names scored at most 0.11 on
     29 December 2026, and 16 rude ones in four languages at least 0.89."""
-    plain = "".join(letter for letter in unicodedata.normalize("NFKC", name) if unicodedata.category(letter) != "Cf")
+    plain = unicodedata.normalize("NFKC", name).replace("\u200c", "").replace("\u200d", "")  # Indian scripts need these two joiners
+    if any(unicodedata.category(letter) in ("Cf", "Cc") for letter in plain):
+        return False  # hidden characters can make a name read differently from what is checked, even backwards
     if _CONTACT.search(plain) or sum(letter.isdigit() for letter in plain) > MOST_DIGITS:
         return False
     return await client.yes_probability(plain, _NAME_TASK) < 0.4

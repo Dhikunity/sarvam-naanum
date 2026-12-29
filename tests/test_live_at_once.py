@@ -94,8 +94,17 @@ async def test_the_second_judge_reads_a_beeped_voice_without_its_marks(fake):
 
 
 async def test_a_name_is_judged_the_way_people_read_it(fake):
-    assert await decent_name(fake, "Ru\u200bde \uff2eame")
+    assert await decent_name(fake, "Ru\u200cde \uff2eame")
     assert [state for call, (state, _) in fake.calls if call == "yes_probability"] == ["Rude Name"]
+
+
+@pytest.mark.parametrize("name", ["\u202eemaN eduR", "Ru\u200bde", "\u2067Ravi\u2069", "Ra\u00advi"])
+async def test_a_name_with_hidden_characters_waits(fake, name):
+    assert not await decent_name(fake, name)
+
+
+async def test_indian_scripts_keep_their_joiners(fake):
+    assert await decent_name(fake, "ക്രിസ്\u200dറ്റി") and await decent_name(fake, "श्री\u200cराम")
 
 
 def test_a_reply_to_a_question_goes_out_at_once_too(live, store):
