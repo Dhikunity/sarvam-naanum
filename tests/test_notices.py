@@ -332,3 +332,13 @@ def test_the_worker_and_the_app_card_are_served_from_the_top(person):
     page = one.get("/").text
     assert 'rel="manifest" href="/static/manifest.json"' in page and "apple-touch-icon" in page
     assert all(one.get(icon["src"]).headers["content-type"] == "image/png" for icon in card.json()["icons"])
+
+
+def test_without_its_library_notifications_are_simply_off(person, admin, app, phones, store, monkeypatch):
+    first, teller = add(store, published=False, theme="job"), person()
+    assert subscribe(teller, "teller", first).status_code == 200
+    monkeypatch.setattr("naanum.webpush.READY", False)
+    assert teller.get("/api/notices").json()["key"] is None
+    assert subscribe(person(), "late").status_code == 422
+    publish(admin, store, first)
+    assert told(admin, app, phones) == []

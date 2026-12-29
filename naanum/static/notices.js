@@ -121,7 +121,7 @@ export function createNotices(holder, { say, language, voice = () => null, voice
     try {
       const key = voice(), { on, follows, key: theirs } = await call('/notices', key ? { headers: { 'X-Naanum-Story': key } } : undefined);
       const registration = await navigator.serviceWorker.getRegistration(), phone = await registration?.pushManager.getSubscription();
-      Object.assign(state, { ready: true, on, follows, key: theirs, subscribed: Boolean(phone) });
+      Object.assign(state, { ready: Boolean(theirs), on, follows, key: theirs, subscribed: Boolean(phone) });
       const last = remembered();
       if (now() === 'on' && last && (last.endpoint !== phone.endpoint || last.language !== language())) await tell(phone);
     } catch { /* the switch stays as it was. Nothing else on the page needs it. */ }

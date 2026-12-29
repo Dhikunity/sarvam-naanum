@@ -48,8 +48,8 @@ class Notices:
     def follows(self, browser_id: str, story_id: int) -> bool:
         return self._conn.execute("SELECT 1 FROM follow WHERE browser_id = ? AND story_id = ?", (browser_id, story_id)).fetchone() is not None
 
-    def public_key(self) -> str:
-        return webpush.public_key(self._key())
+    def public_key(self) -> str | None:
+        return webpush.public_key(self._key()) if webpush.READY else None
 
     def turn_on(self, browser_id: str, address: Address, language: str, site: str, story_ids: set[int]) -> None:
         """Adds to the voices that are theirs, so that turning it on for one never forgets another."""
@@ -128,7 +128,7 @@ class Notices:
         await self.post.close()
 
     def _tell(self, phones: list[sqlite3.Row], kind: str, url: str, tag: str, count: int = 0) -> None:
-        for phone in phones:
+        for phone in phones if webpush.READY else ():
             title, body = words(kind, phone["language"], count)
             message = json.dumps({"title": title, "body": body, "url": url, "tag": tag}, ensure_ascii=False).encode()
             sending = asyncio.create_task(self._send(phone, message, self._key()))

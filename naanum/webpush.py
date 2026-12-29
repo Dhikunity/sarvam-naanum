@@ -4,6 +4,8 @@ The message is sealed for that one phone, so Google, Apple, Mozilla and Microsof
 The address of a phone is as good as a key, so it is never logged.
 """
 
+from __future__ import annotations  # the names of the keys, when their library is missing
+
 import base64
 import json
 import logging
@@ -15,14 +17,19 @@ from typing import Literal
 from urllib.parse import urlsplit
 
 import httpx
-from cryptography.hazmat.primitives.asymmetric import ec
-from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from cryptography.hazmat.primitives.hashes import SHA256
-from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
-CURVE = ec.SECP256R1()
+try:
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.hazmat.primitives.hashes import SHA256
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+    from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+except ImportError:  # a host may refuse this library. Then nobody can turn notifications on, and everything else works
+    READY = False
+else:
+    READY, CURVE = True, ec.SECP256R1()
+
 KEEP_TRYING = 24 * 3600  # seconds a push service holds a message for a phone that is off
 SIGNED_FOR = 12 * 3600
 # A page chooses the address, so without this list anyone could make the server call any address, even inside its own network.
@@ -42,7 +49,7 @@ class Address:
 
 def is_address(address: Address) -> bool:
     """A real push service, with keys a message can be sealed with."""
-    if len(address.endpoint) > 1000 or not re.fullmatch(r"https://[\w.-]+/[\x21-\x5b\x5d-\x7e]*", address.endpoint, re.ASCII):
+    if not READY or len(address.endpoint) > 1000 or not re.fullmatch(r"https://[\w.-]+/[\x21-\x5b\x5d-\x7e]*", address.endpoint, re.ASCII):
         return False
     if not SERVICES.fullmatch(urlsplit(address.endpoint).netloc):
         return False
