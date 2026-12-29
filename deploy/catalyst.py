@@ -23,6 +23,17 @@ def run(*command) -> str:
     return subprocess.run([*map(str, command)], cwd=ROOT, check=True, capture_output=True, text=True).stdout
 
 
+def trim(lib: Path) -> None:
+    """Leaves out compiled programs that only make things faster. Catalyst's virus scan began to refuse one of them, and each has a plain
+    Python version that is used instead."""
+    for name in ("uvloop", "httptools", "watchfiles", "yaml", "_yaml", "uvloop-*", "httptools-*", "watchfiles-*", "pyyaml-*"):
+        for folder in lib.glob(name):
+            shutil.rmtree(folder)
+    for name in ("websockets", "charset_normalizer"):
+        for program in (lib / name).glob("*.so"):
+            program.unlink()
+
+
 def build(platform=LINUX) -> Path:
     shutil.rmtree(FOLDER, ignore_errors=True)
     FOLDER.mkdir(parents=True)
@@ -30,6 +41,7 @@ def build(platform=LINUX) -> Path:
     needed.write_text(run("uv", "export", "--frozen", "--no-default-groups", "--group", "catalyst", "--no-emit-project", "--no-hashes"))
     run("uv", "pip", "install", "--quiet", "--target", FOLDER / "lib", "-r", needed, *platform)
     shutil.rmtree(FOLDER / "lib" / "bin", ignore_errors=True)  # commands nobody runs there, and they name this computer's folders
+    trim(FOLDER / "lib")
     if platform:
         shutil.rmtree(BUILD / "ffmpeg", ignore_errors=True)
         run("uv", "pip", "install", "--quiet", "--target", BUILD / "ffmpeg", "--no-deps", FFMPEG, *NEWER_LINUX)
