@@ -220,6 +220,29 @@ textarea { width: 100%; padding: .8rem .9rem; border: 0; border-radius: .7rem; b
 .menu > div { position: absolute; z-index: 2; right: 0; top: 100%; min-width: 11rem; padding: .4rem; border-radius: 1rem; background: #fff; box-shadow: 0 .3rem 1.4rem rgb(10 15 50 / .28); }
 .menu div button { width: 100%; justify-content: flex-start; gap: .8rem; padding: 0 .7rem; }
 
+/* Settings: one row for each, and the words only when someone asks */
+.setting { width: 100%; min-height: 3.9rem; padding: .3rem 0; display: flex; align-items: center; gap: .8rem; border-bottom: 1px solid rgb(26 31 77 / .12); font-weight: 600; text-align: start; }
+.setting > svg { flex: none; width: 1.6rem; height: 1.6rem; }
+.setting svg { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.setting > b, .setting > label { font-weight: 600; line-height: 1.35; }
+.setting > b:not(:has(+ .why)) { flex: 1; }
+.setting > svg:last-child { width: 1.2rem; opacity: .6; }
+.setting input, .setting select { min-width: 0; min-height: 2.75rem; border: 0; border-radius: .7rem; background: transparent; color: var(--ink); font: inherit; font-weight: 400; text-align: end; }
+.setting input { flex: 1; width: 4rem; padding: 0 .3rem; text-overflow: ellipsis; }
+.setting select { appearance: none; max-width: 60%; padding: .2rem 2rem 0 .3rem; background: url('/static/chevron.svg') right .2rem center / 1.2rem no-repeat; text-align-last: end; }
+.why { flex: none; width: 2.75rem; height: 2.75rem; margin-inline: -.7rem auto; padding: 0; display: grid; place-items: center; border-radius: 50%; }
+.why svg { width: 1.25rem; height: 1.25rem; opacity: .7; }
+.why[aria-expanded="true"] svg { opacity: 1; color: var(--rani); }
+.switch { flex: none; position: relative; width: 3.4rem; height: 2.75rem; padding: 0; }
+.switch::before { content: ''; position: absolute; inset: .4rem 0; border-radius: 2rem; background: rgb(26 31 77 / .45); transition: background-color .2s; }
+.switch::after { content: ''; position: absolute; top: .6rem; left: .2rem; width: 1.55rem; height: 1.55rem; border-radius: 50%; background: #fff; transition: translate .25s cubic-bezier(.3, 1.6, .5, 1); }
+.switch[aria-checked="true"]::before { background: var(--leaf); }
+.switch[aria-checked="true"]::after { translate: 1.45rem; }
+.switch.cannot { opacity: .5; }
+[data-screen="settings"] { gap: 0; }
+[data-screen="settings"] h1 { margin-bottom: .6rem; }
+[data-screen="settings"] .note { padding: .7rem 0; line-height: 1.45; }
+
 /* The feed scrolls between the logo and the icons */
 .unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 body[data-sky="feed"] { height: 100dvh; overflow: hidden; }

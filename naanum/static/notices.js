@@ -29,31 +29,50 @@ const REMEMBERED = 'notices'; // the address and language the server was last gi
 const remembered = () => { try { return JSON.parse(localStorage.getItem(REMEMBERED)); } catch { return null; } };
 function remember(value) { try { localStorage.setItem(REMEMBERED, JSON.stringify(value)); } catch { /* storage can be switched off */ } }
 
+const ROW = `<div class="setting">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.500 1.500h-15zM10 21h4"/></svg><b></b>
+  <button class="why" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.600v.1"/></svg></button>
+  <button class="switch" role="switch"></button>
+</div>`;
+
 /** `voice` is the key of the voice on this page, if there is one, and `voices` every key this person has here.
  * `quiet` is for the page of a voice: it speaks up only when notifications are on and this voice isn't part of them yet. */
 export function createNotices(holder, { say, language, voice = () => null, voices, quiet = false }) {
-  const state = { ready: false, subscribed: false, on: false, follows: false, busy: false, failed: false, key: null };
-  const make = (tag, look, role) => { const made = document.createElement(tag); if (look) made.className = look; if (role) made.setAttribute('role', role); return made; };
-  const title = make('h2'), note = make('p'), status = make('p', 'note', 'status'), turn = make('button', 'plain'), stop = make('button', 'link');
-  holder.append(title, note, status, turn, stop);
-  turn.addEventListener('click', () => change(turnOn));
-  stop.addEventListener('click', () => change(turnOff));
+  const state = { ready: false, subscribed: false, on: false, follows: false, busy: false, failed: false, open: false, key: null };
+  const make = (tag, look, role) => { const made = document.createElement(tag); made.className = look; if (role) made.setAttribute('role', role); return made; };
+  holder.innerHTML = ROW;
+  const [title, why, turn] = ['b', '.why', '.switch'].map((one) => holder.querySelector(one));
+  const note = make('p', 'note'), status = make('p', 'note', 'status'), add = make('button', 'plain');
+  holder.append(note, status, add);
+  const explain = (open) => { state.open = open; draw(); };
+  why.addEventListener('click', () => explain(!state.open));
+  add.addEventListener('click', () => change(turnOn));
+  turn.addEventListener('click', () => {
+    const shows = now();
+    if (shows === 'off') change(turnOn);
+    else if (['on', 'add'].includes(shows)) change(turnOff);
+    else explain(true); // the browser has to allow it first, and the words say how
+  });
 
   const now = () => showing({ able: able(), iphone: iphone(), permission: able() ? Notification.permission : 'default', ...state, voice: Boolean(voice()) });
 
   function draw() {
-    const shows = now();
+    const shows = now(), on = ['on', 'add'].includes(shows);
     holder.hidden = shows === 'none' || (!state.ready && shows !== 'iphone') || (quiet && shows !== 'add' && !state.busy && !state.failed);
     title.textContent = say('notices_title');
-    note.textContent = shows === 'iphone' ? say('notices_iphone') : say('notices_note');
-    const news = state.failed ? say('notices_failed') : shows === 'blocked' ? say('notices_blocked') : ['on', 'add'].includes(shows) ? say('notices_are_on') : '';
+    why.setAttribute('aria-label', `${say('notices_title')}: ${say('what_is_this')}`);
+    why.setAttribute('aria-expanded', state.open);
+    note.hidden = !state.open;
+    note.textContent = shows === 'iphone' ? say('notices_iphone') : shows === 'blocked' ? say('notices_blocked') : say('notices_note');
+    turn.setAttribute('aria-label', say('notices_title'));
+    turn.setAttribute('aria-checked', on);
+    turn.classList.toggle('cannot', ['blocked', 'iphone'].includes(shows));
+    const news = state.failed ? say('notices_failed') : '';
     if (status.textContent !== news) status.textContent = news;
     status.hidden = !news;
-    turn.hidden = !['off', 'add'].includes(shows);
-    turn.textContent = shows === 'add' ? say('notices_this') : say('notices_on');
-    stop.hidden = !['on', 'add'].includes(shows);
-    stop.textContent = say('notices_off');
-    turn.disabled = stop.disabled = state.busy;
+    add.hidden = shows !== 'add';
+    add.textContent = say('notices_this');
+    turn.disabled = add.disabled = state.busy;
   }
 
   async function change(run) {
@@ -61,6 +80,7 @@ export function createNotices(holder, { say, language, voice = () => null, voice
     draw();
     try { await run(); } catch { state.failed = Notification.permission !== 'denied'; }
     state.busy = false;
+    if (now() === 'blocked') state.open = true; // they just said no, so the words say how to change that
     draw();
   }
 

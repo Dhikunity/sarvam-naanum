@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { STRINGS, TOPICS } from '../naanum/static/i18n.js';
+import { STRINGS, TOPICS, t } from '../naanum/static/i18n.js';
 import { callSound, firstLanguage, follow, scrollPage, stillWaiting } from '../naanum/static/page.js';
 
 function visitor({ kept = null, languages = [] }) {
@@ -162,6 +162,22 @@ test('settings hold the language, the notifications and the way to help, each of
     assert.match(settings, new RegExp(`id="${id}"`));
     assert.equal(page.split(`id="${id}"`).length, 2, id);
   }
+});
+
+test('settings are rows, and what needs explaining waits behind an info icon', () => {
+  const page = readFileSync(new URL('../naanum/static/index.html', import.meta.url), 'utf8');
+  const settings = page.match(/<section data-screen="settings"[^]*?<\/section>/)[0];
+  const words = [...settings.matchAll(/<p class="note" id="([\w-]+)"([^>]*)>/g)];
+  assert.ok(words.length > 0);
+  for (const [, id, rest] of words) {
+    assert.match(rest, / hidden/, id);
+    assert.match(settings, new RegExp(`<button class="why" aria-expanded="false" aria-controls="${id}"`), id);
+  }
+  assert.doesNotMatch(settings, /<span class="note"/);
+  for (const [key, most] of [['settings_name', 2], ['notices_title', 1]]) assert.ok(t(key, 'en-IN').split(' ').length <= most, key);
+  const notices = readFileSync(new URL('../naanum/static/notices.js', import.meta.url), 'utf8');
+  assert.match(notices, /class="why"/);
+  assert.match(notices, /role="switch"/);
 });
 
 test('a voice looks the same wherever it is listed: every row starts with its flower', () => {

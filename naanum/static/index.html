@@ -299,11 +299,12 @@
 
   <section data-screen="settings" data-sky="paper" hidden>
     <h1 tabindex="-1" data-t="tab_settings"></h1>
-    <label class="field"><span data-t="language_label"></span><select id="settings-language"></select></label>
-    <label class="field"><span data-t="settings_name"></span><input id="settings-name" maxlength="40" autocomplete="off"><span class="note" data-t="tour_name_note"></span></label>
-    <div class="telling" id="notices" hidden></div>
-    <button class="plain" id="tour-again" data-t="tour_again"></button>
-    <button class="plain" id="settings-help" data-t="help"></button>
+    <label class="setting"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg><b data-t="language_label"></b><select id="settings-language"></select></label>
+    <div class="setting"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.2" r="4.2"/><path d="M4.500 20.500a7.500 7.500 0 0 1 15 0"/></svg><label for="settings-name" data-t="settings_name"></label><button class="why" aria-expanded="false" aria-controls="name-why" data-t-label="what_is_this"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5.500M12 7.600v.1"/></svg></button><input id="settings-name" maxlength="40" autocomplete="off"></div>
+    <p class="note" id="name-why" data-t="tour_name_note" hidden></p>
+    <div id="notices" hidden></div>
+    <button class="setting" id="tour-again"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11.500-7z"/></svg><b data-t="tour_again"></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button class="setting" id="settings-help"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.500"/><circle cx="12" cy="12" r="4"/><path d="M5.300 5.300l3.900 3.900M14.800 14.800l3.900 3.900M18.700 5.300l-3.900 3.900M9.200 14.800l-3.900 3.900"/></svg><b data-t="help"></b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   </section>
 
   <section data-screen="theirs" data-sky="paper" hidden>

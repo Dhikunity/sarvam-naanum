@@ -958,30 +958,20 @@ export const STRINGS = {
     'hi-IN': 'पहले उस शब्द के बारे में तय कर लें।',
     'en-IN': 'Please decide about the marked word first.',
   },
+  what_is_this: {
+    'ta-IN': 'இது என்ன?',
+    'hi-IN': 'यह क्या है?',
+    'en-IN': 'What is this?',
+  },
   notices_title: {
-    'ta-IN': 'யாராவது பதில் சொன்னா தெரிஞ்சுக்கோங்க',
-    'hi-IN': 'कोई जवाब दे तो जानिए',
-    'en-IN': 'Know when someone answers',
+    'ta-IN': 'அறிவிப்புகள்',
+    'hi-IN': 'सूचनाएँ',
+    'en-IN': 'Notifications',
   },
   notices_note: {
     'ta-IN': 'யாராவது நானும்னு சொன்னா, பதில் சொன்னா, இல்ல நீங்க கடந்து வந்த ஒன்ன பகிர்ந்தா, இங்க சொல்லும். யாரோட வார்த்தைகளும் அதுல தெரியாது. ஆஃப் பண்ற வரைக்கும் இந்த பிரவுசரையும் எந்த குரல் உங்களோடதுன்னும் நினைவுல வெச்சிருக்கும்.',
     'hi-IN': 'कोई “मैं भी” कहे, जवाब दे, या ऐसा कुछ बताए जिससे आप भी गुज़रे हैं, तो यहाँ सूचना आएगी। उसमें किसी के शब्द नहीं दिखेंगे। बंद करने तक नानुम यह ब्राउज़र और आपकी आवाज़ें याद रखता है।',
     'en-IN': 'When someone says Naanum, answers you, or shares something you’ve lived too. It never shows anyone’s words. Until you turn it off, Naanum remembers this browser and which voices are yours.',
-  },
-  notices_on: {
-    'ta-IN': 'அறிவிப்புகள ஆன் பண்ணு',
-    'hi-IN': 'सूचनाएँ चालू करें',
-    'en-IN': 'Turn on notifications',
-  },
-  notices_off: {
-    'ta-IN': 'அறிவிப்புகள ஆஃப் பண்ணு',
-    'hi-IN': 'सूचनाएँ बंद करें',
-    'en-IN': 'Turn off notifications',
-  },
-  notices_are_on: {
-    'ta-IN': 'அறிவிப்புகள் ஆன்ல இருக்கு.',
-    'hi-IN': 'सूचनाएँ चालू हैं।',
-    'en-IN': 'Notifications are on.',
   },
   notices_this: {
     'ta-IN': 'இந்த குரலுக்கும் சொல்லு',
@@ -2604,9 +2594,9 @@ export const STRINGS = {
     'en-IN': 'Watch the tour again',
   },
   settings_name: {
-    'ta-IN': 'உங்க பேர் இங்க',
-    'hi-IN': 'यहाँ आपका नाम',
-    'en-IN': 'Your name in here',
+    'ta-IN': 'உங்க பேர்',
+    'hi-IN': 'आपका नाम',
+    'en-IN': 'Your name',
   },
   close: {
     'ta-IN': 'மூடு',

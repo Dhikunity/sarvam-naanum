@@ -658,6 +658,13 @@ $('tour-nickname').addEventListener('keydown', ({ key, isComposing }) => { if (k
 for (const id of ['tour-speak', 'tour-mic']) $(id).addEventListener('click', () => speakFirst());
 $('tour-type').addEventListener('click', () => speakFirst('&write=1'));
 $('tour-again').addEventListener('click', () => { leave(); go('tour-hear'); });
+for (const why of document.querySelectorAll('.why[aria-controls]')) {
+  why.addEventListener('click', () => {
+    const words = $(why.getAttribute('aria-controls'));
+    words.hidden = !words.hidden;
+    why.setAttribute('aria-expanded', !words.hidden);
+  });
+}
 $('settings-name').addEventListener('input', ({ target }) => keepName(target.value));
 
 const looking = createLooking($('looking'));
