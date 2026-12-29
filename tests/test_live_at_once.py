@@ -57,7 +57,7 @@ def test_a_doubt_or_danger_still_waits(live, fake, store):
 
 
 @pytest.mark.parametrize("name", ["call 9876543210", "me@example.com", "www.example.com", "९८७६५४३२१०",
-                                  "9 - 8 - 7 - 6 - 5 - 4", "9\u200b8\u200b7\u200b6\u200b5\u200b4", "９８７６５４３２１０", "find me t.me/ravi", "ravi.xyz", "ravi . com", "ravi。com", "⓽⓼⓻⓺⓹⓸"])
+                                  "9 - 8 - 7 - 6 - 5 - 4", "9\u200b8\u200b7\u200b6\u200b5\u200b4", "９８７６５４３２１０", "find me t.me/ravi", "ravi.xyz", "ravi . com", "ravi。com", "⓽⓼⓻⓺⓹⓸", "❾❽❼❻❺❹❸❷❶❶", "➒➑➐➏➎➍", "➈➇➆➅➄➃"])
 def test_a_name_with_a_way_to_reach_someone_waits(live, name):
     assert post(live, nickname=name)[1].json() == {"status": "review"}
 
