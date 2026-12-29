@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from naanum.config import Settings
-from naanum.kindness import surely_kind
+from naanum.kindness import decent_name, surely_kind
 from naanum.web.app import create_app
 from tests.helpers import FINE, add, wav
 
@@ -57,7 +57,7 @@ def test_a_doubt_or_danger_still_waits(live, fake, store):
 
 
 @pytest.mark.parametrize("name", ["call 9876543210", "me@example.com", "www.example.com", "९८७६५४३२१०",
-                                  "9 - 8 - 7 - 6 - 5 - 4", "9\u200b8\u200b7\u200b6\u200b5\u200b4", "９８７６５４３２１０", "find me t.me/ravi", "ravi.xyz"])
+                                  "9 - 8 - 7 - 6 - 5 - 4", "9\u200b8\u200b7\u200b6\u200b5\u200b4", "９８７６５４３２１０", "find me t.me/ravi", "ravi.xyz", "ravi . com", "ravi。com", "⓽⓼⓻⓺⓹⓸"])
 def test_a_name_with_a_way_to_reach_someone_waits(live, name):
     assert post(live, nickname=name)[1].json() == {"status": "review"}
 
@@ -91,6 +91,11 @@ async def test_the_second_judge_reads_a_beeped_voice_without_its_marks(fake):
     assert await surely_kind(fake, "That ▇▇▇ cheated me, but I moved on.")
     [(_, (_, words))] = [call for call in fake.calls if call[0] == "second_judge"]
     assert "▇" not in words and "cheated me" in words
+
+
+async def test_a_name_is_judged_the_way_people_read_it(fake):
+    assert await decent_name(fake, "Ru\u200bde \uff2eame")
+    assert [state for call, (state, _) in fake.calls if call == "yes_probability"] == ["Rude Name"]
 
 
 def test_a_reply_to_a_question_goes_out_at_once_too(live, store):

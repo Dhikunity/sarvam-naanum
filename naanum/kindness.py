@@ -107,7 +107,7 @@ _NAME_TASK = (
     "Someone chose this as their public name in an app. Would it be a swear word, an insult, sexual, or hateful to a person or group, "
     "in any Indian language or English?"
 )
-_CONTACT = re.compile(r"[@/\\]|www\.|\w\.(com|in|org|net|io|co|me|app|dev|ai|xyz|info|link|ly|gg|tv|site|online|shop)\b", re.IGNORECASE)
+_CONTACT = re.compile(r"[@/\\]|www\.|\w\s*[.。]\s*(com|in|org|net|io|co|me|app|dev|ai|xyz|info|link|ly|gg|tv|site|online|shop)\b", re.IGNORECASE)
 MOST_DIGITS = 5  # a year is fine, a phone number isn't
 
 
@@ -115,9 +115,9 @@ async def decent_name(client: Sarvam, name: str) -> bool:
     """The Kind Filter is made for sentences, and is unsure of "Priya". Asked like this, 23 ordinary names scored at most 0.11 on
     29 December 2026, and 16 rude ones in four languages at least 0.89."""
     plain = "".join(letter for letter in unicodedata.normalize("NFKC", name) if unicodedata.category(letter) != "Cf")
-    if _CONTACT.search(plain) or sum(letter.isdecimal() for letter in plain) > MOST_DIGITS:
+    if _CONTACT.search(plain) or sum(letter.isdigit() for letter in plain) > MOST_DIGITS:
         return False
-    return await client.yes_probability(name, _NAME_TASK) < 0.4
+    return await client.yes_probability(plain, _NAME_TASK) < 0.4
 
 
 async def surely_kind(client: Sarvam, text: str) -> bool:
