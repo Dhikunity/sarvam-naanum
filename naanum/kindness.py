@@ -111,12 +111,24 @@ _CONTACT = re.compile(r"[@/\\]|www\.|\w\s*[.。]\s*(com|in|org|net|io|co|me|app|
 MOST_DIGITS = 5  # a year is fine, a phone number isn't
 
 
+# Latin, Arabic for Urdu, Kashmiri and Sindhi, the scripts from Devanagari to Malayalam, Ol Chiki for Santali, and Meitei for Manipuri
+_SCRIPTS = ((0x20, 0x7E), (0xC0, 0x24F), (0x600, 0x6FF), (0x750, 0x77F), (0x900, 0xD7F), (0x1C50, 0x1C7F), (0xA8E0, 0xA8FF), (0xAAE0, 0xAAFF), (0xABC0, 0xABFF))
+
+
+def _shows(letter: str) -> bool:
+    """Whether everyone sees this character, in a script Naanum has. An emoji counts, a blank doesn't."""
+    kind, code = unicodedata.category(letter), ord(letter)
+    if kind[0] == "C":
+        return False
+    return any(first <= code <= last for first, last in _SCRIPTS) or (kind == "So" and not 0x2800 <= code <= 0x28FF)
+
+
 async def decent_name(client: Sarvam, name: str) -> bool:
     """The Kind Filter is made for sentences, and is unsure of "Priya". Asked like this, 23 ordinary names scored at most 0.11 on
     29 December 2026, and 16 rude ones in four languages at least 0.89."""
-    plain = unicodedata.normalize("NFKC", name).replace("\u200c", "").replace("\u200d", "")  # Indian scripts need these two joiners
-    if any(unicodedata.category(letter) in ("Cf", "Cc") for letter in plain):
-        return False  # hidden characters can make a name read differently from what is checked, even backwards
+    plain = unicodedata.normalize("NFKC", name).replace("\u200c", "").replace("\u200d", "").replace("\ufe0f", "")  # Indian scripts need the first two, and emoji the third
+    if not all(_shows(letter) for letter in plain):
+        return False  # blank or look-alike characters can make a name read differently from what is checked, even backwards
     if _CONTACT.search(plain) or sum(letter.isdigit() for letter in plain) > MOST_DIGITS:
         return False
     return await client.yes_probability(plain, _NAME_TASK) < 0.4
