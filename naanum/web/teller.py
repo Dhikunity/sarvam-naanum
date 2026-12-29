@@ -13,9 +13,9 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, StringConstraints, model_validator
 
 from naanum import voices
-from naanum.budget import IST, answer_paise, judge_paise, speech_paise
+from naanum.budget import IST, answer_paise, judge_paise, speech_paise, weigh_paise
 from naanum.config import MAX_TYPED_CHARS, VOICES, Language
-from naanum.kindness import MASK, Choice, decent_name
+from naanum.kindness import MASK, Choice, decent_name, surely_kind
 from naanum.publishing import Prepared, beeped, describe
 from naanum.questions import Question
 from naanum.sarvam import SarvamError
@@ -232,6 +232,14 @@ async def approve(request: Request, story: Mine, seen: Approval):
     return {"status": "published"}
 
 
+async def _surely_kind(request: Request, story: Story, words: str) -> bool:
+    try:
+        _spend(request, story, weigh_paise(len(words)))
+    except ApiError:
+        return False
+    return await surely_kind(request.app.state.client, words)
+
+
 async def _nothing_wrong(request: Request, story: Story) -> bool:
     """Whether this voice can go out by itself. Any doubt leaves it to the administrator."""
     state = request.app.state
@@ -239,8 +247,9 @@ async def _nothing_wrong(request: Request, story: Story) -> bool:
     if not state.settings.publish_at_once or now is None or now.flagged or any(clip.unsure for clip in state.stories.clips(story.id)):
         return False
     try:
-        _spend(request, story, judge_paise(len(story.nickname)))
-        return await decent_name(state.client, story.nickname)
+        said = [clip.transcript for clip in state.stories.clips(story.id)]
+        _spend(request, story, judge_paise(len(story.nickname)) + sum(weigh_paise(len(words)) for words in said))
+        return all(await asyncio.gather(decent_name(state.client, story.nickname), *(surely_kind(state.client, words) for words in said)))
     except (ApiError, SarvamError):
         return False
 
@@ -261,9 +270,12 @@ async def approve_reply(request: Request, story: Mine, question_id: int, seen: A
     except NotApproved:
         raise ApiError("changed") from None
     reply = request.app.state.questions.get(question_id).reply
-    if not request.app.state.settings.publish_at_once or reply.unsure or reply.flagged:
+    if not request.app.state.settings.publish_at_once or reply.unsure or reply.flagged or not await _surely_kind(request, story, reply.transcript):
         return {"status": "review"}
-    request.app.state.questions.publish(question_id, revision=seen.revision)
+    try:
+        request.app.state.questions.publish(question_id, revision=seen.revision)
+    except NotApproved:
+        raise ApiError("changed") from None
     request.app.state.notices.reply(request.app.state.questions.get(question_id))
     return {"status": "published"}
 

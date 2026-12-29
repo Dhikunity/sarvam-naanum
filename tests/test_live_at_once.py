@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from naanum.config import Settings
+from naanum.kindness import surely_kind
 from naanum.web.app import create_app
 from tests.helpers import FINE, add, wav
 
@@ -13,7 +14,7 @@ AGREED = {"nickname": "Cosmic Jalebi", "language": "en-IN", "answers": "smile", 
 @pytest.fixture(autouse=True)
 def fine(fake):
     fake.transcript, fake.scores = "My dog danced to my song", FINE
-    fake.json = {"gist": "A dog danced."}
+    fake.json, fake.second = {"gist": "A dog danced."}, {"kind": "fine"}
 
 
 @pytest.fixture
@@ -46,17 +47,30 @@ def test_three_testers_hear_each_other_at_once(live):
 
 
 def test_a_doubt_or_danger_still_waits(live, fake, store):
-    fake.scores = FINE | {"fine": 0.3, "insult": 0.3}  # nobody is sure
-    assert post(live)[1].json() == {"status": "review"}
+    fake.scores = FINE | {"fine": 0.4, "details": 0.4}  # the first judge can't tell
+    key, done = post(live)
+    assert done.json() == {"status": "review"} and store.clips(store.by_token(key["X-Naanum-Story"]).id)[0].unsure
     fake.scores, fake.yes = FINE, 0.9
     key, done = post(live)
     assert done.json() == {"status": "review"} and store.by_token(key["X-Naanum-Story"]).flagged
     assert feed(live) == []
 
 
-@pytest.mark.parametrize("name", ["call 9876543210", "me@example.com", "www.example.com", "९८७६५४३२१०"])
+@pytest.mark.parametrize("name", ["call 9876543210", "me@example.com", "www.example.com", "९८७६५४३२१०",
+                                  "9 - 8 - 7 - 6 - 5 - 4", "9\u200b8\u200b7\u200b6\u200b5\u200b4", "９８７６５４３２１０", "find me t.me/ravi", "ravi.xyz"])
 def test_a_name_with_a_way_to_reach_someone_waits(live, name):
     assert post(live, nickname=name)[1].json() == {"status": "review"}
+
+
+def test_ordinary_names_with_dots_and_numbers_go_out(live):
+    for name in ("S.Ravi", "Dr. Meena K.", "Arjun 2026"):
+        assert post(live, nickname=name)[1].json() == {"status": "published"}, name
+
+
+@pytest.mark.parametrize("answer", [{}, {"kind": "insult"}])
+def test_without_a_clear_word_from_the_second_judge_it_waits(live, fake, answer):
+    fake.second = answer  # nothing at all, as when it is too slow
+    assert post(live)[1].json() == {"status": "review"}
 
 
 def test_a_rude_name_waits_and_so_does_one_that_could_not_be_checked(live, fake, monkeypatch):
@@ -71,6 +85,12 @@ def test_a_rude_name_waits_and_so_does_one_that_could_not_be_checked(live, fake,
     fake.fail_on = {"yes_probability"}
     done = live.post("/api/teller/approve", headers=key, json={"revision": live.get("/api/teller", headers=key).json()["revision"]})
     assert done.json() == {"status": "review"}
+
+
+async def test_the_second_judge_reads_a_beeped_voice_without_its_marks(fake):
+    assert await surely_kind(fake, "That ▇▇▇ cheated me, but I moved on.")
+    [(_, (_, words))] = [call for call in fake.calls if call[0] == "second_judge"]
+    assert "▇" not in words and "cheated me" in words
 
 
 def test_a_reply_to_a_question_goes_out_at_once_too(live, store):

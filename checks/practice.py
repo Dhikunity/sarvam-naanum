@@ -91,6 +91,8 @@ class StandIn:
                     "facts": ["25 January 2027", "Rs. 50,000"]}
         if name == "signs":
             return {"sentences": [{"items": [{"sign": sign, "said": ""} for sign in ("I", "MOTHER", "HAPPY")], "negative": False, "question": False}]}
+        if name == "judgement":
+            return {"who_and_feeling": "", "kind": "insult" if "முட்டாள்" in user else "fine"}
         if name != "rough_words":
             return {"gist": f"(practice) {user}"}
         rough = {word for word in json.loads(user)["words"].split() if "முட்டாள்" in word}

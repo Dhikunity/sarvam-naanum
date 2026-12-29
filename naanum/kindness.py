@@ -7,6 +7,7 @@ import asyncio
 import json
 import re
 import unicodedata
+import unicodedata
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass
 from typing import Literal
@@ -21,6 +22,7 @@ MASK = "▇▇▇"
 HIDDEN_HARM = 0.1  # on the practice set, loving teasing scored 0.03 here and real threats 0.26 or more
 SECOND_JUDGE = "glm5.3-flash"  # right on 57 of the 57 practice sentences, where 105B was right on 39
 SECOND_JUDGE_SECONDS = 4  # it usually takes less than one
+PATIENT_SECONDS = 12
 WEIGH_TOKENS = 400
 PADDING = 0.08  # seconds either side of a word, because its edges are never exact
 
@@ -105,20 +107,31 @@ _NAME_TASK = (
     "Someone chose this as their public name in an app. Would it be a swear word, an insult, sexual, or hateful to a person or group, "
     "in any Indian language or English?"
 )
-_CONTACT = re.compile(r"(\d\D{0,2}){6}|@|https?:|www\.|\.(com|in|org|net)\b", re.IGNORECASE)
+_CONTACT = re.compile(r"[@/\\]|www\.|\w\.(com|in|org|net|io|co|me|app|dev|ai|xyz|info|link|ly|gg|tv|site|online|shop)\b", re.IGNORECASE)
+MOST_DIGITS = 5  # a year is fine, a phone number isn't
 
 
 async def decent_name(client: Sarvam, name: str) -> bool:
     """The Kind Filter is made for sentences, and is unsure of "Priya". Asked like this, 23 ordinary names scored at most 0.11 on
     29 December 2026, and 16 rude ones in four languages at least 0.89."""
-    return not _CONTACT.search(name) and await client.yes_probability(name, _NAME_TASK) < 0.4
+    plain = "".join(letter for letter in unicodedata.normalize("NFKC", name) if unicodedata.category(letter) != "Cf")
+    if _CONTACT.search(plain) or sum(letter.isdecimal() for letter in plain) > MOST_DIGITS:
+        return False
+    return await client.yes_probability(name, _NAME_TASK) < 0.4
 
 
-async def _second_judge(client: Sarvam, text: str) -> Kind | None:
+async def surely_kind(client: Sarvam, text: str) -> bool:
+    """Whether the second judge calls these words fine. Asked before something goes out with nobody listening to it first, so no answer
+    is a no. Nobody is waiting to talk here, and it gets more time."""
+    said = " ".join(text.replace(MASK, " ").split())  # a beep hides the word, so what is left is what people hear
+    return await _second_judge(client, said, PATIENT_SECONDS) == "fine"
+
+
+async def _second_judge(client: Sarvam, text: str, seconds: float = SECOND_JUDGE_SECONDS) -> Kind | None:
     """None when it gives no usable answer in time. Someone may be waiting to talk, and the first judge can go on alone."""
     words = json.dumps({"words": text}, ensure_ascii=False)
     try:
-        async with asyncio.timeout(SECOND_JUDGE_SECONDS):
+        async with asyncio.timeout(seconds):
             answer = await client.complete_json(_WEIGH_TASK, words, "judgement", _WEIGH_SHAPE, max_tokens=WEIGH_TOKENS, model=SECOND_JUDGE)
     except (SarvamError, TimeoutError):
         return None
