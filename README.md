@@ -119,7 +119,8 @@ and English only.
 ## How a voice travels
 
 1. **Tap and speak.** The round button is on every main screen. You can also type, and a computer voice reads it. The recording stays on your phone until you
-   have listened to it if you like, given a nickname, said you are 18 or older, and agreed.
+   have listened to it if you like, given a nickname, said you are 18 or older, and agreed. You're asked that only the first time on a phone.
+   After that you speak and tap Post, and one line above the button says what posting means.
 2. **Post.** Sarvam hears which language you spoke, writes it down and checks it. If something could hurt someone or give away private details, you
    choose what happens to it first. You see the words right away and can change or remove them, and the administrator listens once before it goes out.
    If you choose to keep it in the timeline on your phone, you can see there how it is doing.

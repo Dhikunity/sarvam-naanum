@@ -6,7 +6,7 @@ import { connect } from './connection.js';
 import { TOPICS, about, isQuestion, t, translatedNote } from './i18n.js';
 import { fillLanguages, hasVoice, htmlLang, languageOf, nameOf } from './languages.js';
 import { createNotices } from './notices.js';
-import { keepName, myName } from './playful.js';
+import { agreed, keepName, myName, rememberAgreed } from './playful.js';
 import { call, callSound, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, follow, forgetVoice, keepLanguage, keepVoice, keptVoices, leavePage, paint, scrollPage } from './page.js';
 
 const $ = (id) => document.getElementById(id);
@@ -25,6 +25,7 @@ const now = {
   redo: false,     // recording this answer again
   end: 'gone',     // which last screen: 'gone' or 'removed'
   afterDanger: false, copied: false,
+  brief: false,    // they agreed before, so only what is needed to post stays in view
   keeps: false,    // whether they want this voice in their timeline on this phone
   free: null,      // 'on' while people can see this person is free to talk, 'off' after it has stopped
   wanted: null,    // someone asking to talk: {language, by}
@@ -174,24 +175,25 @@ async function pickUp() {
 const isKept = () => keptVoices().some(({ key }) => key === now.key);
 /** So that their voice is in their timeline from now on. */
 const remember = () => { const { key, story } = now; keepVoice({ key, nickname: story.nickname, answers: story.answers, to: story.to?.nickname }); };
-/** Someone who has posted from this phone before has already read what happens, and says yes again by posting. */
-const again = () => Boolean(now.held) && keptVoices().length > 0;
+/** Someone who agreed on this phone before has already read what happens, and says yes again by posting. */
+const again = () => Boolean(now.held) && Boolean(agreed() || keptVoices().length);
 
 // ---------- what the person does
 
 $('agree').addEventListener('submit', (event) => {
   event.preventDefault();
   const form = event.target.elements;
-  const agreed = {
+  const told = {
     nickname: form.nickname.value.trim(), language: form.language.value, ...(now.to ? { replies_to: now.to.id } : quick() ? { answers: quick() } : { theme: form.theme.value }),
     adult: again() || form.adult.checked, consent: again() || form.consent.checked, video_ok: form.video_ok.checked, other_voice: form.other_voice.checked,
     own_voice: form.own_voice.checked,
   };
-  if (!agreed.nickname) return form.nickname.focus();
+  if (!told.nickname) { $('extras').open ||= now.brief; return form.nickname.focus(); }
   now.keeps = form.keep.checked;
-  if (now.keeps && !myName()) keepName(agreed.nickname);
+  rememberAgreed(now.keeps);
+  if (now.keeps && !myName()) keepName(told.nickname);
   work('opening', async () => {
-    now.key = (await post('', agreed)).token;
+    now.key = (await post('', told)).token;
     // From here on, the address of this page is the person's private link.
     history.replaceState({ screen: 'answer', prompt: 1, deep: deep() }, '', `#${now.key}`);
     await look();
@@ -204,6 +206,15 @@ $('agree').addEventListener('submit', (event) => {
 /** Nothing leaves the phone until someone has said who they are, that they are 18, and yes. */
 function hold(form, sound, words) {
   now.held = { form, sound, words, path: `held${Date.now()}` };
+  now.problem = null; // such as a blocked microphone, when they have typed instead
+  if (!now.brief && again() && $('agree').elements.nickname.value.trim()) {
+    now.brief = true;
+    $('agree').classList.add('brief');
+    const [name, topics, keep, rules] = ['name-field', 'topic-field', 'keeping', 'knowing'].map($);
+    $('extras').firstElementChild.after(name, topics);
+    $('extras').append(keep, rules);
+    rules.open = false;
+  }
   if (words) $('agree').elements.language.value = languageOf(words, now.language); // a recording tells its language by itself
   go('agree');
 }
@@ -663,7 +674,9 @@ createBeside();
 createTurning($('held-ring'));
 on('speak-out', () => location.assign('/tell?q=open'));
 if (['mic_blocked', 'mic_missing'].includes(asks.get('write'))) now.problem = { code: asks.get('write') };
-$('knowing').open = !keptVoices().length;
+$('knowing').open = !agreed() && !keptVoices().length;
+if (agreed()) $('agree').elements.keep.checked = agreed().keep;
+$('agree').addEventListener('invalid', ({ target }) => { const fold = target.closest('details'); if (fold) fold.open = true; }, true); // or nobody sees what is missing
 $('topic').append(...TOPICS.map((name) => new Option('', name)));
 if (isQuestion(topic)) $('topic').value = topic;
 $('topic').addEventListener('change', (event) => {

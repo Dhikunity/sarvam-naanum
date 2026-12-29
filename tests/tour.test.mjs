@@ -4,7 +4,7 @@ import test from 'node:test';
 
 const kept = {};
 globalThis.localStorage = { getItem: (key) => kept[key] ?? null, setItem(key, value) { kept[key] = String(value); } };
-const { keepName, myName, rememberTour, seedOf, suggest, toured } = await import('../naanum/static/playful.js');
+const { agreed, keepName, myName, rememberAgreed, rememberTour, seedOf, suggest, toured } = await import('../naanum/static/playful.js');
 const { SAID, shownAt } = await import('../naanum/static/tour.js');
 const { t } = await import('../naanum/static/i18n.js');
 const read = (name) => readFileSync(new URL(`../naanum/static/${name}`, import.meta.url), 'utf8');
@@ -82,3 +82,13 @@ test('the tour has four screens, each with a way on and a way out, and the examp
 });
 
 test('the name is filled in when they post', () => assert.match(read('teller.js'), /nickname\.value = myName\(\) \|\| /));
+
+test('someone agrees once on this phone, and their choice about the timeline is kept with it', () => {
+  localStorage.clear?.();
+  localStorage.removeItem?.('agreed');
+  assert.equal(agreed(), null);
+  rememberAgreed(true);
+  assert.deepEqual(agreed(), { keep: true });
+  rememberAgreed(false);
+  assert.deepEqual(agreed(), { keep: false });
+});

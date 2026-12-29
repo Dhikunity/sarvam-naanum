@@ -291,7 +291,7 @@ body[data-sky="feed"] .notices { margin-inline: 1rem; }
 .held .play { background: #fff; color: var(--ink); }
 .held .said:empty { display: none; }
 .posting { position: sticky; bottom: 0; z-index: 1; margin: 0 -1.25rem; padding: .7rem 1.25rem max(.9rem, env(safe-area-inset-bottom)); display: grid; gap: .35rem; background: #fff; border-top: 1px solid rgb(26 31 77 / .12); }
-@media (max-height: 700px) { .posting { position: static; } } /* on a small phone it would cover the nickname */
+@media (max-height: 700px) { form:not(.brief) > .posting { position: static; } } /* on a small phone it would cover the nickname */
 .posting .note { font-size: .85rem; line-height: 1.35; }
 .posting .tick { padding: 0; font-weight: 500; line-height: 1.7; }
 .posting .main { margin-top: .3rem; }
@@ -459,6 +459,7 @@ html:is([lang|="ta"], [lang|="hi"]) .only-en { display: none; }
 .knowing ul { margin: 0; padding-left: 1.2rem; display: grid; gap: .3rem; font-size: 1rem; line-height: 1.45; }
 #agree summary { font-weight: 600; }
 #agree details:not(.knowing)[open] { display: grid; gap: .6rem; }
+#extras #keeping .note { font-size: .85rem; line-height: 1.35; }
 .tick { display: flex; gap: .85rem; align-items: flex-start; padding: .35rem 0; cursor: pointer; }
 .tick input { appearance: none; flex: none; color: inherit; width: 1.65rem; height: 1.65rem; margin: .05rem 0 0; border: 2px solid currentColor; border-radius: .5rem; cursor: pointer; }
 .tick input { scroll-margin: 12rem; } /* clear of the Post button when one was missed */

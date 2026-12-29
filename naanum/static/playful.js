@@ -1,4 +1,4 @@
-// What this phone remembers about the person using it: a playful name, and that they have seen the tour.
+// What this phone remembers about the person using it: a playful name, that they have seen the tour, and that they agreed to the rules.
 // There is no account. The name reaches the server only on a voice they post.
 
 const FIRST = ['Sunny', 'Cosmic', 'Dancing', 'Dreamy', 'Zippy', 'Curious', 'Happy', 'Midnight', 'Monsoon', 'Golden', 'Fearless', 'Bouncy', 'Starry', 'Turbo'];
@@ -25,3 +25,7 @@ export const seedOf = (name) => [...name].reduce((sum, letter) => (sum * 31 + le
 /** Whether this phone has seen the tour. If nothing can be remembered it counts as seen, or it would come back every time. */
 export function toured() { try { return Boolean(localStorage.getItem('toured')); } catch { return true; } }
 export function rememberTour() { set('toured', 'yes'); }
+
+/** Whether someone here has read the rules and agreed, with their choice about the timeline. Null until then. */
+export function agreed() { const kept = get('agreed'); return kept && { keep: kept === 'keep' }; }
+export function rememberAgreed(keep) { set('agreed', keep ? 'keep' : 'yes'); }

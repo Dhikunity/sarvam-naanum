@@ -40,7 +40,7 @@
     <p id="agree-lead"></p>
     <p class="note" id="screen-note" hidden></p>
     <form id="agree">
-      <label class="field"><span data-t="tell_name"></span>
+      <label class="field" id="name-field"><span data-t="tell_name"></span>
         <input name="nickname" required maxlength="40" autocomplete="off">
         <span class="note" data-t="tell_name_hint"></span>
       </label>
@@ -82,8 +82,8 @@
         <label class="tick"><input type="checkbox" name="video_ok"> <span data-t="agree_video"></span></label>
       </details>
       <div class="posting">
-        <label class="tick"><input type="checkbox" name="keep" checked> <span data-t="keep_here"></span></label>
-        <p class="note" data-t="keep_here_note"></p>
+        <div id="keeping"><label class="tick"><input type="checkbox" name="keep" checked> <span data-t="keep_here"></span></label>
+        <p class="note" data-t="keep_here_note"></p></div>
         <p class="note" id="agree-again" data-t="agree_again" hidden></p>
         <button class="main" id="agree-go"></button>
       </div>

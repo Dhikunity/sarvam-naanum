@@ -533,6 +533,11 @@ async def blocked(me):
     await me.tap("#answer-speaker .swap")
     icon, message = [await me.page.locator(one).bounding_box() for one in ("#answer-speaker .swap", "#problem")]
     me.see(message is None or icon["y"] + icon["height"] <= message["y"] or icon["y"] >= message["y"] + message["height"], "the message never covers the icon to type", f"{icon} {message}")
+    await me.tap("#answer-speaker .swap") if not await me.page.locator("#answer-speaker textarea").is_visible() else None
+    await me.page.locator("#answer-speaker textarea").fill("I spoke in front of my whole class today.")
+    await me.tap("#answer-speaker .main", 700)
+    await me.on("agree", "/tell", "typing works without a microphone")
+    me.see(await me.page.locator("#problem:visible").count() == 0, "and the message is gone, not over the Post button")
 
 
 @walk
@@ -564,6 +569,40 @@ async def typing(me):
     me.see("whole class" in await me.page.locator("#answer-speaker textarea").input_value(), "and the words are still there")
     await me.back(1000)
     await me.on("home", "/", "back again returns to the feed")
+
+
+@walk
+async def once(me):
+    """The rules are read and agreed to once. After that it is speak, and post."""
+    await me.open()
+    await me.tap("#speak-out", 1200)
+    await me.tap("#answer-speaker .mic", 2400)
+    await me.tap("#answer-speaker .mic", 1500)
+    me.see(await me.page.locator("[name=adult]").is_visible(), "the first time it asks")
+    await me.page.locator("[name=nickname]").fill("Walker")
+    for name in ("adult", "consent"):
+        await me.page.locator(f"[name={name}]").check()
+    await me.tap("#agree-go", 300)
+    await me.until("document.querySelector('[data-screen=agree]').hidden")
+    await me.open()  # even when that voice never got as far as being posted
+    await me.tap("#speak-out", 1200)
+    await me.tap("#answer-speaker .mic", 2400)
+    await me.tap("#answer-speaker .mic", 1500)
+    await me.on("agree", "/tell", "the second voice can be heard before it goes")
+    asked = [name for name in ("adult", "consent", "nickname", "keep") if await me.page.locator(f"[name={name}]").is_visible()]
+    me.see(not asked and not await me.page.locator("#knowing").is_visible(), "and nothing is asked again", ", ".join(asked))
+    me.see(await me.page.locator("#agree-again").is_visible(), "one line says what posting means")
+    me.see(await me.page.evaluate("(r => r.top >= 0 && r.bottom <= innerHeight)(document.querySelector('#agree-go').getBoundingClientRect())"), "Post is in view")
+    await me.tap("#extras > summary")
+    me.see(await me.page.locator("[name=nickname]").input_value() == "Walker" and await me.page.locator("[name=nickname]").is_visible() and await me.page.locator("[name=keep]").is_checked(), "the name and the rest are under More choices")
+    await me.page.locator("[name=nickname]").fill("")
+    await me.tap("#extras > summary")
+    await me.tap("#agree-go", 500)
+    await me.on("agree", "/tell", "without a name it isn't posted")
+    me.see(await me.page.locator("[name=nickname]").is_visible(), "and the place for it opens")
+    await me.page.locator("[name=nickname]").fill("Walker")
+    await me.tap("#agree-go", 4500)
+    me.see(not (await me.screen()).startswith("agree"), "one tap posts it")
 
 
 @walk

@@ -18,7 +18,7 @@ const $ = (id) => document.getElementById(id);
 const PLAY = 'M8 5v14l11.5-7z', PAUSE = 'M7 5h3.6v14H7zM13.4 5H17v14h-3.6z';
 const audio = $('audio');
 
-// Everything lives here and is gone when the page closes. Only the language, the name and the tour are remembered, on this phone.
+// Everything lives here and is gone when the page closes. Only the language, the name, the tour and that they agreed are remembered, on this phone.
 const now = {
   screen: null, language: firstLanguage(), busy: null, problem: null,
   message: null,   // what the person shared, waiting for "Yes, that's it"
