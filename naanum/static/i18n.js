@@ -579,9 +579,9 @@ export const STRINGS = {
     'en-IN': 'I didn’t hear anything. Please try again.',
   },
   error_too_long: {
-    'ta-IN': 'ரொம்ப நீளமா இருக்கு. 28 நொடிக்குள்ள பேசுங்க, இல்ல 500 எழுத்துக்குள்ள எழுதுங்க.',
-    'hi-IN': 'यह बहुत लंबा है। 28 सेकंड के अंदर बोलें या 500 अक्षरों के अंदर लिखें।',
-    'en-IN': 'That’s too long. Please keep it under 28 seconds, or 500 characters.',
+    'ta-IN': 'ரொம்ப நீளமா இருக்கு. 25 நொடிக்குள்ள பேசுங்க, இல்ல 500 எழுத்துக்குள்ள எழுதுங்க.',
+    'hi-IN': 'यह बहुत लंबा है। 25 सेकंड के अंदर बोलें या 500 अक्षरों के अंदर लिखें।',
+    'en-IN': 'That’s too long. Please keep it under 25 seconds, or 500 characters.',
   },
   error_language: {
     'ta-IN': 'எந்த மொழின்னு தெரியல. மேல உங்க மொழியத் தேர்ந்தெடுத்து மறுபடி சொல்லுங்க.',
@@ -644,9 +644,9 @@ export const STRINGS = {
     'en-IN': 'Your story can give someone courage',
   },
   tell_lead: {
-    'ta-IN': 'நீங்க எப்படி முன்னேறி வந்தீங்கன்னு சொல்லுங்க. ஆறு சின்ன கேள்வி, ஒவ்வொண்ணுக்கும் 28 நொடி வரைக்கும். முதல் கேள்விக்கு மட்டும் பதில் சொன்னா போதும்.',
-    'hi-IN': 'बताइए कि आप कैसे आगे बढ़े। छह छोटे सवाल, हर एक के लिए 28 सेकंड तक। सिर्फ़ पहला ज़रूरी है।',
-    'en-IN': 'Tell them how you moved forward. Six short questions, up to 28 seconds each. Only the first one is needed.',
+    'ta-IN': 'நீங்க எப்படி முன்னேறி வந்தீங்கன்னு சொல்லுங்க. ஆறு சின்ன கேள்வி, ஒவ்வொண்ணுக்கும் 25 நொடி வரைக்கும். முதல் கேள்விக்கு மட்டும் பதில் சொன்னா போதும்.',
+    'hi-IN': 'बताइए कि आप कैसे आगे बढ़े। छह छोटे सवाल, हर एक के लिए 25 सेकंड तक। सिर्फ़ पहला ज़रूरी है।',
+    'en-IN': 'Tell them how you moved forward. Six short questions, up to 25 seconds each. Only the first one is needed.',
   },
   tell_name: {
     'ta-IN': 'உங்கள எப்படி கூப்பிடணும்?',
@@ -2084,9 +2084,9 @@ export const STRINGS = {
     'en-IN': 'Share what you feel',
   },
   side_share_more: {
-    'ta-IN': '28 செகண்ட் வரைக்கும் பேசுங்க. யார் வேணா கேட்டு, அவங்க குரல்ல பதில் சொல்லலாம்.',
-    'hi-IN': '28 सेकंड तक बोलिए। कोई भी सुन सकता है और अपनी आवाज़ में जवाब दे सकता है।',
-    'en-IN': 'Speak for up to 28 seconds. Anyone can listen, and respond with their own voice.',
+    'ta-IN': '25 செகண்ட் வரைக்கும் பேசுங்க. யார் வேணா கேட்டு, அவங்க குரல்ல பதில் சொல்லலாம்.',
+    'hi-IN': '25 सेकंड तक बोलिए। कोई भी सुन सकता है और अपनी आवाज़ में जवाब दे सकता है।',
+    'en-IN': 'Speak for up to 25 seconds. Anyone can listen, and respond with their own voice.',
   },
   open_voice: {
     'ta-IN': '{name} க்கு பதில் சொல்லுங்க',

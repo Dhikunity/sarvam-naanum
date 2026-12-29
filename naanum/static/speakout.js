@@ -3,7 +3,7 @@
 
 import { carry } from './held.js';
 import { createKolam } from './motion.js';
-import { createRecorder } from './recorder.js';
+import { createRecorder, LONGEST_SECONDS } from './recorder.js';
 
 const INSIDE = `
   <p class="asked-about"></p>
@@ -53,7 +53,7 @@ export function createSpeakOut({ say, onStart, onError }) {
     /** `place` says where the voice goes when someone uses this button: {title, href}, or {title, onBlob, onWrite} to stay on this page. */
     attach(button, place) {
       const recorder = createRecorder({
-        button, maxSeconds: 28,
+        button, maxSeconds: LONGEST_SECONDS,
         onState(state) {
           if (state.phase === 'starting' && button !== active?.button) active = { button, recorder, place };
           if (state.phase === 'starting') onStart();

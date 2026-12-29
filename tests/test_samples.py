@@ -83,14 +83,14 @@ def test_everything_is_full_from_the_start_and_costs_nothing(store):
     for story in others:
         assert len(store.clips(story.id)) == 6
         for clip in store.clips(story.id):
-            assert clip.computer_voice and 1 < length(clip.audio) <= 28
+            assert clip.computer_voice and 1 < length(clip.audio) <= 25
     stories = [s for s in stories if s not in others]
     assert [s.nickname for s in stories if s.answers == "hackathon"] == HACKATHON and all(s.is_sample for s in stories)
     assert [s.nickname for s in stories if s.answers != "hackathon"] == FEELINGS
     assert {s.nickname: [r.nickname for r in store.responses(s.id)] for s in stories if store.responses(s.id)} == {"Mizhi": ["Disha"], "Sagar": ["Nila"], "Kaveri": ["Meher"]}
     for story in stories:
         [clip] = store.clips(story.id)
-        assert clip.computer_voice and 3 < length(clip.audio) <= 28
+        assert clip.computer_voice and 3 < length(clip.audio) <= 25
     assert len({s.language for s in store.all()}) == 11  # every language Sarvam can speak
 
 

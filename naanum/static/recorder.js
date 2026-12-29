@@ -1,5 +1,8 @@
 // One button that records. Hold it and let go, or tap once to start and once to stop.
 
+/** The longest anyone may speak in one go. The texts say this number too. The server allows a little more. */
+export const LONGEST_SECONDS = 25;
+
 const TAP_MS = 300;
 const TYPES = ['audio/webm;codecs=opus', 'audio/mp4'];
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createRecorder } from '../naanum/static/recorder.js';
+import { createRecorder, LONGEST_SECONDS } from '../naanum/static/recorder.js';
 
 const settle = async () => { for (let i = 0; i < 5; i++) await Promise.resolve(); };
 
@@ -21,7 +21,7 @@ function setup(t, { answer, supported = ['audio/webm;codecs=opus'] } = {}) {
   const devices = { getUserMedia: () => { seen.asked += 1; return answer ? answer(stream) : Promise.resolve(stream); } };
   const button = new EventTarget();
   const recorder = createRecorder({
-    button, maxSeconds: 28, devices, MediaRecorder: FakeMediaRecorder,
+    button, maxSeconds: LONGEST_SECONDS, devices, MediaRecorder: FakeMediaRecorder,
     onDone: (blob) => seen.done.push(blob), onError: (code) => seen.errors.push(code), onState: (state) => seen.states.push(state),
     onCancel: () => { seen.cancelled += 1; }, onStream: (sound) => seen.streams.push(sound),
   });
@@ -47,11 +47,11 @@ test('a quick tap keeps recording until the next tap', async (t) => {
   assert.equal(seen.asked, 1, 'the second tap must not start again');
 });
 
-test('it stops by itself at 28 seconds and counts down', async (t) => {
+test('it stops by itself at 25 seconds and counts down', async (t) => {
   const { seen, send, wait } = setup(t);
   send('pointerdown'); await settle();
-  assert.equal(seen.states.at(-1).left, 28);
-  wait(18000);
+  assert.equal(seen.states.at(-1).left, 25);
+  wait(15000);
   assert.equal(seen.states.at(-1).left, 10);
   wait(10000);
   assert.equal(seen.done.length, 1);
@@ -142,4 +142,18 @@ test('a tap anywhere on the recording screen can finish it too, and does nothing
   recorder.stop();
   assert.equal(seen.done.length, 1);
   assert.equal(seen.stopped, 1);
+});
+
+test('every text about the speaking time says the same number as the recorder', async () => {
+  const { readFile, readdir } = await import('node:fs/promises');
+  const home = new URL('../naanum/static/', import.meta.url);
+  const files = ['i18n.js', ...(await readdir(new URL('screens/', home))).map((name) => `screens/${name}`)];
+  let said = 0;
+  for (const file of files) {
+    const text = await readFile(new URL(file, home), 'utf8');
+    assert.doesNotMatch(text, /(?<!\d)28 \p{L}/u, file);
+    said += text.match(new RegExp(`(?<!\\d)${LONGEST_SECONDS} \\p{L}`, 'gu'))?.length ?? 0;
+  }
+  assert.ok(said >= 9 + 14, `only ${said} texts say it`); // three texts in three languages, and those of the other eight
+  for (const file of ['page.js', 'speakout.js']) assert.match(await readFile(new URL(file, home), 'utf8'), /maxSeconds: LONGEST_SECONDS/);
 });

@@ -15,7 +15,7 @@ It does three things:
   their own voice.
 - **Sign.** Any voice can be seen in **Indian Sign Language**, signed by a 3D person. It is a trial.
 
-You speak in your own voice and your own language, in up to 28 seconds, and Sarvam works out which language it is. Someone who doesn't speak your language opens it, hears your real voice and reads it in
+You speak in your own voice and your own language, in up to 25 seconds, and Sarvam works out which language it is. Someone who doesn't speak your language opens it, hears your real voice and reads it in
 theirs. If they have lived it too, they say **Naanum**. They can save it, repost it, respond with their own voice, ask you
 something, or talk with you live while Sarvam translates.
 

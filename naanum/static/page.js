@@ -2,7 +2,7 @@
 
 import { AUTOMATIC, WRITTEN, loadTexts, screenLanguage, t } from './i18n.js';
 import { LANGUAGES, fillLanguages, nameOf, htmlLang } from './languages.js';
-import { createRecorder } from './recorder.js';
+import { createRecorder, LONGEST_SECONDS } from './recorder.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -158,7 +158,7 @@ export function createSpeaker(holder, { say, busy, label, hint = () => say('your
   let state = { phase: 'idle' }, typing = write;
   const tell = (phase) => dispatchEvent(new CustomEvent('speaking', { detail: phase }));
   const recorder = createRecorder({
-    button: mic, maxSeconds: 28,
+    button: mic, maxSeconds: LONGEST_SECONDS,
     onState: (next) => { state = next; if (next.phase === 'starting') onStart(); tell(next.phase); draw(); },
     onDone: onBlob, onCancel() { tell('cancelled'); onCancel?.(); },
     onStream: (stream) => holder.dispatchEvent(new CustomEvent('voice', { detail: stream })),

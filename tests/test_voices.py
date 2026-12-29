@@ -378,7 +378,7 @@ def test_the_hackathon_topic_starts_with_samples_that_sound_like_people_and_say_
     assert len(voices) == 8 and all(voice["is_sample"] and voice["answers"] == "hackathon" for voice in voices)
     for voice in voices:
         words = voice["clip"]["caption"]["text"]
-        assert len(re.findall(r"[.!?]", words)) >= 4 and len(words) < 420  # a real recording is at most 28 seconds
+        assert len(re.findall(r"[.!?]", words)) >= 4 and len(words) < 420  # a real recording is at most 25 seconds
 
 
 def test_a_real_voice_comes_before_the_samples(api, store, fake):
