@@ -29,8 +29,9 @@ const REMEMBERED = 'notices'; // the address and language the server was last gi
 const remembered = () => { try { return JSON.parse(localStorage.getItem(REMEMBERED)); } catch { return null; } };
 function remember(value) { try { localStorage.setItem(REMEMBERED, JSON.stringify(value)); } catch { /* storage can be switched off */ } }
 
-/** `voice` is the key of the voice on this page, if there is one, and `voices` every key this person has here. */
-export function createNotices(holder, { say, language, voice = () => null, voices }) {
+/** `voice` is the key of the voice on this page, if there is one, and `voices` every key this person has here.
+ * `quiet` is for the page of a voice: it speaks up only when notifications are on and this voice isn't part of them yet. */
+export function createNotices(holder, { say, language, voice = () => null, voices, quiet = false }) {
   const state = { ready: false, subscribed: false, on: false, follows: false, busy: false, failed: false, key: null };
   const make = (tag, look, role) => { const made = document.createElement(tag); if (look) made.className = look; if (role) made.setAttribute('role', role); return made; };
   const title = make('h2'), note = make('p'), status = make('p', 'note', 'status'), turn = make('button', 'plain'), stop = make('button', 'link');
@@ -42,7 +43,7 @@ export function createNotices(holder, { say, language, voice = () => null, voice
 
   function draw() {
     const shows = now();
-    holder.hidden = shows === 'none' || (!state.ready && shows !== 'iphone');
+    holder.hidden = shows === 'none' || (!state.ready && shows !== 'iphone') || (quiet && shows !== 'add' && !state.busy && !state.failed);
     title.textContent = say('notices_title');
     note.textContent = shows === 'iphone' ? say('notices_iphone') : say('notices_note');
     const news = state.failed ? say('notices_failed') : shows === 'blocked' ? say('notices_blocked') : ['on', 'add'].includes(shows) ? say('notices_are_on') : '';

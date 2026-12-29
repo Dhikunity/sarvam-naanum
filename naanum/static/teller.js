@@ -1,4 +1,4 @@
-import { flower } from './flower.js';
+import { flower, flowerOf } from './flower.js';
 import { createBeside } from './beside.js';
 import { carried } from './held.js';
 import { arrive, createKolam, createTurning, petals } from './motion.js';
@@ -6,6 +6,7 @@ import { connect } from './connection.js';
 import { TOPICS, about, isQuestion, t, translatedNote } from './i18n.js';
 import { fillLanguages, hasVoice, htmlLang, languageOf, nameOf } from './languages.js';
 import { createNotices } from './notices.js';
+import { reactions, tongues } from './posted.js';
 import { agreed, keepName, myName, rememberAgreed } from './playful.js';
 import { call, callSound, createSounds, createSpeaker, drawProblem, drawTexts, firstLanguage, follow, forgetVoice, keepLanguage, keepVoice, keptVoices, leavePage, paint, scrollPage } from './page.js';
 
@@ -495,45 +496,69 @@ function drawQuestion(question) {
   return item;
 }
 
-/** Straight after posting: what they said, in other languages. */
-function drawCrossed() {
-  const { story } = now, clip = clipOf(1), shown = story.status === 'review' && single() && clip;
-  $('crossed').hidden = !shown;
-  if (!shown) return;
-  const others = Object.entries(clip.captions).filter(([language]) => language !== story.language);
-  $('crossed-words').replaceChildren(...others.map(([language, caption]) => {
-    const item = element('li', '', '');
-    item.append(element('b', '', nameOf(language, now.language)), element('p', '', caption.text, language));
-    return item;
+/** One voice, once it is posted: a flower that plays it, the words, and a tap for each language they were translated into. */
+function drawSnap(brief) {
+  $('snap').hidden = !brief;
+  if (!brief) return;
+  const { story } = now, clip = clipOf(1), offered = tongues(clip.captions, story.language), path = `/clips/${clip.id}/audio`;
+  const shown = offered.includes(now.tongue) ? now.tongue : story.language, caption = clip.captions[shown];
+  $('snap').dataset.colour = flowerOf(story.id).colour;
+  if ($('snap-play').querySelector('.play')?.dataset.path !== path) $('snap-play').replaceChildren(flower(story.id, true), sounds.button(path));
+  $('snap-words').textContent = caption.text;
+  $('snap-words').lang = htmlLang(shown);
+  $('snap-tongues').hidden = offered.length < 2;
+  const chips = [...$('snap-tongues').children];
+  if (chips.map(({ value }) => value).join() !== offered.join()) {
+    $('snap-tongues').replaceChildren(...offered.map((language) => {
+      const chip = element('button', '', nameOf(language, language), language);
+      chip.value = language;
+      chip.addEventListener('click', () => { now.tongue = language; drawStory(); });
+      return chip;
+    }));
+  }
+  for (const chip of $('snap-tongues').children) chip.setAttribute('aria-pressed', chip.value === shown);
+  text('snap-note', [shown !== story.language && caption.automatic && translatedNote(story.language, shown, now.language), clip.computer_voice && say('computer_voice_real'),
+    clip.beeped && (clip.computer_voice ? say('left_out') : say('beeped')), caption.softened && say('softened')].filter(Boolean).join('. '));
+  const got = reactions(story), icons = $('reactions').content.cloneNode(true);
+  $('snap-reactions').hidden = !got.length;
+  $('snap-reactions').replaceChildren(...got.map(([kind, count]) => {
+    const icon = icons.querySelector(`[data-kind="${kind}"]`);
+    icon.append(element('b', '', count));
+    icon.setAttribute('role', 'img');
+    icon.setAttribute('aria-label', say({ heard: 'heard_by', naanum: 'naanum_by', reposted: 'passed_by', responded: 'hear_responses' }[kind], { count }));
+    return icon;
   }));
-  $('crossed-note').textContent = others.length ? translatedNote(story.language, others[0][0], now.language) : '';
-  $('crossed').hidden = !others.length;
 }
 
-const notices = createNotices($('notices'), { say, language: () => now.language, voice: () => now.key, voices: () => keptVoices().map(({ key }) => key) });
+const notices = createNotices($('notices'), { say, language: () => now.language, voice: () => now.key, voices: () => keptVoices().map(({ key }) => key), quiet: true });
 
 function drawStory() {
   notices.draw();
   const { story } = now, { status, reach } = story;
   drawTalking();
-  drawCrossed();
-  const out = status === 'published';
+  const out = status === 'published', brief = single() && ['review', 'published'].includes(status) && Boolean(clipOf(1));
+  drawSnap(brief);
+  // Their answer again, with the way to change it, is a choice like the others once the card shows it.
+  if (brief) $('more').firstElementChild.after($('whole')); else $('approving').before($('whole'));
   $('story-title').textContent = out ? (reach ? say(reach === 1 ? 'reached_one' : 'reached_many', { count: reach }) : say('out_now')) : single() && status === 'review' ? say('posted') : say(`story_${status}`);
-  text('story-note', out ? (reach ? say('reached_note') : say('out_note')) : respondsTo() && status === 'review' ? say('respond_posted_note') : quick() && status === 'review' ? say('posted_note') : say(`story_${status}_note`));
-  document.querySelector('[data-screen="story"]').dataset.sky = out ? 'leaf' : 'paper';
+  text('story-note', out && brief ? null : out ? (reach ? say('reached_note') : say('out_note')) : respondsTo() && status === 'review' ? say('respond_posted_note') : quick() && status === 'review' ? say('posted_note') : say(`story_${status}_note`));
+  document.querySelector('[data-screen="story"]').dataset.sky = out && !brief ? 'leaf' : 'paper'; // the card brings its own colour
   const { heard_in: languages, naanum, reposted, responded } = story;
   text('hear-responses', out && responded > 0 && say('hear_responses', { count: responded }));
   $('hear-responses').href = `/?voice=${story.id}`;
-  text('counts', out && [languages > 1 && say('heard_languages', { count: languages }), naanum && say('naanum_by', { count: naanum }),
+  text('counts', out && !brief && [languages > 1 && say('heard_languages', { count: languages }), naanum && say('naanum_by', { count: naanum }),
     reposted && say('passed_by', { count: reposted })].filter(Boolean).join('. '));
   $('alike').hidden = !story.alike.length;
   $('alike-list').replaceChildren(...story.alike.map((voice) => {
-    const item = element('li', '', ''), link = element('a', 'voice-row', ''), told = element('span', 'told', '');
+    const item = element('li', '', ''), link = element('a', '', '');
     link.href = `/?voice=${voice.id}`;
-    told.append(element('span', 'name', voice.nickname), element('span', 'note', about('speaks', voice.language, now.language)));
-    if (voice.words) told.append(element('span', 'said', voice.words, story.language));
-    if (voice.is_sample) told.append(element('span', 'sampled', say('sample')));
-    link.append(flower(voice.id), told);
+    link.append(flower(voice.id, true), element('b', '', voice.nickname));
+    if (voice.is_sample) {
+      const label = element('span', 'sampled', say('sample_short'));
+      label.title = say('sample');
+      link.append(label);
+    }
+    link.setAttribute('aria-label', [voice.nickname, about('speaks', voice.language, now.language), voice.is_sample && say('sample')].filter(Boolean).join(', '));
     item.append(link);
     return item;
   }));

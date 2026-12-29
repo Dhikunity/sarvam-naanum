@@ -1773,10 +1773,15 @@ export const STRINGS = {
     'hi-IN': 'अभी यहाँ कोई आवाज़ नहीं है।',
     'en-IN': 'There are no voices here right now.',
   },
+  sample_short: {
+    'ta-IN': 'மாதிரி',
+    'hi-IN': 'नमूना',
+    'en-IN': 'Sample',
+  },
   alike_title: {
     'ta-IN': 'இவங்களும் பேசிருக்காங்க',
     'hi-IN': 'इन्होंने भी कुछ कहा है',
-    'en-IN': 'Hear these people too',
+    'en-IN': 'Voices like yours',
   },
   keep_here: {
     'ta-IN': 'இந்த போன்ல என் டைம்லைன்ல வெச்சுக்கோங்க',
@@ -2054,9 +2059,9 @@ export const STRINGS = {
     'en-IN': 'Your response',
   },
   respond_posted_note: {
-    'ta-IN': 'நாங்க ஒரு தடவ கேட்ட பிறகு, அந்த குரல திறக்குற எல்லாரும் இத கேக்கலாம்.',
-    'hi-IN': 'हम इसे एक बार सुनेंगे। फिर वह आवाज़ खोलने वाला हर इंसान इसे सुन सकेगा।',
-    'en-IN': 'We’ll listen to it once. Then everyone who opens that voice can hear it.',
+    'ta-IN': 'ஒரு தடவ கேட்டுட்டு எல்லாருக்கும் காட்டுவோம்.',
+    'hi-IN': 'एक बार सुनने के बाद सब सुन सकेंगे।',
+    'en-IN': 'One quick listen, then everyone hears it.',
   },
   responded_by: {
     'ta-IN': '{count} பேர் பதில் சொன்னாங்க',
@@ -2299,14 +2304,14 @@ export const STRINGS = {
     'en-IN': 'Post',
   },
   posted: {
-    'ta-IN': 'சூப்பர்! உங்க குரல் வந்து சேர்ந்துடுச்சு',
-    'hi-IN': 'वाह! आपकी आवाज़ मिल गई',
-    'en-IN': 'Thank you. We have your voice',
+    'ta-IN': 'சொல்லிட்டீங்க!',
+    'hi-IN': 'आपने कह दिया!',
+    'en-IN': 'You said it!',
   },
   posted_note: {
     'ta-IN': 'ஒரு தடவ கேட்டுட்டு ஃபீட்ல போடுவோம்.',
     'hi-IN': 'एक बार सुनकर हम इसे फ़ीड में डालेंगे।',
-    'en-IN': 'We’ll listen to it once, and then it goes into the feed.',
+    'en-IN': 'One quick listen, then the feed.',
   },
   mine_draft: {
     'ta-IN': 'இன்னும் போஸ்ட் பண்ணல',
@@ -2602,11 +2607,6 @@ export const STRINGS = {
     'ta-IN': 'உங்க பேர் இங்க',
     'hi-IN': 'यहाँ आपका नाम',
     'en-IN': 'Your name in here',
-  },
-  crossed: {
-    'ta-IN': 'உங்க வார்த்தைகள், மத்த மொழிகள்ல',
-    'hi-IN': 'आपके शब्द, दूसरी भाषाओं में',
-    'en-IN': 'Your words, in other languages',
   },
   close: {
     'ta-IN': 'மூடு',

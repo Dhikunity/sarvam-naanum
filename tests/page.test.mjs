@@ -165,12 +165,11 @@ test('settings hold the language, the notifications and the way to help, each of
 });
 
 test('a voice looks the same wherever it is listed: every row starts with its flower', () => {
-  for (const name of ['app.js', 'teller.js']) {
-    const code = readFileSync(new URL(`../naanum/static/${name}`, import.meta.url), 'utf8');
-    const rows = code.match(/'voice-row'/g) ?? [], flowers = code.match(/\bflower\(/g) ?? [];
-    assert.ok(rows.length > 0 && rows.length === flowers.length, name);
-    assert.doesNotMatch(code, /voice-card/);
-  }
+  const [app, teller] = ['app.js', 'teller.js'].map((name) => readFileSync(new URL(`../naanum/static/${name}`, import.meta.url), 'utf8'));
+  const rows = app.match(/'voice-row'/g) ?? [], flowers = app.match(/\bflower\(/g) ?? [];
+  assert.ok(rows.length > 0 && rows.length === flowers.length);
+  assert.match(teller, /\$\('alike-list'\)[^]*?link\.append\(flower\(voice\.id, true\)/); // faces beside each other, after posting
+  for (const code of [app, teller]) assert.doesNotMatch(code, /voice-card/);
 });
 
 test('a page reached from another has an arrow back, for phones without a back button', () => {

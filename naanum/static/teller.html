@@ -128,11 +128,13 @@
   <section data-screen="story" data-sky="paper" hidden>
     <h1 tabindex="-1" id="story-title"></h1>
     <p id="story-note"></p>
-    <div class="crossed" id="crossed" hidden>
-      <h2 data-t="crossed"></h2>
-      <ul id="crossed-words"></ul>
-      <p class="note" id="crossed-note"></p>
-    </div>
+    <article class="snap" id="snap" hidden>
+      <span class="flower-play" id="snap-play"></span>
+      <p class="said" id="snap-words"></p>
+      <div class="tongues" id="snap-tongues"></div>
+      <p class="note" id="snap-note" aria-live="polite"></p>
+      <div class="does" id="snap-reactions"></div>
+    </article>
     <div class="free" id="talking" hidden>
       <div id="wanted" role="alert" hidden>
         <h2 id="wanted-title"></h2>
@@ -156,19 +158,21 @@
       <h2 data-t="asked_title"></h2>
       <ul class="answers" id="questions"></ul>
     </div>
-    <div class="telling" id="notices" hidden></div>
     <div class="feed" id="alike" hidden>
       <h2 data-t="alike_title"></h2>
       <ul class="voice-list" id="alike-list"></ul>
     </div>
-    <ol class="answers" id="answers"></ol>
-    <p class="note" data-t="captions_note"></p>
+    <div id="whole">
+      <ol class="answers" id="answers"></ol>
+      <p class="note" data-t="captions_note"></p>
+    </div>
     <div class="actions" id="approving">
       <p class="note" id="approve-missing"></p>
       <button class="main" id="approve"></button>
     </div>
     <details id="more">
       <summary data-t="more_choices"></summary>
+    <div class="telling" id="notices" hidden></div>
     <div class="own-voice" id="own-voice">
       <h2 data-t="own_voice_title"></h2>
       <p data-t="own_voice_note"></p>
@@ -241,6 +245,12 @@
   <button type="button" class="swap round"><svg class="keys" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6.5h17v11h-17zM7.5 10.2h.01M12 10.2h.01M16.5 10.2h.01M8.5 14h7"/></svg><svg class="speak" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3ZM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></button>
 </template>
 
+<template id="reactions">
+  <span data-kind="heard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 15v-2.5a8 8 0 0 1 16 0V15"/><rect x="3.5" y="13.5" width="4.2" height="6.5" rx="1.8"/><rect x="16.3" y="13.5" width="4.2" height="6.5" rx="1.8"/></svg></span>
+  <span data-kind="naanum"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/></svg></span>
+  <span data-kind="reposted"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10V8a2 2 0 0 1 2-2h11M15 3l3 3-3 3M19 14v2a2 2 0 0 1-2 2H6M9 21l-3-3 3-3"/></svg></span>
+  <span data-kind="responded"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4.5h16v12h-8.5L7 20.5v-4H4z"/><path d="M8.5 9.5v2M12 8v5M15.5 9.5v2"/></svg></span>
+</template>
 <template id="player">
   <button class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z"/></svg><span></span></button>
 </template>
