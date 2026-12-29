@@ -30,6 +30,7 @@ Rules:
 - Order: time first, then who, then what or where, then the action. "I will go home tomorrow" is TOMORROW I HOUSE GO.
 - A describing word or a number comes after its thing: "two sisters" is SISTER 2.
 - NOT comes at the very end: "I will not come" is I COME NOT.
+- "Never" or "not" sometimes only makes something bigger, and nothing is missing or denied: "I have never been so tired" and "No house is better than this". Sign what is true, with A LOT, and no NOT: I TIRED A LOT, and THIS HOUSE GOOD A LOT. Then negative is false.
 - A question word comes at the very end: "Where are you going?" is YOU GO WHERE.
 - No sign for a word? Use another sign from the list only if the meaning stays the same (mum is MOTHER, home is HOUSE, glad is HAPPY, exam is not SCHOOL). Otherwise write - as the sign. Never use a sign that says something else.
 - The name of a person or place is # and the name in English letters, such as #RAVI.

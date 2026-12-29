@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { TOPICS } from '../naanum/static/i18n.js';
+import { STRINGS, TOPICS } from '../naanum/static/i18n.js';
 import { callSound, firstLanguage, follow, scrollPage, stillWaiting } from '../naanum/static/page.js';
 
 function visitor({ kept = null, languages = [] }) {
@@ -46,6 +46,16 @@ test('the signing page has its own icon above the feed: the same hands as under 
   const [, onTop] = top.match(/<a class="icon to-signs" href="\/sign" data-t-label="sign_title">(<svg[^]*?<\/svg>)<\/a>/);
   const [, underAVoice] = html.match(/<button[^>]*class="[^"]*in-signs[^"]*"[^>]*>\s*(<svg[^]*?<\/svg>)/);
   assert.equal(onTop, underAVoice);
+});
+
+test('sign language has its own place at the top of the feed and beside the phone, and always says it is a trial', () => {
+  const [page, beside] = ['index.html', 'beside.js'].map((name) => readFileSync(new URL(`../naanum/static/${name}`, import.meta.url), 'utf8'));
+  const [strip] = page.match(/<a class="sign-strip" href="\/sign"[^]*?<\/a>/);
+  assert.ok(page.indexOf(strip) < page.indexOf('id="feed"'));
+  assert.match(strip, /data-t="sign_strip"[^]*data-t="sign_strip_more"/);
+  assert.match(strip, /<img [^>]*alt=""/); // the words say it all
+  for (const language of ['ta-IN', 'hi-IN', 'en-IN']) assert.match(STRINGS.sign_strip_more[language] + STRINGS.side_sign_more[language], { 'ta-IN': /சோதனை[^]*சோதனை/, 'hi-IN': /परीक्षण[^]*परीक्षण/, 'en-IN': /trial[^]*trial/i }[language]);
+  assert.deepEqual([...beside.match(/const FEATURES = {[^]*?};/)[0].matchAll(/^ {2}(\w+):/gm)].map(([, name]) => name).slice(0, 3), ['find', 'share', 'sign']);
 });
 
 test('the pages people move between have the same icons at the bottom, around the button to speak', () => {

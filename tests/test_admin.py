@@ -220,8 +220,8 @@ def test_samples_load_once(admin, store):
     left = []  # a few at a time, because a host may stop any request after 30 seconds
     while not left or left[-1]:
         left.append(admin.post("/admin/api/samples").json()["left"])
-    assert left == [19, 15, 11, 7, 3, 0]
-    assert admin.post("/admin/api/samples").json() == {"left": 0} and len(store.published()) == 20
+    assert left == [31, 27, 23, 19, 15, 11, 7, 3, 0]
+    assert admin.post("/admin/api/samples").json() == {"left": 0} and len(store.published()) == 32
 
 
 def test_private_links_are_not_shown(admin, store, story):

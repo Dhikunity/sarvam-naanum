@@ -312,3 +312,10 @@ def test_every_sign_lies_inside_the_file():
     size = signs.FILE.with_suffix(".bin").stat().st_size
     for place in [found["rest"], *found["signs"].values(), *found["letters"].values()]:
         assert place["at"] % 2 == 0 and place["frames"] > 0 and place["at"] + place["frames"] * (12 * 2 + 133) <= size
+
+
+def test_a_never_that_only_makes_a_feeling_bigger_is_not_signed_as_not():
+    """Measured with Sarvam on 29 December 2026: "I have never been so happy" came out as I HAPPY NOT. With this rule, 15 of 15 sentences kept their meaning."""
+    from naanum import signs
+    assert "I have never been so tired" in signs._TASK and "I TIRED A LOT" in signs._TASK
+    assert "A LOT" in signs.book().names

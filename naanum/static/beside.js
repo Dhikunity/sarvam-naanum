@@ -8,8 +8,9 @@ import { watchCalls } from './page.js';
 const ROOM = matchMedia('(min-width: 52rem)'), CALM = matchMedia('(prefers-reduced-motion: reduce)');
 const ASK_EVERY = 250, BACK_TO_EXAMPLE = 60000;
 const FEATURES = {
-  find: '<circle cx="11" cy="11" r="7"/><path d="M16.2 16.2L20.5 20.5"/>', // the two things Naanum does come first, and are drawn larger
+  find: '<circle cx="11" cy="11" r="7"/><path d="M16.2 16.2L20.5 20.5"/>', // what makes Naanum different comes first, and are drawn larger
   share: '<rect x="9" y="3.5" width="6" height="10.5" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.8"/>',
+  sign: '<path d="M7.5 20.5c-2.4-1.3-4-3.9-4.3-6.6l-.5-3.4c-.1-.9 1.200-1.300 1.600-.4l1.100 2.700L5 5.600c0-1 1.500-1.100 1.700-.1l1 5 .5-6c.1-1 1.600-1 1.600 0l.2 6.300 1-4.300c.2-1 1.700-.7 1.500.3L11.600 14"/><path d="M12.500 20.500c-1.500-1-2.300-2.700-2-4.300.3-1.500 1.400-2.400 2.800-2.500l5.200-.4M13.800 16.200h6.300M14 18.500h5.200M14.300 20.700h3.500"/>',
   read: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>',
   kind: '<path d="M12 20S4 15 4 9.3A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8 2.3C20 15 12 20 12 20z"/>',
   talk: '<path d="M4 5.5h16v11h-8.5L7 20.5v-4H4z"/><path d="M8.5 11h7"/>',

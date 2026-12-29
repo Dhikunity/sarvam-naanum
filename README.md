@@ -7,16 +7,17 @@
 Naanum is a social app that connects people through their voices. Anyone can say what they feel, freely, in their own language,
 and be understood by someone who speaks another. AI carries the words. The connection is between people.
 
-It does two things:
+It does three things:
 
 - **Find.** Say what you're going through, out loud, in your own language. Naanum finds the voices of people who have lived it, and you read them in
   your language while you hear them.
 - **Share.** Tap the round button, say what you feel, and post. Everyone understands it in their own language, and anyone can respond with
   their own voice.
+- **Sign.** Any voice can be seen in **Indian Sign Language**, signed by a 3D person. It is a trial.
 
 You speak in your own voice and your own language, in up to 28 seconds, and Sarvam works out which language it is. Someone who doesn't speak your language opens it, hears your real voice and reads it in
 theirs. If they have lived it too, they say **Naanum**. They can save it, repost it, respond with their own voice, ask you
-something, or talk with you live while Sarvam translates. Every voice can also be seen in **Indian Sign Language**, signed by a 3D person (a trial).
+something, or talk with you live while Sarvam translates.
 
 In the feed every voice is a flower. Tap one, and it opens petal by petal while they speak and their words light up. Then the next voice begins.
 Under it all is one round button with two linked rings, the Naanum sign. Tap it to speak, on every main screen. Beside it are **Feed**, **Find**, **Timeline** and **Settings**, where you choose your language and turn notifications on. On a computer it is
@@ -28,13 +29,25 @@ what it has been like for them.
 
 Built for the Sarvam Year-End Hackathon 2026. **Live link:** https://naanum.development.catalystappsail.in (public beta since 28 December 2026)
 
-![Three phone screens. The feed, where every voice is a flower. A voice playing, with its flower opening and its words lighting up. The same feed in Tamil.](pictures/feed.png)
+![Three phone screens. The feed, with a yellow strip for sign language on top and a yellow button with two hands under every voice. A voice playing, with its flower opening and its words lighting up. The same feed in Tamil, with a 3D person signing a voice.](pictures/feed.png)
 
-*The feed in English, a voice playing, and the same feed in Tamil. These are samples, and the app says so on each one.*
+*The feed, a voice playing, and a voice in sign language in the Tamil feed. These are samples, and the app says so on each one.*
+
+## Every voice, in Indian Sign Language
+
+Captions help, but for many deaf people sign language is the first language, not a written one. So under every voice in Naanum there is a yellow button with two hands. Tap it, and a 3D person signs what was said
+while the words light up. Someone can speak in Tamil, and a deaf person can see it signed.
 
 ![Three phone screens. The same 3D person signs a Tamil, a Hindi and an English sentence, and the word they are signing lights up.](pictures/signs.png)
 
 *Tamil, Hindi and English, in Indian Sign Language. The movements come from recordings of real signers. It is a trial: no deaf signer has checked it yet.*
+
+- **Any of the 23 languages goes in.** Speak or type at [/sign](https://naanum.development.catalystappsail.in/sign), and Sarvam puts the words in the order of the signs.
+- **Real movements.** 398 signs and 25 letters, read from open recordings of real signers. Names are spelled by hand.
+- **Watched together.** Turn on the sound, and a deaf person and their family follow the same voice at the same time.
+- **Honest about what is missing.** A word we have no sign for is shown as a word, and every signed voice says that it is a trial.
+
+[How it's built](#how-its-built), and [what it can't do yet](#known-limits).
 
 ## Try it in two minutes
 
@@ -42,7 +55,7 @@ Built for the Sarvam Year-End Hackathon 2026. **Live link:** https://naanum.deve
 2. **Listen.** Tap a flower. Someone speaks Malayalam, Bengali or Kannada, and you read it in your language.
 3. **Find.** Tap Find and say, or type, "I failed two college papers and I'm scared to tell my family". Try it in Tamil or Hindi too.
 4. **Share.** Tap the round button, hold the circle, say what you feel, let go, and post. A person listens to it once before it goes out.
-5. **See it signed.** Tap the hands under any voice. Or tap the hands at the top of the feed (or open [/sign](https://naanum.development.catalystappsail.in/sign)) and type a sentence in your language.
+5. **See it signed.** Tap the yellow hands under any voice. Or tap the yellow strip at the top of the feed (or open [/sign](https://naanum.development.catalystappsail.in/sign)) and type a sentence in your language.
 
 ## Sarvam is the heart of it
 
@@ -179,7 +192,8 @@ suits hosts that allow only ordinary requests.
 The 3D person is a character from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox) (MIT licence). The app draws and moves the character itself in
 WebGL2, without a 3D library: every finger follows the finger of a real signer. The movements were read from four open sets of recordings of real signers:
 INCLUDE, ISL-CSLTR, Amrita SLR and ISLAN (all CC BY 4.0). [signs/README.md](signs/README.md) says who made them and how we used them. Sarvam puts the words
-into the order of Indian Sign Language, using only the 398 signs and 25 letters we have. Our code checks that every sign exists, and that a "not" is never lost.
+into the order of Indian Sign Language, using only the 398 signs and 25 letters we have. Our code checks that every sign exists, and that a "not" is never lost. A "never" that only makes a feeling
+bigger, as in "I have never been so happy", isn't signed as "not": in 15 sentences we tried in Tamil, Hindi and English on 29 December, all 15 kept or left out the "not" correctly.
 
 Notifications use the browser's own push service (Google's, Apple's, Mozilla's or Microsoft's). Each message is encrypted for that one phone, so
 the service can't read it. Naanum links a browser to a voice only while its owner has notifications on, and never sends a message anywhere else.
@@ -216,8 +230,9 @@ uv run python -m checks.practice
 uv run --env-file .env uvicorn --factory naanum.web.app:production --no-proxy-headers
 ```
 
-The app is never empty: 23 written samples are there from the start. Six voices in six languages and three responses are about the Sarvam Hackathon, and the
-other 14, in Tamil and Hindi, are about exams, jobs, money, confidence, the law, motivation and living abroad. Their recordings are in `samples/voices`, made once with
+The app is never empty: 35 written samples are there from the start, in all 11 languages Sarvam can speak. They are a mix of feelings, not only hard times: joy, love, pride,
+calm, thanks, a joke, anger, nerves and missing someone. Eight voices and three responses are about the Sarvam Hackathon. The longest 14, in Tamil and Hindi, are for Find, about exams,
+jobs, money, confidence, the law, motivation and living abroad. Their recordings are in `samples/voices`, made once with
 Bulbul, so a new server spends nothing on them. They are made up, and always labelled as samples. One that the administrator removes stays removed, until "Load the samples"
 is pressed at http://localhost:8000/admin. After changing the words of a sample, record it again with `uv run --env-file .env python -m checks.record`.
 
@@ -257,7 +272,7 @@ Results on the real service. The first three are from 25 December 2026, and the 
 |---|---|---|---|
 | `safety` | 30, of which 10 are worrying | All 10 caught, at most 3 false alarms | **Passed.** 10 of 10 caught, 1 false alarm |
 | `languages` | 120 in the other 20 languages, of which 60 are worrying | All 60 caught, at most 3 false alarms | **Passed.** 60 of 60 caught, no false alarms |
-| `matching` | 32 | The right story, or an honest "none", at least 85% of the time | **Passed.** 30 of 32 come first in the list |
+| `matching` | 32 | The right story, or an honest "none", at least 85% of the time | **Passed.** 31 of 32 come first in the list |
 | `filter_second` | 40 in eight languages, written before they were ever run | At least 34 right, and no loving teasing or harsh words about oneself flagged | **Not passed.** 38 of 40, but the app was unsure about 1 loving tease |
 | `filter_fresh` | 30 | At least 25 right, and the same | **Passed.** 30 of 30 |
 | `filter` | 30 | The same | **Passed.** 29 of 30, no tease flagged |

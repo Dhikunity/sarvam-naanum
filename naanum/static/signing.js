@@ -27,9 +27,10 @@ export function createSigning({ say, onProblem = () => {} }) {
   const missing = document.createElement('p'), note = document.createElement('p'), pace = document.createElement('button');
   const play = icon(PLAY), again = icon(AGAIN, true), hear = icon(QUIET, true), whose = document.createElement('p');
   element.className = 'signing'; words.className = 'sign-words'; does.className = 'does'; missing.className = note.className = whose.className = 'note'; pace.className = 'pace';
+  const mark = document.createElement('p'); mark.className = 'tag';
   does.append(play, again, hear, pace);
-  element.append(canvas, words, does, whose, missing, note);
-  let signer = null, making = null, library = null, line = null, time = 0, before = null, running = false, slow = false, turn = 0, shown = -1, voice = null;
+  element.append(canvas, mark, words, does, whose, missing, note);
+  let signer = null, making = null, library = null, line = null, time = 0, before = null, running = false, slow = false, turn = 0, shown = -1, voice = null, tag = null;
   const hearing = createHearing({ audio: new Audio(), onBlocked: () => stop(), onProblem });
 
   /** The person and the signs, fetched together and only once. */
@@ -91,6 +92,8 @@ export function createSigning({ say, onProblem = () => {} }) {
     missing.textContent = say('sign_missing');
     missing.hidden = !line?.items.some(({ signed }) => !signed);
     note.textContent = say('sign_trial');
+    mark.textContent = tag ? say(tag) : '';
+    mark.hidden = !line || !tag;
     does.hidden = words.hidden = note.hidden = !line;
   }
 
@@ -122,8 +125,8 @@ export function createSigning({ say, onProblem = () => {} }) {
     },
     /** One sign on its own, for whoever checks them. */
     async one(name) { await this.show([{ face: '', items: [name.length === 1 && /[A-Z]/.test(name) && !SELF.has(name) ? { spell: name, said: name } : { sign: name, said: name }] }], 'en-IN'); },
-    /** `sound` is what can be heard with it: {load, label}. Throws {code} when this phone can't draw in 3D or the signs don't arrive. */
-    async show(sentences, language, sound = null) {
+    /** `sound` is what can be heard with it: {load, label}. `named` is a text that says what this is. Throws {code} when this phone can't draw in 3D or the signs don't arrive. */
+    async show(sentences, language, sound = null, named = null) {
       const here = await gather().catch(() => { throw { code: 'unavailable' }; });
       if (!here) throw { code: 'no_3d' };
       line = createTimeline(sentences, library);
@@ -133,7 +136,7 @@ export function createSigning({ say, onProblem = () => {} }) {
         if (!item.signed) word.className = 'unsigned';
         return word;
       }));
-      turn = 0; time = 0; running = false; voice = sound;
+      turn = 0; time = 0; running = false; voice = sound; tag = named;
       const mine = line, coming = hearing.use(sound);
       draw(); paint();
       await coming;

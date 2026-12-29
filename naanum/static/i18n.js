@@ -2193,6 +2193,31 @@ export const STRINGS = {
     'hi-IN': 'सांकेतिक भाषा में देखें',
     'en-IN': 'See it in sign language',
   },
+  sign_strip: {
+    'ta-IN': 'எல்லா குரலும், சைகை மொழியில',
+    'hi-IN': 'हर आवाज़, सांकेतिक भाषा में',
+    'en-IN': 'Every voice, in sign language',
+  },
+  sign_strip_more: {
+    'ta-IN': 'இவங்க சைகையில சொல்றத பாருங்க. சோதனை முயற்சி.',
+    'hi-IN': 'इन्हें इशारों में कहते देखिए। परीक्षण।',
+    'en-IN': 'Watch it signed. A trial.',
+  },
+  sign_example: {
+    'ta-IN': 'உதாரணம்',
+    'hi-IN': 'उदाहरण',
+    'en-IN': 'An example',
+  },
+  side_sign: {
+    'ta-IN': 'சைகை மொழியில பாருங்க',
+    'hi-IN': 'सांकेतिक भाषा में देखिए',
+    'en-IN': 'See it in sign language',
+  },
+  side_sign_more: {
+    'ta-IN': 'எந்த குரலையும் ஒரு 3D மனிதர் இந்திய சைகை மொழியில காட்டுவாரு. சோதனை முயற்சி.',
+    'hi-IN': 'एक 3D व्यक्ति किसी भी आवाज़ को भारतीय सांकेतिक भाषा में दिखाता है। परीक्षण।',
+    'en-IN': 'A 3D person signs any voice in Indian Sign Language. A trial.',
+  },
   sign_title: {
     'ta-IN': 'எந்த மொழியும், இந்திய சைகை மொழியில',
     'hi-IN': 'कोई भी भाषा, भारतीय सांकेतिक भाषा में',

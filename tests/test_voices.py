@@ -362,7 +362,7 @@ def test_the_administrator_sees_which_question_it_answers(settings, fake, conn, 
 def test_the_hackathon_topic_starts_with_samples_that_sound_like_people_and_say_they_are_samples(api, store, fake):
     asyncio.run(load_samples(fake, store, SAMPLES))
     voices = api.get("/api/voices?question=hackathon&lang=en-IN").json()["voices"]
-    assert len(voices) == 6 and all(voice["is_sample"] and voice["answers"] == "hackathon" for voice in voices)
+    assert len(voices) == 8 and all(voice["is_sample"] and voice["answers"] == "hackathon" for voice in voices)
     for voice in voices:
         words = voice["clip"]["caption"]["text"]
         assert len(re.findall(r"[.!?]", words)) >= 4 and len(words) < 420  # a real recording is at most 28 seconds

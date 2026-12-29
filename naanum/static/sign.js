@@ -8,6 +8,13 @@ import { createSigning } from './signing.js';
 
 const $ = (id) => document.getElementById(id);
 const TRIES = [['ta-IN', 'என் அம்மா ரொம்ப சந்தோஷமா இருக்காங்க'], ['hi-IN', 'कल मैं स्कूल नहीं जाऊँगा'], ['en-IN', 'Where is the hospital?'], ['te-IN', 'నాకు సహాయం కావాలి']];
+/** What the person signs when the page opens. The signs are the ones Naanum chose for the English sentence on 29 December 2026. */
+const EXAMPLE = {
+  'ta-IN': [['என்', 'ஃப்ரெண்ட்', 'சந்தோஷமா இருக்காங்க'], ['நானும்', 'சந்தோஷமா இருக்கேன்']],
+  'hi-IN': [['मेरा', 'दोस्त', 'ख़ुश है'], ['मैं भी', 'ख़ुश हूँ']],
+  'en-IN': [['My', 'friend', 'is happy'], ['I am', 'happy too']],
+};
+const SIGNS = [['I', 'FRIEND', 'HAPPY'], ['I', 'HAPPY']];
 const now = { screen: null, language: firstLanguage(), problem: null, busy: null };
 const say = (key, blanks) => t(key, now.language, blanks);
 
@@ -28,8 +35,10 @@ const speaker = createSpeaker($('speak'), {
   onError(code) { now.problem = { code }; draw(); },
 });
 
+let used = false; // someone has asked for signs of their own
 async function work(busy, job) {
   if (now.busy) return;
+  used = true;
   Object.assign(now, { busy, problem: null });
   signing.stop();
   draw();
@@ -100,5 +109,14 @@ $('language').addEventListener('change', (event) => { now.language = event.targe
 addEventListener('pagehide', () => speaker.cancel());
 whenTextsArrive(draw);
 $('person').append(signing.element);
-signing.ready();
 go(history.state?.screen ?? 'sign', { remember: false });
+
+/** So that the first thing to see is someone signing. It costs nothing, and stops as soon as anybody wants something of their own. */
+async function example() {
+  await signing.ready();
+  if (now.busy || used || now.screen !== 'sign' || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const language = EXAMPLE[now.language] ? now.language : 'en-IN';
+  const sentences = SIGNS.map((signs, i) => ({ face: '', items: signs.map((sign, j) => ({ sign, said: EXAMPLE[language][i][j] })) }));
+  await signing.show(sentences, language, null, 'sign_example').catch(() => {}); // a phone that can't show it says so when it matters
+}
+example();

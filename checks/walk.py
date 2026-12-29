@@ -71,8 +71,10 @@ class Phone:
         """The page allows no code from outside, so this asks again and again."""
         for _ in range(int(seconds * 10)):
             if await self.page.evaluate(true):
-                return await self.page.wait_for_timeout(300)
+                await self.page.wait_for_timeout(300)
+                return True
             await self.page.wait_for_timeout(100)
+        return False
 
     async def tab(self, name):
         await self.tap(f'[data-tab="{name}"]')
@@ -167,6 +169,7 @@ async def signs(me):
     await me.open()
     await me.tap(".to-signs", 1500)
     await me.on("sign", "/sign", "the hands icon opens signing")
+    me.see(await me.until("document.querySelector('.sign-words .now')"), "the person signs an example without being asked")
     me.see(await me.page.locator(".tabs:visible").count() == 1, "the signing page has the icons at the bottom")
     me.see(await me.page.locator(".back:visible").count() == 1, "the signing page has a back arrow")
     button, icons = [await me.page.locator(one).bounding_box() for one in ("#speak .compose", ".tabs")]
@@ -180,27 +183,31 @@ async def signs(me):
     await me.on("sign", "/sign", "the go back button in help returns to signing")
     await me.back()
     await me.on("home", "/", "back from signing returns to the feed")
+    await me.tap(".sign-strip", 1200)
+    await me.on("sign", "/sign", "the strip at the top of the feed opens signing too")
+    await me.back()
+    await me.on("home", "/", "and back returns to the feed")
 
 
 @walk
 async def voices(me):
     """From a voice to the one it responds to, and back."""
     await me.open()
-    await me.tap('#feed [data-do="responded"]', 900)
+    outer = await me.page.evaluate("fetch('/api/voices?lang=en-IN').then(r=>r.json()).then(v=>v.voices.find(one=>one.responded>0).id)")
+    await me.open(f"/?voice={outer}", 1200)
     first = await me.text("#story-title")
-    if await me.page.locator("#responses .post").count():
-        ids = await me.page.evaluate("fetch('/api/voices?lang=en-IN').then(r=>r.json()).then(v=>v.voices[0].id)")
-        inner = await me.page.evaluate("id=>fetch('/api/stories/'+id+'?lang=en-IN').then(r=>r.json()).then(s=>s.responses[0].id)", ids)
-        await me.open(f"/?voice={inner}", 1200)
-        await me.on("story", "/", "a link to a response opens it")
-        second = await me.text("#story-title")
-        await me.tap("#story-to", 900)
-        me.see(await me.text("#story-title") == first, "it leads to the voice it responds to", await me.text("#story-title"))
-        await me.back(1200)
-        await me.on("story", "/", "back from there stays on a voice")
-        me.see(await me.text("#story-title") == second, "back returns to the response", await me.text("#story-title"))
-        await me.back(1000)
-        await me.on("home", "/", "and back again to the feed")
+    me.see(await me.page.locator("#responses .post").count() > 0, "a voice shows the responses to it")
+    inner = await me.page.evaluate("id=>fetch('/api/stories/'+id+'?lang=en-IN').then(r=>r.json()).then(s=>s.responses[0].id)", outer)
+    await me.open(f"/?voice={inner}", 1200)
+    await me.on("story", "/", "a link to a response opens it")
+    second = await me.text("#story-title")
+    await me.tap("#story-to", 900)
+    me.see(await me.text("#story-title") == first, "it leads to the voice it responds to", await me.text("#story-title"))
+    await me.back(1200)
+    await me.on("story", "/", "back from there stays on a voice")
+    me.see(await me.text("#story-title") == second, "back returns to the response", await me.text("#story-title"))
+    await me.back(1000)
+    await me.on("home", "/", "and back again to the feed")
 
 
 @walk

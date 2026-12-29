@@ -34,6 +34,11 @@
   <section data-screen="home" data-sky="feed" hidden>
     <h1 class="unseen" tabindex="-1" id="today"></h1>
     <div class="picked-topic"><select id="topics" data-t-label="topics"></select></div>
+    <a class="sign-strip" href="/sign">
+      <picture><source srcset="/static/signing-still.webp" media="(prefers-reduced-motion: reduce)"><img src="/static/signing.webp" width="240" height="240" alt=""></picture>
+      <span><b data-t="sign_strip"></b><span data-t="sign_strip_more"></span></span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+    </a>
     <div class="actions" id="replies" hidden></div>
     <p class="note" id="screen-note" hidden></p>
     <p class="first-voice" id="feed-lead" hidden></p>
